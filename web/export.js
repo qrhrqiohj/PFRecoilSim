@@ -112,7 +112,7 @@ function copyRangeInto(o) {
 function batchSettings(o) {
   return { distance: +o.distance || 50, aim_point: o.aim_point, stance: o.stance, aiming: !!o.aiming, compensation: +o.comp || 0, health: +o.health || 100, fps: +o.fps || 60, drop: !!o.drop, oneshot_chance: +o.oneshotChance || 80,
     controller: o.input === "pad", trigger_rpm: +o.trigger > 0 ? +o.trigger : null, shots: +o.shots > 0 ? Math.round(+o.shots) : null,
-    ...(Object.keys(state.recoilEdits || {}).length ? { recoil_overrides: state.recoilEdits } : {}) };
+    ...edits() };
 }
 
 function onExOption(e) {
@@ -130,6 +130,10 @@ function onExOption(e) {
     ex.custom[key] = cnt.value === "custom";
     if (!ex.custom[key]) o[key] = +cnt.value; else o[key] = o[key] || 10;
     renderExport();
+    return;
+  }
+  if (e.target.matches("[data-restricted]")) {
+    if (e.type === "change") { setSkipRestricted(e.target.checked); renderExport(); }
     return;
   }
   const el = e.target.closest("[data-o]");
@@ -231,6 +235,7 @@ function renderExport() {
       + exSlotsHtml(o)
       + optField("Setups per gun", optCount("perGun", o.perGun, [[1, "1"], [3, "3"], [5, "5"], [10, "10"], [0, "All"]]), "All lists every distinct setup the search finds for each gun (much slower).")
       + optField("Search depth", optSelect("depth", o.depth, [["quick", "Quick"], ["standard", "Standard"], ["thorough", "Thorough (slow)"]]), "Quick tests fewer combinations and mags per gun. Thorough is the same depth as the Best setup finder.")
+      + optField("Skip restricted", `<label class="switch"><input type="checkbox" data-restricted="1" ${skipRestricted() ? "checked" : ""}><span></span><em>${skipRestricted() ? "Skipped" : "Included"}</em></label>`, "Leaves out setups with attachments the game doesn't allow together on that gun. Two you lock yourself are kept. Shared with the Best setup finder.")
       + optField("Tie-breakers", `<div class="tiebox-host" data-goal="${esc(o.metric + (!isStk(o.metric) && (o.shotguns || "oneshot") === "oneshot" ? "+os" : ""))}">${tiebreakHtml(o.metric + (!isStk(o.metric) && (o.shotguns || "oneshot") === "oneshot" ? "+os" : ""))}</div>`, "What decides between setups that are equal on the goal (for First STK goals: the same range). Default keeps the built-in order; Custom lets you pick and order your own. Shared with the Best setup finder.")
       + scenarioFields(o);
   } else if (ex.kind === "gunBest") {
@@ -607,7 +612,7 @@ async function startExportJob() {
   const o = ex.o[kind];
   const body = kind === "allBest"
     ? { kind: "best", classes: null, weapons: o.guns, metric: o.metric, shotguns: o.shotguns || "oneshot", lists: o.lists, per_gun: o.perGun, depth: o.depth, settings: batchSettings(o), firemode_pref: o.fire,
-      exclude_tokens: exclTokens(o), locks: o.locks, tiebreak: tiebreakList() }
+      exclude_tokens: exclTokens(o), locks: o.locks, tiebreak: tiebreakList(), skip_restricted: skipRestricted() }
     : { kind: "stats", classes: o.classes, distances: parseDistances(o.distances), groups: o.groups, runs: o.runs, settings: batchSettings(o), firemode_pref: o.fire };
   try {
     const { id } = await api("/api/batch", body);
@@ -646,7 +651,7 @@ async function buildTable() {
     else if (ex.kind === "allStats") {
       const o = ex.o.allStats;
       if (o.sim) t = (ex.jobs.allStatsSim && ex.jobs.allStatsSim.table) || null;
-      else t = await api("/api/export/stats", { classes: o.classes, distances: parseDistances(o.distances), health: +o.health || 100, groups: o.groups });
+      else t = await api("/api/export/stats", { classes: o.classes, distances: parseDistances(o.distances), health: +o.health || 100, groups: o.groups, settings: edits() });
     } else if (ex.kind === "damage") t = damageTable();
     else if (ex.kind === "imported") t = ex.imported;
     else t = resultsTable();
@@ -780,11 +785,39 @@ function cellText(c, v, forSheet) {
 /* click a column header to sort (again to reverse, a third time to undo); the
    copied / saved sheet keeps the order you see */
 function tableSig(t) { return t ? `${t.name}|${t.columns.map((c) => c.name).join("|")}` : ""; }
+/* One-shot range text ("98.0", "4.6–57.0", "197.4+", "0–20.0, 50.0–80.0",
+   "any range"): how many studs it one-shots over, like the finder's coverage
+   score ("+" runs to the 2000 st the bands are measured to). null: not a range. */
+const ONESHOT_MAX = 2000;
+function bandLength(s) {
+  s = s.trim();
+  if (s === "any range") return ONESHOT_MAX;
+  const parts = s.split(/\s*,\s*/);
+  let total = 0;
+  for (const p of parts) {
+    let m;
+    if ((m = /^(\d+(?:\.\d+)?)$/.exec(p))) total += +m[1];                           // from point blank
+    else if ((m = /^(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)$/.exec(p))) total += Math.max(0, m[2] - m[1]);
+    else if ((m = /^(\d+(?:\.\d+)?)\+$/.exec(p))) total += Math.max(0, ONESHOT_MAX - m[1]);
+    else return null;
+  }
+  return total;
+}
 function sortValue(v) {
-  if (v === null || v === undefined || v === "" || v === NA) return null;
+  if (v === null || v === undefined || v === "" || v === NA || v === "–") return null;
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
-  const n = Number(String(v).replace(/[%,\s]/g, ""));
-  return Number.isFinite(n) && /\d/.test(String(v)) ? n : String(v);
+  const s = String(v);
+  // shots to kill ("2-shot: 87.9 (limb)"): fewer shots is better than any range,
+  // then the longer the range the better, so higher = better like other numbers
+  const stk = /^(\d+)-shot:\s*(.*?)(?:\s*\([^)]*\))?$/.exec(s.trim());
+  if (stk) {
+    const len = bandLength(stk[2]);
+    return -(+stk[1]) * 1e6 + (len == null ? 0 : len);
+  }
+  const band = /[–+]|any range/.test(s) ? bandLength(s) : null;
+  if (band != null) return band;
+  const n = Number(s.replace(/[%,\s]/g, ""));
+  return Number.isFinite(n) && /\d/.test(s) ? n : s;
 }
 function viewTable(t) {
   const so = ex.sort;

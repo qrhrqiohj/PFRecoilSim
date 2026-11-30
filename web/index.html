@@ -44,6 +44,7 @@
     <symbol id="i-save" viewBox="0 0 24 24"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
     <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.6A9.8 9.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.9 3.7M6.4 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-diff" viewBox="0 0 24 24"><path d="M7 4v10M2.5 9h9M13 19h9M4 20.5L20 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
@@ -61,8 +62,11 @@
     <span class="wc-text"><span class="wc-class" id="weaponClass">—</span><span class="wc-name" id="weaponName">Loading…</span></span>
     <svg class="ic"><use href="#i-chev"/></svg>
   </button>
+  <div class="seg srcseg" id="sourceSeg" role="group" aria-label="Game version"><button data-v="prod">Live</button><button data-v="test">Test</button></div>
+  <button class="btn" id="diffOpen" title="Changelog: everything that differs between the live game and the test place (D)"><svg class="ic"><use href="#i-diff"/></svg><span>Diff</span></button>
   <span class="spacer"></span>
   <button class="btn" id="optOpen" title="Find the best attachments for this gun (B)"><svg class="ic"><use href="#i-best"/></svg><span>Best setup</span></button>
+  <button class="btn" id="killOpen" title="How far any mix of hits kills, for every gun (K)"><svg class="ic"><use href="#i-fit"/></svg><span>Kill ranges</span></button>
   <button class="btn" id="exportOpen" title="Export tables for Google Sheets / Excel"><svg class="ic"><use href="#i-export"/></svg><span>Export</span></button>
   <span class="tb-sep"></span>
   <button class="iconbtn" id="prefsOpen" title="Display &amp; sound settings"><svg class="ic"><use href="#i-gear"/></svg></button>
@@ -76,6 +80,7 @@
     <section class="group">
       <div class="group-head"><h2>Attachments</h2><button class="link" id="resetAtts" title="Remove every attachment">Reset</button></div>
       <div id="attachmentSlots" class="slotlist"></div>
+      <div id="attWarn" class="attwarn hidden"></div>
       <p class="hint" id="attInfo"></p>
     </section>
 
@@ -89,7 +94,7 @@
       <div class="field"><label>Stance</label>
         <div class="seg" id="stanceSeg"><button data-v="stand" class="on">Stand</button><button data-v="crouch">Crouch</button><button data-v="prone">Prone</button></div></div>
       <div class="field"><label>Sight</label>
-        <div class="seg" id="aimSeg" title="Aim down sights or fire from the hip (H, or right-click the range)"><button data-v="aim" class="on">Aimed</button><button data-v="hip">Hip fire</button></div></div>
+        <div class="seg" id="aimSeg" title="Aim down sights or fire from the hip (H, or right-click the range)"><button data-v="aim">Aimed</button><button data-v="hip" class="on">Hip fire</button></div></div>
       <div class="field"><label for="mouseAim">Mouse aim <span class="tip" data-tip="Pull against the recoil yourself: hold the right mouse button and move the mouse to move your aim (while shooting with the left button, or during Fire mag). Every bullet lands where you were aiming when it fired.">?</span></label><label class="switch"><input id="mouseAim" type="checkbox"><span></span></label></div>
       <div class="field stack hidden" id="mouseSensRow"><label for="mouseSens">Mouse sensitivity</label><span class="val" id="mouseSensVal">1.00×</span>
         <input id="mouseSens" type="range" min="0.2" max="3" step="0.05" value="1"></div>
@@ -179,12 +184,26 @@
     </section>
 
     <section data-pane="stats" class="pane">
+      <div class="rc-head"><div class="rc-title"><b id="gsGun">—</b><span class="rc-state" id="gsState"></span></div>
+        <div class="rc-acts">
+          <button class="btn small" id="gsExport" title="Copy or save the stats in the game's format">Export</button>
+          <button class="btn small" id="gsImport" title="Paste stats in the game's format">Import</button>
+          <button class="btn small" id="gsReset" title="Every stat of this gun back to the game's value">Reset</button>
+          <button class="btn small" id="gsBlank" title="Start from nothing: numbers at their lowest, multipliers 1, everything optional off">Blank</button>
+        </div></div>
       <div id="statsCard" class="statlist"></div>
       <div class="group">
         <div class="group-head"><h2>Damage by range</h2>
           <span class="btnrow"><button class="iconbtn mini" id="dmgZoomOut" title="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button><button class="iconbtn mini" id="dmgZoomIn" title="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button><button class="iconbtn mini" id="dmgReset" title="Whole range (or double-click the graph)"><svg class="ic"><use href="#i-fit"/></svg></button></span></div>
         <canvas id="dmgGraph" class="dmggraph" title="Scroll to zoom · drag to pan · double-click to reset. Dots mark where shots-to-kill changes."></canvas>
         <div id="stkText" class="stktext"></div>
+      </div>
+      <div class="group">
+        <div class="group-head"><h2>All stats</h2></div>
+        <p class="hint">The gun's own stats, before attachments (they still apply on top; → shows what it comes to with yours). Edits are used everywhere here: the range, the pattern, the finder and the export. Kill ranges and Diff always use the game's values.</p>
+        <input id="gsFilter" class="gs-filter" placeholder="Find a stat…" aria-label="Find a stat" autocomplete="off" spellcheck="false">
+        <div id="gsTable"></div>
+        <select id="gsAdd" aria-label="Add a stat"></select>
       </div>
     </section>
   </div>
@@ -228,6 +247,9 @@
   <div class="field"><label>Translucent panels <span class="tip" data-tip="Blurs the range behind the panels. Turn off if the range feels slow on your computer.">?</span></label><label class="switch"><input id="pGlass" type="checkbox"><span></span></label></div>
   <div class="field"><label for="pVol">Volume</label><div class="rangefield"><input id="pVol" type="range" min="0" max="100" step="5"><span class="val" id="pVolVal"></span></div></div>
   <p class="hint">Interface size: use your browser's zoom (Ctrl + / Ctrl −).</p>
+  <h3>Session</h3>
+  <p class="hint">Share everything you've set up with someone else, as a file or a code.</p>
+  <div class="ses-btns"><button class="btn small" id="sesExport">Export session</button><button class="btn small" id="sesImport">Import session</button></div>
   <div class="menu-foot"><button class="link" id="prefsReset">Restore defaults</button></div>
 </div>
 <div class="popover menu help hidden" id="helpPop">
@@ -244,13 +266,28 @@
     <dt><kbd>V</kbd></dt><dd>1st / 3rd person</dd>
     <dt><kbd>G</kbd></dt><dd>Change gun</dd>
     <dt><kbd>B</kbd></dt><dd>Best setup finder</dd>
+    <dt><kbd>K</kbd></dt><dd>Kill ranges</dd>
+    <dt><kbd>D</kbd></dt><dd>Diff: live game → test place changelog</dd>
     <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Hide / show side panels</dd>
   </dl>
   <h3>Reading the pattern</h3>
   <p><b>Climb</b> is how far the average pattern drifts from where you aim — a player can learn to pull against it. <b>Spread</b> is the random scatter around that pattern that nobody can learn away.</p>
+  <p class="help-ver" id="siteVersion"></p>
+  <p class="help-visits hidden" id="siteVisitors" title="Counted with a random ID. Nothing about your setups or settings is sent."></p>
+  <p class="help-credit">Made by <b>@8ar__</b> on Discord</p>
 </div>
 
 <!-- ============================ BEST SETUP ============================ -->
+<div class="modal hidden" id="killModal">
+  <div class="sheet killsheet">
+    <header class="sheet-head">
+      <div class="sheet-title"><h1>Kill ranges</h1></div>
+      <div class="sheet-acts"><button class="iconbtn" id="killFull" title="Full screen (F)"><svg class="ic"><use href="#i-fit"/></svg></button>
+      <button class="iconbtn" id="killClose" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    </header>
+    <iframe id="killFrame" title="Kill ranges"></iframe>
+  </div>
+</div>
 <div class="modal hidden" id="optModal">
   <div class="sheet">
     <header class="sheet-head">
@@ -289,6 +326,7 @@
           <div class="field"><label for="optDepth">Depth</label><select id="optDepth"><option value="thorough">Thorough</option><option value="standard">Standard</option><option value="quick">Quick</option></select></div>
           <div class="field"><label for="optTop">Setups listed</label><div class="countpick"><select id="optTop"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option><option value="0">All</option><option value="custom">Custom…</option></select><input id="optTopN" type="number" min="1" max="2000" class="hidden" title="How many setups to list"></div></div>
           <p class="hint" id="optTopHint"></p>
+          <div class="field"><label for="optRestricted">Skip restricted <span class="tip" data-tip="Leaves out setups with attachments the game doesn't allow together on that gun. Two you lock yourself are kept. Shared with the export.">?</span></label><label class="switch"><input id="optRestricted" type="checkbox" checked><span></span></label></div>
           <div class="field tiefield"><label>Tie-breakers <span class="tip" data-tip="What decides between setups that are equal on the goal (for First STK goals: the same range). Default keeps the built-in order; Custom lets you pick and order your own. Shared with the export.">?</span></label><div class="tiebox-host"></div></div>
         </div>
       </aside>
@@ -347,6 +385,44 @@
   </div>
 </div>
 
+<div class="modal hidden" id="diffModal">
+  <div class="sheet">
+    <header class="sheet-head">
+      <div><h1>Diff</h1><p class="sub">Everything that changed from the live game to the test place, ready to paste.</p></div>
+      <div class="sheet-acts"><button class="iconbtn" id="diffFull" title="Full screen (F)"><svg class="ic"><use href="#i-fit"/></svg></button>
+      <button class="iconbtn" id="diffClose" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    </header>
+    <div class="diff-bar">
+      <button class="btn primary" id="diffCopy">Copy</button><button class="btn" id="diffSave">Save .txt</button>
+      <label class="switch small" title="Every changed recoil number under the recoil lines"><input type="checkbox" id="diffRecoil" checked><span></span><em>Recoil numbers</em></label>
+      <label class="switch small" title="Descriptions, models, sights, mounting and animations that don't change a stat"><input type="checkbox" id="diffVisual" checked><span></span><em>Looks &amp; text</em></label>
+      <span class="spacer"></span><span class="hint" id="diffInfo"></span>
+    </div>
+    <pre class="diff-text" id="diffText" tabindex="0"></pre>
+  </div>
+</div>
+
+<div class="modal hidden" id="sesModal">
+  <div class="dialog wide">
+    <h1 id="sesTitle">Session</h1>
+    <p class="hint" id="sesHint"></p>
+    <textarea id="sesText" class="rc-text ses-text" spellcheck="false" aria-label="Session code"></textarea>
+    <label class="switch small" id="sesResRow" title="Best setup results, every-gun tables and an imported sheet (makes it bigger)"><input type="checkbox" id="sesResults"><span></span><em>Include search results and export tables</em></label>
+    <input type="file" id="sesFile" accept=".pfrecoilsim,.json,.txt" hidden>
+    <div class="dialog-actions"><span class="hint error" id="sesErr"></span><span class="spacer"></span>
+      <button class="btn" id="sesFileBtn">Choose file…</button><button class="btn" id="sesSave">Save file</button>
+      <button class="btn primary" id="sesCopy">Copy code</button><button class="btn primary" id="sesApply">Import</button><button class="btn" id="sesClose">Close</button></div>
+  </div>
+</div>
+
+<div class="modal hidden" id="confModal">
+  <div class="dialog">
+    <h1>Not allowed together</h1>
+    <p id="confText"></p>
+    <div class="dialog-actions"><button class="btn" id="confCancel">Cancel</button><button class="btn" id="confForce">Equip anyway</button><button class="btn primary" id="confSwap">Swap</button></div>
+  </div>
+</div>
+
 <div class="modal hidden" id="rcTextModal">
   <div class="dialog wide">
     <h1 id="rcTextTitle">Recoil</h1>
@@ -362,7 +438,8 @@
   <div class="sheet rd-sheet">
     <header class="sheet-head">
       <div><h1>Recoil designer <span class="hint" id="rdGun"></span></h1><p class="sub">Lay out where every shot of the magazine lands and how widely it spreads, shape the gun's kick and the view shake — RecoilSim builds recoil the game can actually run.</p></div>
-      <div class="sheet-acts"><button class="iconbtn" id="rdClose" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+      <div class="sheet-acts"><button class="iconbtn" id="rdFull" title="Full screen (F)"><svg class="ic"><use href="#i-fit"/></svg></button>
+      <button class="iconbtn" id="rdClose" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
     </header>
     <div class="sheet-body rd">
       <div class="rd-canvas-wrap">
@@ -462,6 +539,9 @@
 <script src="panels.js"></script>
 <script src="recoil.js"></script>
 <script src="designer.js"></script>
+<script src="gunstats.js"></script>
+<script src="diff.js"></script>
+<script src="session.js"></script>
 <script src="finder.js"></script>
 <script src="export.js"></script>
 <script src="main.js"></script>

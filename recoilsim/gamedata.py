@@ -14,6 +14,52 @@ from .modifiers import compile_modifiers
 SLOTS = ("Optics", "Barrel", "Underbarrel", "Other", "Ammo")
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
+# Game versions: the live game (UpdateProd.bat) and the test place (UpdateTest.bat)
+SOURCES = {"prod": DATA_DIR, "test": DATA_DIR / "test"}
+SOURCE_FILE = DATA_DIR / "source.json"
+
+
+def source_paths(source):
+    """(game data, models) files of a game version."""
+    d = SOURCES.get(source, DATA_DIR)
+    return d / "game_data.json.gz", d / "models.json.gz"
+
+
+def read_source():
+    """The game version picked in Settings (default: the live game)."""
+    try:
+        s = json.loads(SOURCE_FILE.read_text(encoding="utf-8")).get("source")
+    except (OSError, ValueError, AttributeError):
+        s = None
+    return s if s in SOURCES else "prod"
+
+
+def write_source(source):
+    try:
+        SOURCE_FILE.write_text(json.dumps({"source": source}), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def source_info(source):
+    """When a game version's data was exported, and from which place."""
+    path = source_paths(source)[0]
+    if not path.exists():
+        return {"available": False}
+    info = {"available": True}
+    try:
+        # the header fields come first in the file: read just the start
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            head = f.read(600)
+        for k in ("exportedAt", "source"):
+            i = head.find(f'"{k}":"')
+            if i >= 0:
+                j = head.find('"', i + len(k) + 4)
+                info[k] = head[i + len(k) + 4:j]
+    except OSError:
+        pass
+    return info
+
 
 def lua_round(x):
     return math.floor(x + 0.5) if x >= 0 else -math.floor(-x + 0.5)
@@ -48,12 +94,14 @@ def class_key(cls):
 
 
 class GameData:
-    def __init__(self, path: Path | None = None):
-        self.path = Path(path) if path else self._default_path()
+    def __init__(self, path: Path | None = None, raw=None):
+        self.path = Path(path) if path else None if raw is not None else self._default_path()
         self.models = None
         self.recoil_overrides = {}  # weapon -> edited recoil (recoil_edit canonical form)
         self._ovr_sig = {}
-        self.reload()
+        self.stat_overrides = {}  # weapon -> edited stats (stat_edit)
+        self._stat_sig = {}
+        self.reload(raw)
 
     def set_recoil_overrides(self, overrides):
         """Use edited recoil (the Recoil tab) for these guns: {weapon: canonical
@@ -75,6 +123,35 @@ class GameData:
         self.recoil_overrides, self._ovr_sig = new, sig
         for k in [k for k in self._compile_cache if k[0] in changed]:
             del self._compile_cache[k]
+
+    def set_stat_overrides(self, overrides):
+        """Use edited stats (the Gun stats tab) for these guns: {weapon: {key: value}}."""
+        import json as _json
+        from .stat_edit import sanitize
+        new = {}
+        for w, e in (overrides or {}).items():
+            if w in self._raw_weapons:
+                e = sanitize(self, w, e)
+                if e:
+                    new[w] = e
+        sig = {w: _json.dumps(e, sort_keys=True) for w, e in new.items()}
+        if sig == self._stat_sig:
+            return
+        changed = {w for w in set(sig) | set(self._stat_sig) if sig.get(w) != self._stat_sig.get(w)}
+        self.stat_overrides, self._stat_sig = new, sig
+        for k in [k for k in self._compile_cache if k[0] in changed]:
+            del self._compile_cache[k]
+        for w in changed:
+            self.__dict__.get("_base_stats_cache", {}).pop(w, None)
+
+    def set_edits(self, settings):
+        """Everything edited (recoil and stats) that comes with a request's settings."""
+        self.set_recoil_overrides(settings.get("recoil_overrides") or {})
+        self.set_stat_overrides(settings.get("stat_overrides") or {})
+
+    def stat_sig(self, weapon):
+        """Changes with a gun's edited stats (for caches keyed by gun)."""
+        return self._stat_sig.get(weapon)
 
     def base_recoil(self, weapon):
         """The game's own recoil table of a gun (no attachments, no edits), canonical."""
@@ -209,6 +286,12 @@ class GameData:
             out[slot] = opts
         return out
 
+    def conflicts(self, weapon):
+        """Pairs of attachments that can't be used together on a gun, by the game's own rules."""
+        c = self._raw_weapons[weapon]["data"].get("attachmentConflict")
+        have = {n for s in SLOTS for n in self._raw_weapons[weapon]["attachments"].get(s) or {}}
+        return [p for p in c if isinstance(p, list) and len(p) == 2 and have.issuperset(p)] if isinstance(c, list) else []
+
     # --------------------------------------------------------------- compile
     def compile(self, weapon, attachments=None) -> WeaponConfig:
         attachments = {s: a for s, a in (attachments or {}).items() if a}
@@ -223,6 +306,10 @@ class GameData:
             from .recoil_edit import to_raw
             base = dict(base)
             base["recoil"] = from_json(to_raw(self.recoil_overrides[weapon]))
+        anims = entry["anims"]
+        if weapon in self.stat_overrides:
+            from .stat_edit import apply
+            base, anims = apply(base, anims, self.stat_overrides[weapon], from_json)
 
         mods = {}
         # 1) global attachment modifiers, in slot order
@@ -278,7 +365,6 @@ class GameData:
                 table_insert(graph, 1, {"distance": 0, "damage": graph[1]["damage"]})
             data["damageGraph"] = graph
 
-        anims = entry["anims"]
         firerate = data.get("firerate")
         if firerate is not None:
             times = []

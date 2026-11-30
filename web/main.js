@@ -55,14 +55,41 @@ function saveIsDefault(prev) {
   if (prev.settings && stableJSON(prev.settings) !== stableJSON(settings())) return false;
   if (prev.ui && stableJSON(prev.ui) !== stableJSON(uiState())) return false;
   if (prev.recoilEdits && Object.keys(prev.recoilEdits).length) return false;
+  if (prev.statEdits && Object.keys(prev.statEdits).length) return false;
+  if (prev.statExtras && Object.keys(prev.statExtras).length) return false;
   if (prev.exportOpts && stableJSON(prev.exportOpts) !== stableJSON(Object.fromEntries(EXPORT_SAVED.map((k) => [k, ex.o[k]])))) return false;
   if (sessionPrefsChanged()) return false;
+  if (settingsChanged()) return false;
   return true;
 }
+/* the Settings panel's display prefs (Restore defaults puts them back), and the game
+   data version, the Live / Test switch in the top bar (Start fresh resets both) */
+const DISPLAY_PREFS = ["fov", "fovSet", "ghost", "tracers", "markers", "numbers", "heat", "vol", "glass"];
+function onTestData() { return ((state.catalog || {}).source || "prod") !== "prod"; }
+function settingsChanged() {
+  // hosted: test data picked by the link they just opened isn't a changed setting
+  return (onTestData() && !(window.HOSTED && window.HOSTED.asked)) || DISPLAY_PREFS.some((k) => prefs[k] !== PREF_DEFAULTS[k]);
+}
+async function resetSettings(dataToo = true) {
+  for (const k of DISPLAY_PREFS) prefs[k] = PREF_DEFAULTS[k];
+  savePrefs();
+  applyPrefsToControls();
+  drawPattern();
+  const cat = state.catalog || {};
+  if (dataToo && onTestData() && !cat.source_locked && ((cat.sources || {}).prod || {}).available) {
+    try {
+      toast("Back to live game data…", 4000);
+      await api("/api/source", { source: "prod" });
+      location.reload();
+    } catch (err) {
+      showError(err.message || String(err));
+    }
+  }
+}
 /* preferences that belong to the work, not to the Settings panel: Start fresh resets them */
-const SESSION_PREFS = ["tiebreak", "defExcl", "exportFull", "finderFull"];
+const SESSION_PREFS = ["tiebreak", "defExcl", "exportFull", "finderFull", "killFull", "rdFull", "diffFull", "skipRestricted"];
 function sessionPrefsChanged() {
-  return (tbPrefs().custom) || prefs.defExcl != null || !!prefs.exportFull || !!prefs.finderFull;
+  return (tbPrefs().custom) || prefs.defExcl != null || !!prefs.exportFull || !!prefs.finderFull || !!prefs.killFull || !!prefs.rdFull || !!prefs.diffFull || !skipRestricted();
 }
 function resetSessionPrefs() {
   for (const k of SESSION_PREFS) delete prefs[k];
@@ -71,12 +98,29 @@ function resetSessionPrefs() {
   renderTieboxes();
   if (typeof setExportFull === "function") setExportFull(false);
   if (typeof setFinderFull === "function") setFinderFull(false);
+  setKillFull(false); setRdFull(false); setDiffFull(false);
+  setSkipRestricted(true);
   if (typeof renderDefaults === "function" && $("exportModal") && !$("exportModal").classList.contains("hidden")) renderDefaults();
 }
 function offerPreviousSave() {
+  // just switched game version (Settings): carry on without asking
+  let switched = false;
+  try { switched = sessionStorage.getItem(SWITCH_KEY) === "1"; sessionStorage.removeItem(SWITCH_KEY); } catch (e) { /* storage unavailable */ }
+  // just imported someone's session (Settings): that one, results included, without asking
+  let imported = false;
+  try { imported = sessionStorage.getItem(IMPORT_KEY) === "1"; sessionStorage.removeItem(IMPORT_KEY); } catch (e) { /* storage unavailable */ }
   const prev = state.prevSave;
-  if (!prev) return;
-  if (saveIsDefault(prev)) {
+  if (!prev) {
+    // no session to load, but the Settings panel (or the test place's data) isn't at
+    // its defaults: still offer a fresh start
+    if (switched || !settingsChanged()) return;
+    $("loadInfo").innerHTML = `Last time you used ${onTestData() ? "the <b>test place's data</b>" : "your own settings"}. Starting fresh puts the Settings panel (field of view, sound, graphics) back to its defaults${onTestData() ? " and goes back to live game data" : ""}.`;
+    openModal("loadModal");
+    $("loadNo").onclick = () => { closeModal("loadModal"); resetSettings(); };
+    $("loadYes").onclick = () => closeModal("loadModal");
+    return;
+  }
+  if (!imported && saveIsDefault(prev)) {
     // the last session never changed anything: just start, no question
     state.prevSave = null;
     state.awaitingLoadChoice = false;
@@ -88,10 +132,11 @@ function offerPreviousSave() {
   const bits = [];
   if (prev.settings) bits.push(`${prev.settings.distance} st`, prev.settings.aiming === false ? "hip fire" : "aimed");
   if (snaps) bits.push(`${snaps} saved pattern${snaps === 1 ? "" : "s"}`);
-  $("loadInfo").innerHTML = `Last time you had ${w ? `the <b>${esc(w.displayname)}</b>${atts ? ` with ${atts} attachment${atts === 1 ? "" : "s"}` : ""}` : "your own settings"}${bits.length ? ` (${bits.join(", ")})` : ""}. Starting fresh replaces that save once you change something, and resets the tie-breakers, your default exclusion list and edited recoil (the Settings panel — field of view, sound, graphics — stays).`;
-  openModal("loadModal");
+  if (onTestData()) bits.push("test place data");
+  $("loadInfo").innerHTML = `Last time you had ${w ? `the <b>${esc(w.displayname)}</b>${atts ? ` with ${atts} attachment${atts === 1 ? "" : "s"}` : ""}` : "your own settings"}${bits.length ? ` (${bits.join(", ")})` : ""}. Starting fresh replaces that save once you change something, and resets the tie-breakers, your default exclusion list, edited recoil and gun stats and the Settings panel (field of view, sound, graphics)${onTestData() ? ", and goes back to live game data" : ""}.`;
+  if (!switched && !imported) openModal("loadModal");
   const close = () => { closeModal("loadModal"); state.awaitingLoadChoice = false; };
-  $("loadNo").onclick = () => { close(); state.prevSave = null; clearResults(); resetSessionPrefs(); store(); };
+  $("loadNo").onclick = () => { close(); state.prevSave = null; clearResults(); resetSessionPrefs(); store(); resetSettings(); };
   $("loadYes").onclick = async () => {
     // work from a copy: restoring settings saves as it goes, and that must not
     // overwrite the values still to be restored (it used to reset the gun)
@@ -101,13 +146,16 @@ function offerPreviousSave() {
     state.snapshots = Array.isArray(save.snapshots) ? save.snapshots : [];
     state.excludes = save.excludes || {};
     state.recoilEdits = save.recoilEdits && typeof save.recoilEdits === "object" ? save.recoilEdits : {};
+    state.statEdits = save.statEdits && typeof save.statEdits === "object" ? save.statEdits : {};
+    state.statExtras = save.statExtras && typeof save.statExtras === "object" ? save.statExtras : {};
     close();
     state.restoring = true;
     if (save.settings) applySavedSettings(save.settings);
     if (save.view) setView(save.view);
     restoreExportOpts(save.exportOpts);
     // results: the finder's lists, every-gun export tables, an imported sheet
-    const res = loadResults();
+    // (finder / export results belong to the game version they were made with)
+    const res = switched ? null : loadResults();
     if (res) {
       Object.assign(state.optResults, res.optResults || {});
       if (res.lastOptWeapon) state.lastOptWeapon = res.lastOptWeapon;
@@ -124,6 +172,13 @@ function offerPreviousSave() {
     drawPattern(); renderCompare(); renderResults(state.lastDump && state.lastDump.summary);
     if (save.dump) runDumps();  // the simulation result that was on screen
   };
+  if (imported) {
+    return $("loadYes").onclick().then(() => toast("Session imported."), (e) => {
+      state.restoring = false;
+      showError(`Part of the imported session couldn't be loaded: ${e.message}`);
+    });
+  }
+  if (switched) return $("loadYes").onclick();
 }
 
 /* ------------------------------------------------------------------ reacting to changes */
@@ -169,6 +224,7 @@ function showTab(tab) {
   document.querySelectorAll("#rightPanel .pane").forEach((p) => p.classList.toggle("on", p.dataset.pane === tab));
   setTimeout(() => (tab === "stats" ? drawDamageGraph() : (drawPattern(), drawPerShot())), 10);
   if (tab === "recoil") renderRecoilTab();
+  if (tab === "stats") renderGunStats();
 }
 
 /* ------------------------------------------------------------------ preferences */
@@ -191,10 +247,108 @@ function wirePrefs() {
   $("pNumbers").addEventListener("change", (e) => set("numbers", e.target.checked));
   $("pHeat").addEventListener("change", (e) => set("heat", e.target.value));
   $("pGlass").addEventListener("change", (e) => set("glass", e.target.checked));
-  $("prefsReset").addEventListener("click", () => { prefs = { ...PREF_DEFAULTS, defExcl: prefs.defExcl }; savePrefs(); applyPrefsToControls(); drawPattern(); });
+  wireSource();
+  $("prefsReset").addEventListener("click", () => resetSettings(false));
   $("prefsOpen").addEventListener("click", () => (openPop && openPop.id === "prefsPop" ? closePopover() : showPopover("prefsPop", $("prefsOpen"), "below-right")));
   $("helpOpen").addEventListener("click", () => (openPop && openPop.id === "helpPop" ? closePopover() : showPopover("helpPop", $("helpOpen"), "below-right")));
   applyPrefsToControls();
+}
+
+/* ------------------------------------------------------------------ game data version */
+/* Live game (data/) or test place (data/test/). The server keeps the choice;
+   switching reloads the page and picks the session back up without asking. */
+const SWITCH_KEY = "recoilsim.sourceSwitch";
+function renderSource() {
+  const when = (info) => (info.exportedAt ? new Date(info.exportedAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : null);
+  const cat = state.catalog || {};
+  const cur = cat.source || "prod";
+  document.querySelectorAll("#sourceSeg button").forEach((b) => {
+    const info = (cat.sources || {})[b.dataset.v] || {};
+    b.classList.toggle("on", b.dataset.v === cur);
+    b.disabled = !!cat.source_locked || (!info.available && b.dataset.v !== cur);
+    const name = b.dataset.v === "test" ? "Test place" : "Live game", bat = `Update${b.dataset.v === "test" ? "Test" : "Prod"}.bat`;
+    b.setAttribute("aria-pressed", b.dataset.v === cur);
+    b.title = cat.source_locked ? "Started with --data: the version can't be changed here."
+      : !info.available ? `No ${name.toLowerCase()} data yet: run ${bat}`
+        : `${name}: guns and attachments from ${when(info) || "an unknown date"}.${window.HOSTED ? "" : ` ${bat} refreshes them.`}${b.dataset.v === cur ? "" : "\nSwitching reloads the page and keeps your setup where the gun still exists."}`;
+  });
+  $("sourceSeg").dataset.on = cur;
+  const v = (window.HOSTED && window.HOSTED.version) || cat.version, d = (k) => when((cat.sources || {})[k] || {});
+  $("siteVersion").innerHTML = `<b>RecoilSim ${esc(v ? v.version : "")}</b>${v ? ` · build ${esc(v.build)}` : ""}${window.HOSTED ? "" : " · on this computer"}<br>Live game data: ${esc(d("prod") || "none")} · Test place data: ${esc(d("test") || "none")}`;
+  document.title = cur === "test" ? "RecoilSim (test place)" : "RecoilSim";
+}
+function wireSource() {
+  $("sourceSeg").addEventListener("click", async (e) => {
+    const b = e.target.closest("button");
+    if (!b || b.disabled || b.dataset.v === (state.catalog || {}).source) return;
+    renderSource();  // keep the current one lit until the server has switched
+    try {
+      toast(`Loading ${b.dataset.v === "test" ? "test place" : "live game"} data…`, 4000);
+      await api("/api/source", { source: b.dataset.v });
+      // still deciding about the last session: ask again after the reload
+      if (!state.awaitingLoadChoice) { try { sessionStorage.setItem(SWITCH_KEY, "1"); } catch (err) { /* storage unavailable */ } }
+      store();
+      location.reload();
+    } catch (err) {
+      showError(err.message || String(err));
+    }
+  });
+  renderSource();
+}
+
+/* ------------------------------------------------------------------ kill ranges */
+/* kill.html runs on its own (its own game data choice); "Try" on a row opens that
+   setup here, switching the game data first if it's from the other version. */
+const TRY_KEY = "recoilsim.try";
+function setKillFull(on) {
+  $("killModal").classList.toggle("full", on);
+  $("killFull").classList.toggle("on", on);
+  $("killFull").title = on ? "Exit full screen (F)" : "Full screen (F)";
+}
+function toggleKillFull() {
+  prefs.killFull = !$("killModal").classList.contains("full");
+  savePrefs();
+  setKillFull(prefs.killFull);
+}
+function openKill() {
+  setKillFull(!!prefs.killFull);
+  const f = $("killFrame");
+  if (!f.getAttribute("src")) f.src = `kill.html#data=${(state.catalog || {}).source || "prod"}`;
+  openModal("killModal");
+  f.focus();
+}
+async function trySetup(p) {
+  if (!p || typeof p.weapon !== "string") return false;
+  const cat = state.catalog || {};
+  if (p.src && p.src !== cat.source && !cat.source_locked && ((cat.sources || {})[p.src] || {}).available) {
+    try { sessionStorage.setItem(TRY_KEY, JSON.stringify(p)); } catch (e) { return false; }
+    await api("/api/source", { source: p.src });
+    location.reload();
+    return true;
+  }
+  if (!findWeapon(p.weapon)) { toast("That gun isn't in this game data."); return false; }
+  const atts = {};
+  for (const [sl, n] of Object.entries(p.atts || {})) if (typeof n === "string") atts[sl] = n;
+  await selectWeapon(p.weapon, atts);
+  saveSettings(); onLoadoutChanged();
+  return true;
+}
+function pendingTry() {
+  try { const p = JSON.parse(sessionStorage.getItem(TRY_KEY) || "null"); sessionStorage.removeItem(TRY_KEY); return p; } catch (e) { return null; }
+}
+function wireKill() {
+  $("killOpen").addEventListener("click", openKill);
+  $("killClose").addEventListener("click", () => closeModal("killModal"));
+  $("killFull").addEventListener("click", toggleKillFull);
+  $("killModal").addEventListener("mousedown", (e) => { if (e.target === $("killModal")) closeModal("killModal"); });
+  window.addEventListener("message", (e) => {
+    if (e.origin !== location.origin || e.source !== $("killFrame").contentWindow || !e.data) return;
+    if (e.data.recoilsim === "close") { closeModal("killModal"); return; }
+    if (e.data.recoilsim === "full") { toggleKillFull(); return; }
+    if (e.data.recoilsim !== "try") return;
+    closeModal("killModal");
+    trySetup(e.data.setup).catch((err) => showError(err.message || String(err)));
+  });
 }
 
 /* ------------------------------------------------------------------ start-up */
@@ -237,6 +391,10 @@ async function init() {
   initFinder();
   initExport();
   wireRecoilTab();
+  wireKill();
+  wireGunStats();
+  wireDiff();
+  wireSession();
   wirePrefs();
   if (innerWidth < 760) collapse("rightPanel", true);
   const first = findWeapon("AK47") ? "AK47" : allWeapons()[0].name;
@@ -253,7 +411,13 @@ async function init() {
   layoutDock();
   requestAnimationFrame(frame);
   await bootReady;
-  offerPreviousSave();
+  const wantTry = pendingTry();
+  if (wantTry) {
+    // pick the last session back up without asking (so it isn't lost), then put the setup on
+    try { sessionStorage.setItem(SWITCH_KEY, "1"); } catch (e) { /* storage unavailable */ }
+    await offerPreviousSave();
+    await trySetup(wantTry);
+  } else offerPreviousSave();
   warmupRtt();
 }
 
@@ -275,6 +439,7 @@ function wireEvents() {
   $("attList").addEventListener("click", (e) => { const b = e.target.closest(".pk-item"); if (b) setAttachment(attSlot, b.dataset.v); });
   listNav($("attSearch"), $("attList"), (v) => setAttachment(attSlot, v));
   $("resetAtts").addEventListener("click", resetAttachments);
+  $("confModal").addEventListener("mousedown", (e) => { if (e.target === $("confModal")) closeModal("confModal"); });
 
   // target + shooting
   for (const id of ["fps", "oFps"]) $(id).addEventListener("change", (e) => { e.target.value = clampFps(e.target.value); });
@@ -332,12 +497,17 @@ function wireEvents() {
       if (m && m.id !== "loadModal") closeModal(m.id);
       return;
     }
-    if (e.target.matches("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.matches("input:not([type=checkbox]):not([type=range]), select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
     if (topModal() && topModal().id === "optModal" && e.key.toLowerCase() === "f") { toggleFinderFull(); return; }
     if (topModal() && topModal().id === "exportModal" && e.key.toLowerCase() === "f") { toggleExportFull(); return; }
+    if (topModal() && topModal().id === "killModal" && e.key.toLowerCase() === "f") { toggleKillFull(); return; }
+    if (topModal() && topModal().id === "rdModal" && e.key.toLowerCase() === "f") { toggleRdFull(); return; }
+    if (topModal() && topModal().id === "diffModal" && e.key.toLowerCase() === "f") { toggleDiffFull(); return; }
     if (topModal()) return;
     const k = e.key.toLowerCase();
-    if (k === "f") fireMag();
+    if (k === "k") openKill();
+    else if (k === "d") openDiff();
+    else if (k === "f") fireMag();
     else if (k === "v") setView(state.view === "first" ? "third" : "first");
     else if (k === "c") clearHoles();
     else if (k === "x") clearDumps();

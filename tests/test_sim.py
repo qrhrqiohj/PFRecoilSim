@@ -512,6 +512,89 @@ class OneShotAndClimb(unittest.TestCase):
         pad = mean_path(cfg, SimSettings(distance=50, runs=1, gravity=False, controller=True))
         self.assertLess(pad[-1, 1], kb[-1, 1] * 0.8)
 
+    # ---------------------------------------------------------------- edited stats
+    def test_stat_edits(self):
+        """Edits reach the compiled gun, attachments apply on top, and taking them back leaves no trace."""
+        gd = GameData()
+        before = copy.deepcopy(gd.compile("AK47", {}).stats)
+        gd.set_edits({"stat_overrides": {"AK47": {"multhead": 3.0, "magsize": 7, "spread": 0.01, "@reload": 4.0, "firemodes": [3, 1],
+                                                  "damageGraph": [{"damage": 10, "distance": 90}, {"damage": 80, "distance": 0}]}}})
+        cfg = gd.compile("AK47", {})
+        self.assertEqual((cfg.stats["multhead"], cfg.stats["magsize"], cfg.stats["spread"], cfg.stats["firemodes"]), (3.0, 7, 0.01, [3, 1]))
+        self.assertEqual([p["damage"] for p in cfg.stats["damageGraph"]], [80, 10])
+        a = cfg.anims["reload"]
+        self.assertAlmostEqual(a["ds"] * a["ts"] + a["rt"], 4.0)
+        self.assertEqual(len(plan_shots(cfg, SimSettings()).fire_times), 7)
+        gd.set_edits({})
+        self.assertEqual(before, gd.compile("AK47", {}).stats)
+
+    def test_stat_edits_every_value(self):
+        """Every stat of every gun: the game's own value is accepted as it is, and isn't an edit."""
+        from recoilsim.stat_edit import clean, editable, game_value, sanitize
+        n = 0
+        for w in GD.weapon_names():
+            data = GD._raw_weapons[w]["data"]
+            for k in list(data) + ["@" + a for a in GD._raw_weapons[w].get("anims") or {}]:
+                v = game_value(GD, w, k)
+                if not editable(GD, w, k) or (k.startswith("@") and v < 0.05):
+                    continue
+                n += 1
+                self.assertEqual(clean(k, v, v), v, (w, k, v))
+                self.assertEqual(sanitize(GD, w, {k: v}), {}, (w, k))
+        self.assertGreater(n, 10000)
+        for k, v in (("magsize", 0), ("magsize", float("nan")), ("firerate", "x"), ("firerate", None), ("damageGraph", []), ("firemodes", []),
+                     ("mainoffset", {"__cf": [1]}), ("multhead", True), ("recoil", {}), ("nonsense", 1)):
+            self.assertEqual(sanitize(GD, "AK47", {k: v}), {}, (k, v))
+
+    def test_conflicts(self):
+        self.assertIn(["Uzi Light Bolt", "Uzi .41 Conversion"], GD.conflicts("UZI"))
+        self.assertEqual(GD.conflicts("AK47"), [])
+
+    def test_skip_restricted(self):
+        """Restricted setups are left out, options that shoot the same stand in for each other, locks win."""
+        from recoilsim.optimizer import _Allowed
+        g = lambda *gs: [{"rep": m[0], "members": list(m)} for m in gs]
+        groups = {"Barrel": g([None], ["A1", "A2", "A3"], ["B"]), "Ammo": g([None], ["X", "Y"], ["Z"])}
+        fix = _Allowed([["A1", "X"], ["A1", "Y"], ["B", "Z"]], groups, {})
+        self.assertEqual(fix({"Barrel": "A1", "Ammo": "X"}), {"Barrel": "A2", "Ammo": "X"})
+        self.assertEqual(fix({"Barrel": "A2", "Ammo": "X"}), {"Barrel": "A2", "Ammo": "X"})
+        self.assertEqual(fix({"Barrel": "A2"}), {"Barrel": "A1"})  # one setup, one spelling
+        self.assertIsNone(fix({"Barrel": "B", "Ammo": "Z"}))
+        self.assertEqual(_Allowed([["B", "Z"]], groups, {"Barrel": "B", "Ammo": "Z"})({"Barrel": "B", "Ammo": "Z"}), {"Barrel": "B", "Ammo": "Z"})
+        gd = GameData()
+        for skip in (True, False):
+            job = OptimizeJob(gd, {"weapon": "GSH-18", "metric": "accuracy", "settings": {"distance": 50, "compensation": 100}, "depth": "quick",
+                                   "runs_search": 20, "runs_final": 40, "locked": {"Optics": "", "Other": ""}, "skip_restricted": skip,
+                                   "exclude": default_excludes_for(gd, "GSH-18")})
+            job._optimize()
+            bad = [e for l in job.result["lists"].values() for e in l
+                   if any(set(p) <= set(e["attachments"].values()) for p in gd.conflicts("GSH-18"))]
+            self.assertEqual(not bad, skip)
+
+    # ---------------------------------------------------------------- changelog
+    def test_diff(self):
+        from recoilsim.diff import changelog
+        raw = {"weapons": copy.deepcopy(GD._raw_weapons), "attachments": copy.deepcopy(GD._raw_attachments), "unlock": {}}
+        same = changelog(GameData(raw=copy.deepcopy(raw)), GameData(raw=copy.deepcopy(raw)))
+        self.assertEqual((same["sections"], same["misc"]), ([], []))
+        new = copy.deepcopy(raw)
+        d = new["weapons"]["AK47"]["data"]
+        d["multhead"], d["sparerounds"], d["damageGraph"][1]["distance"] = 9, d["sparerounds"] - 30, d["damageGraph"][1]["distance"] + 5
+        new["weapons"]["BRAND NEW"] = copy.deepcopy(raw["weapons"]["AK47"])
+        new["weapons"]["BRAND NEW"]["data"]["displayname"] = "Brand New"
+        del new["weapons"]["UZI"]
+        new["weapons"]["MP5"]["data"]["recoil"]["aimCameraBody"]["x"][0][2] *= 2
+        c = changelog(GameData(raw=raw), GameData(raw=new))
+        got = {e["name"].split("\t")[0]: [l[1] for l in e["lines"] if not l[0]] for s in c["sections"] for e in s["entries"]}
+        name = raw["weapons"]["AK47"]["data"].get("displayname", "AK47")
+        ak = next(v for k, v in got.items() if k == name.upper() and any("head multi" in x for x in v))
+        self.assertEqual([x[0] for x in ak], ["🟢", "🟢", "🔴"])
+        self.assertTrue(ak[0].startswith("🟢 Increased range0!") and "Increased head multi!" in ak[1] and "Decreased ammo reserve!" in ak[2], ak)
+        self.assertTrue(any("Removed from the game!" in v[0] for v in got.values()))
+        self.assertTrue(any("New gun!" in v[0] for v in got.values()))
+        mp5 = got[raw["weapons"]["MP5"]["data"].get("displayname", "MP5").upper()]
+        self.assertTrue(len(mp5) == 1 and mp5[0].startswith("🔴") and "increased recoil" in mp5[0].lower(), mp5)
+
     def test_shotgun_goal(self):
         job = OptimizeJob(GD, {"weapon": "SAWED OFF", "metric": "stk_torso", "settings": {"compensation": 100},
                                "depth": "quick", "lists": ["combined"], "top_n": 3})

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+dist/
+.claude/
+data/source.json
+kill_profiles.*
+tools/_export_*.lua
+2 shot tierlist/
+tierlist-site/

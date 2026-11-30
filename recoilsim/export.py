@@ -15,7 +15,7 @@ import uuid
 import zipfile
 from xml.sax.saxutils import escape
 
-from .analysis import METRICS, STK_METRICS, one_shot_part, stk_auto_part
+from .analysis import METRICS, STK_METRICS, one_shot_part
 from .gamedata import SLOTS
 from .optimizer import DEPTHS, Cancelled, OptimizeJob, _eval_task, default_excludes_for, evaluate
 from .simulate import firemode_label, interpolate_damage
@@ -547,11 +547,14 @@ class BatchJob:
                 break
             self.index = i
             settings, lab = self._settings_for(name)
-            gun_metric = (f"stk_{stk_auto_part(self.gd.compile(name, {}).stats)}" if metric == "stk_auto"
+            # stk_auto: the search picks limb or torso per setup (an attachment can
+            # change which part a gun hurts more, e.g. slugs on the Stevens DB)
+            gun_metric = ("stk_auto" if metric == "stk_auto"
                           else f"stk_{shotgun[name]}" if shotgun.get(name) else metric)
             req = {"weapon": name, "metric": gun_metric, "settings": settings, "locked": self._locks_for(name),
                    "exclude": default_excludes_for(self.gd, name, self.req.get("exclude_tokens")),
-                   "lists": lists, "top_n": max(per_gun, 3) if per_gun else 0, "tiebreak": self.req.get("tiebreak"), **depth}
+                   "lists": lists, "top_n": max(per_gun, 3) if per_gun else 0, "tiebreak": self.req.get("tiebreak"),
+                   "skip_restricted": self.req.get("skip_restricted", True), **depth}
             job = OptimizeJob(self.gd, req, pool=self.pool)
             self.current = job
             self.stage = f"{disp} ({i + 1}/{len(guns)})"
@@ -581,7 +584,7 @@ class BatchJob:
                                      + ([rank] if show_pos else [])
                                      + [names.get(s, {}).get(e["attachments"].get(s), e["attachments"].get(s)) or "" for s in SLOTS]
                                      + [e.get("spread"), e.get("climb"),
-                                        ((f'{summ["oneshot_band"]} ({gun_metric[4:]})' if metric == "stk_auto" else summ["oneshot_band"])
+                                        ((f'{summ["oneshot_band"]} ({summ.get("oneshot_part") or "torso"})' if metric == "stk_auto" else summ["oneshot_band"])
                                          if summ.get("oneshot_band") and summ["oneshot_band"] != "–" else None) if stk_goal else
                                         mval(e.get("score")) if gun_metric == metric else
                                         (mval(summ.get(from_summary)) if from_summary and summ.get(from_summary) is not None else None)]
@@ -606,7 +609,7 @@ class BatchJob:
         texts, avg = [], None
         for part in ("limb", "torso", "head"):
             m = f"stk_{part}"
-            if gun_metric == m and summ.get("oneshot_band"):
+            if summ.get("oneshot_band") and (gun_metric == m or (gun_metric == "stk_auto" and summ.get("oneshot_part") == part)):
                 ps = summ
             else:
                 ps = evaluate(self.gd, name, atts, st1, m, self.STK_RUNS, 4242, want_summary=True)[3] or {}

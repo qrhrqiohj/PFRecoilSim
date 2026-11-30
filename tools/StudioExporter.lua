@@ -1,65 +1,106 @@
 --[[
-	RecoilSim – Studio exporter
+	RecoilSim - Studio exporter
 	===========================
 	Re-exports every gun, attachment and attachment set from the open place and
-	sends it to a running RecoilSim (python run.py) on this computer.
+	sends it to RecoilSim on this computer.
+
+	Normally you don't open this file yourself: UpdateProd.bat / UpdateTest.bat
+	fill in TARGET and PORT below, copy the result to your clipboard and wait for
+	it. If you run it by hand, start RecoilSim (or one of the Update .bat files)
+	first and set PORT to the port it printed.
 
 	How to use:
-	  1. Start RecoilSim on this PC (double-click RecoilSim.bat or run `python run.py`).
-	  2. Open your place in Roblox Studio (Edit mode is fine, no need to press Play).
-	  3. Paste this whole file into the Command Bar (View > Command Bar) and press Enter.
-	  4. Watch the Output window. When it says "RecoilSim import complete", refresh the
-	     browser tab and the new stats are live.
+	  1. Open the place in Roblox Studio (Edit mode is fine, no need to press Play).
+	     UpdateProd.bat -> the live game's place. UpdateTest.bat -> the test place.
+	  2. View > Command Bar, paste this whole script and press Enter.
+	  3. Watch the Output window until it says "RecoilSim import complete".
 
-	The script only READS your place. It temporarily enables HttpService.HttpEnabled so
-	it can talk to localhost and restores the previous value afterwards.
+	TARGET = "prod": guns and attachments from Content.ProductionContent.
+	TARGET = "test": the same, with Content.TestContent laid over it (test-place
+	                 guns, attachments and attachment sets replace production ones
+	                 with the same name, and test-only ones are added).
+
+	The script only READS your place. It switches HttpService.HttpEnabled on just
+	long enough to talk to 127.0.0.1 and restores the previous value afterwards.
+
+	The game's place files no longer ship its client modules (SetFunctions,
+	LuaUtils...), so the attachment-set logic is rebuilt here: sets are merged in
+	attachmentSetOrder, then the gun's own modify / modifyall / modifyallexcept /
+	modifylist operations are applied. Names starting with "_" are lists from
+	AttachmentDataSets. Modifiers coming from sets get priority 1 unless they
+	have their own, like the game's.
 ]]
 
-local PORT = 8765 -- change if RecoilSim printed a different port
+local TARGET = "prod" -- "prod" or "test" (filled in by the Update .bat files)
+local PORT = 8765 -- filled in by the Update .bat files
 local CHUNK = 900000
 
 local HttpService = game:GetService("HttpService")
-local RF = game:GetService("ReplicatedFirst")
-local Content = game:GetService("ReplicatedStorage"):WaitForChild("Content")
-local PC = Content:WaitForChild("ProductionContent")
+local ContentFolder = game:GetService("ReplicatedStorage"):WaitForChild("Content")
+local PC = ContentFolder:WaitForChild("ProductionContent")
+local TC = ContentFolder:FindFirstChild("TestContent")
+
+-- Content roots, lowest priority first: later roots replace earlier entries
+local ROOTS = { PC }
+if TARGET == "test" then
+	if not TC then error("[RecoilSim] This place has no Content.TestContent - is it the test place?") end
+	table.insert(ROOTS, TC)
+end
 
 -- ------------------------------------------------------------------ module loader
--- Weapon/attachment modules have extra script capabilities, so require() from the
--- command bar is refused. Load their source with loadstring instead.
+-- Content modules are loaded from their source (require() on them is refused
+-- from the command bar). They are decompiled tables that only use script.Name.
 local cache = {}
-local moduleIndex = {}
-for _, d in RF:GetDescendants() do
-	if d:IsA("ModuleScript") and not moduleIndex[d.Name] then
-		moduleIndex[d.Name] = d
-	end
-end
-local loadModule
 local baseEnv = getfenv(1)
-local function makeEnv(inst)
-	local sh = setmetatable({
-		require = function(name)
-			local m = moduleIndex[name]
-			if not m then error("no module " .. tostring(name)) end
-			return loadModule(m)
-		end,
-	}, { __index = shared })
-	return setmetatable({
-		script = inst,
-		shared = sh,
-		require = function(m)
-			if typeof(m) == "Instance" then return loadModule(m) end
-			return require(m)
-		end,
-	}, { __index = baseEnv })
+
+-- Some decompiled modules (PKP-B, REAPR...) declare more than the 200 locals a
+-- Luau function may have. Their locals are turned into variables of the
+-- module's own environment instead, which behaves the same for this
+-- straight-line table-building code.
+local function delocalise(src)
+	local out = {}
+	for line in string.gmatch(src .. "\n", "(.-)\n") do
+		local indent, rest = string.match(line, "^(%s*)local%s+(.*)$")
+		if rest and not string.match(rest, "^function%s") then
+			if string.find(rest, "=", 1, true) then
+				line = indent .. rest
+			else
+				-- "local a, b" with no value
+				local names = {}
+				for n in string.gmatch(rest, "[%w_]+") do table.insert(names, n) end
+				local nils = {}
+				for _ in names do table.insert(nils, "nil") end
+				line = indent .. table.concat(names, ", ") .. " = " .. table.concat(nils, ", ")
+			end
+		elseif rest then
+			line = indent .. rest -- "local function f" -> "function f"
+		end
+		table.insert(out, line)
+	end
+	return table.concat(out, "\n")
 end
-function loadModule(inst)
+
+local function loadModule(inst)
 	if cache[inst] ~= nil then return cache[inst] end
 	local f, err = loadstring(inst.Source, inst.Name)
+	if not f and string.find(tostring(err), "Out of local registers", 1, true) then
+		f, err = loadstring(delocalise(inst.Source), inst.Name)
+	end
 	if not f then error("compile " .. inst:GetFullName() .. ": " .. tostring(err)) end
-	setfenv(f, makeEnv(inst))
+	setfenv(f, setmetatable({ script = inst, shared = {} }, { __index = baseEnv }))
 	local r = f()
 	cache[inst] = r
 	return r
+end
+
+local function deepCopy(v, seen)
+	if type(v) ~= "table" then return v end
+	seen = seen or {}
+	if seen[v] then return seen[v] end
+	local c = {}
+	seen[v] = c
+	for k, x in pairs(v) do c[deepCopy(k, seen)] = deepCopy(x, seen) end
+	return c
 end
 
 -- ------------------------------------------------------------------ serialiser
@@ -140,91 +181,245 @@ local function animTimes(anims)
 	return out
 end
 
--- ------------------------------------------------------------------ export
-print("[RecoilSim] Exporting…")
-local SetFunctions = loadModule(moduleIndex.SetFunctions)
-local LuaUtils = loadModule(moduleIndex.LuaUtils)
+-- ------------------------------------------------------------------ content index
+print(string.format("[RecoilSim] Exporting %s content from %s...", TARGET, game.Name))
 
+-- named attachment lists (_allChokes, _allIronSights...)
+local DataSets = {}
+for _, root in ROOTS do
+	local m = root:FindFirstChild("AttachmentDataSets")
+	if m and m:IsA("ModuleScript") then
+		local ok, d = pcall(loadModule, m)
+		if ok and type(d) == "table" then
+			for k, v in pairs(d) do DataSets[k] = v end
+		else
+			warn("[RecoilSim] AttachmentDataSets failed:", d)
+		end
+	end
+end
+
+-- attachment set modules by name (later roots win; production place also falls
+-- back to TestContent for sets it doesn't have, as before)
 local setModules = {}
-local function collectSets(root)
+local function collectSets(root, override)
 	local db = root:FindFirstChild("AttachmentDatabase")
 	local sets = db and db:FindFirstChild("Sets")
 	if not sets then return end
 	for _, folder in sets:GetChildren() do
 		for _, m in folder:GetChildren() do
-			if m:IsA("ModuleScript") and not setModules[m.Name] then setModules[m.Name] = m end
+			if m:IsA("ModuleScript") and (override or not setModules[m.Name]) then setModules[m.Name] = m end
 		end
 	end
 end
-collectSets(PC)
-local TC = Content:FindFirstChild("TestContent")
-if TC then collectSets(TC) end
+for _, root in ROOTS do collectSets(root, true) end
+if TARGET == "prod" and TC then collectSets(TC, false) end
 
-local attachments, attCount = {}, 0
-for _, cat in PC.AttachmentDatabase.Categories:GetChildren() do
-	for _, af in cat:GetChildren() do
-		local m = af:FindFirstChild("AttachmentData")
-		if m and m:IsA("ModuleScript") then
-			local ok, d = pcall(loadModule, m)
-			if ok and type(d) == "table" then
-				attachments[af.Name] = { category = cat.Name, displayname = d.displayname, info = d.info, mods = ser(d.attachmentModifiers or {}, 1), fields = fieldsOf(d) }
-				attCount += 1
-			else
-				warn("[RecoilSim] attachment failed:", af.Name, d)
+-- attachment folders by name: { folder, category }
+local attFolders, attOrder = {}, {}
+for _, root in ROOTS do
+	local db = root:FindFirstChild("AttachmentDatabase")
+	local cats = db and db:FindFirstChild("Categories")
+	if cats then
+		for _, cat in cats:GetChildren() do
+			for _, af in cat:GetChildren() do
+				if not attFolders[af.Name] then table.insert(attOrder, af.Name) end
+				attFolders[af.Name] = { folder = af, category = cat.Name, prev = attFolders[af.Name] }
 			end
 		end
 	end
 end
 
+-- weapon folders by name: { folder, class }
+local weaponFolders, weaponOrder = {}, {}
+for _, root in ROOTS do
+	local db = root:FindFirstChild("WeaponDatabase")
+	if db then
+		for _, classFolder in db:GetChildren() do
+			for _, wf in classFolder:GetChildren() do
+				if wf:FindFirstChild(wf.Name) then
+					if not weaponFolders[wf.Name] then table.insert(weaponOrder, wf.Name) end
+					weaponFolders[wf.Name] = { folder = wf, class = classFolder.Name, prev = weaponFolders[wf.Name] }
+				end
+			end
+		end
+	end
+end
+
+-- ------------------------------------------------------------------ attachment sets
 local SLOTS = { "Optics", "Barrel", "Underbarrel", "Other", "Ammo" }
-local weapons, wCount = {}, 0
-for _, classFolder in PC.WeaponDatabase:GetChildren() do
-	for _, wf in classFolder:GetChildren() do
-		local m = wf:FindFirstChild(wf.Name)
-		if m and m:IsA("ModuleScript") then
-			local ok, d = pcall(loadModule, m)
-			if ok and type(d) == "table" and d.recoil and d.damageGraph then
-				local ok2, res = pcall(function()
-					local base = LuaUtils.deepCopy(d)
-					local attSet = {}
-					if d.attachmentModifiers and d.attachmentSetOrder then
-						local sets = {}
-						for _, sn in d.attachmentSetOrder do
-							local sm = setModules[sn]
-							table.insert(sets, sm and loadModule(sm) or { {} })
-						end
-						local so = SetFunctions.new(sets)
-						for _, op in d.attachmentModifiers do so[op[1]](so, unpack(op, 2)) end
-						for _, slot in SLOTS do
-							attSet[slot] = {}
-							for an, entry in pairs(so[slot] or {}) do
-								attSet[slot][an] = { mods = ser(entry.attachmentModifiers or {}, 1), displayname = entry.displayname, fields = fieldsOf(entry) }
+
+local function expandNames(names, out)
+	out = out or {}
+	if type(names) == "table" then
+		for _, n in names do expandNames(n, out) end
+	elseif type(names) == "string" then
+		local list = string.sub(names, 1, 1) == "_" and DataSets[names]
+		if type(list) == "table" then
+			for _, n in list do expandNames(n, out) end
+		else
+			out[names] = true
+		end
+	end
+	return out
+end
+
+-- merge one set / modify entry into the gun's entry for an attachment
+local mergedFrom = setmetatable({}, { __mode = "k" })
+local function mergeEntry(dst, src)
+	if type(src) ~= "table" then return end
+	for k, v in pairs(src) do
+		if k == "attachmentModifiers" then
+			if type(v) == "table" then
+				dst.attachmentModifiers = dst.attachmentModifiers or {}
+				for mtype, list in pairs(v) do
+					if type(list) == "table" then
+						local bucket = dst.attachmentModifiers[mtype] or {}
+						dst.attachmentModifiers[mtype] = bucket
+						for _, m in ipairs(list) do
+							-- the same modifier table merged twice (e.g. one table used by
+							-- two operations on the same attachment) only counts once
+							local seen = mergedFrom[bucket]
+							if not seen then seen = {}; mergedFrom[bucket] = seen end
+							if not seen[m] then
+								seen[m] = true
+								local c = deepCopy(m)
+								if type(c) == "table" and c.priority == nil then c.priority = 1 end
+								table.insert(bucket, c)
 							end
 						end
 					end
-					base.attachmentModifiers = nil
-					base.attachmentSetOrder = nil
-					return { class = classFolder.Name, data = ser(base, 0), attachments = attSet, anims = animTimes(d.animations) }
-				end)
-				if ok2 then
-					weapons[wf.Name] = res
-					wCount += 1
-				else
-					warn("[RecoilSim] weapon failed:", wf.Name, res)
 				end
-			elseif not ok then
-				warn("[RecoilSim] weapon failed:", wf.Name, d)
 			end
+		else
+			dst[k] = deepCopy(v)
 		end
 	end
 end
+
+local OPS = {}
+local function apply(so, slot, name, entry, create)
+	so[slot] = so[slot] or {}
+	if entry == "remove" then
+		so[slot][name] = nil
+	elseif type(entry) == "table" and (create or so[slot][name]) then
+		so[slot][name] = so[slot][name] or {}
+		mergeEntry(so[slot][name], entry)
+	end
+end
+-- A single attachment name adds the attachment if the gun doesn't have it yet;
+-- a list ({ ... } or a "_named" list) only changes the ones it already has.
+function OPS.modify(so, slot, names, entry)
+	local create = type(names) == "string" and string.sub(names, 1, 1) ~= "_"
+	for name in expandNames(names) do apply(so, slot, name, entry, create) end
+end
+function OPS.modifyall(so, slot, entry)
+	local names = {}
+	for name in so[slot] or {} do table.insert(names, name) end
+	for _, name in names do apply(so, slot, name, entry) end
+end
+function OPS.modifyallexcept(so, slot, names, entry)
+	local skip = expandNames(names)
+	local list = {}
+	for name in so[slot] or {} do
+		if not skip[name] then table.insert(list, name) end
+	end
+	for _, name in list do apply(so, slot, name, entry) end
+end
+function OPS.modifylist(so, slot, list)
+	for names, entry in pairs(list or {}) do OPS.modify(so, slot, names, entry) end
+end
+
+local unknownOps = {}
+local function runOps(so, ops)
+	for _, op in ops or {} do
+		local fn = type(op) == "table" and OPS[op[1]]
+		if fn then
+			fn(so, unpack(op, 2))
+		elseif type(op) == "table" then
+			unknownOps[tostring(op[1])] = true
+		end
+	end
+end
+
+-- A set module returns { entries, operations }: its entries are merged into
+-- what the earlier sets gave, then its operations run.
+local function buildSets(order)
+	local so = {}
+	for _, slot in SLOTS do so[slot] = {} end
+	for _, sn in order or {} do
+		local sm = setModules[sn]
+		if sm then
+			local s = loadModule(sm)
+			local entries, ops = s, nil
+			if type(s[1]) == "table" then entries, ops = s[1], s[2] end
+			for _, slot in SLOTS do
+				for an, entry in pairs(entries[slot] or {}) do
+					OPS.modify(so, slot, an, entry)
+				end
+			end
+			runOps(so, ops)
+		else
+			warn("[RecoilSim] missing attachment set", sn)
+		end
+	end
+	return so
+end
+
+-- ------------------------------------------------------------------ export
+local attachments, attCount = {}, 0
+for _, name in attOrder do
+	local rec = attFolders[name]
+	local m = rec.folder:FindFirstChild("AttachmentData")
+	if m and m:IsA("ModuleScript") then
+		local ok, d = pcall(loadModule, m)
+		if ok and type(d) == "table" then
+			attachments[name] = { category = rec.category, displayname = d.displayname, info = d.info, mods = ser(d.attachmentModifiers or {}, 1), fields = fieldsOf(d) }
+			attCount += 1
+		else
+			warn("[RecoilSim] attachment failed:", name, d)
+		end
+	end
+end
+
+local weapons, wCount = {}, 0
+for _, name in weaponOrder do
+	local rec = weaponFolders[name]
+	local m = rec.folder:FindFirstChild(name)
+	local ok, d = pcall(loadModule, m)
+	if ok and type(d) == "table" and d.recoil and d.damageGraph then
+		local ok2, res = pcall(function()
+			local base = deepCopy(d)
+			local attSet = {}
+			local so = buildSets(d.attachmentSetOrder)
+			runOps(so, d.attachmentModifiers)
+			for _, slot in SLOTS do
+				attSet[slot] = {}
+				for an, entry in pairs(so[slot] or {}) do
+					attSet[slot][an] = { mods = ser(entry.attachmentModifiers or {}, 1), displayname = entry.displayname, fields = fieldsOf(entry) }
+				end
+			end
+			base.attachmentModifiers = nil
+			base.attachmentSetOrder = nil
+			return { class = rec.class, data = ser(base, 0), attachments = attSet, anims = animTimes(d.animations) }
+		end)
+		if ok2 then
+			weapons[name] = res
+			wCount += 1
+		else
+			warn("[RecoilSim] weapon failed:", name, res)
+		end
+	elseif not ok then
+		warn("[RecoilSim] weapon failed:", name, d)
+	end
+end
+for op in unknownOps do warn("[RecoilSim] unknown attachment operation (ignored):", op) end
 
 -- ------------------------------------------------------------------ 3D models
 -- Part layouts of every gun and attachment model (positions, sizes, colours,
 -- shapes). Mesh shapes are only readable for meshes your account is allowed to
 -- edit; for those the real triangles are exported too, otherwise the viewer
 -- draws each mesh part as its bounding box.
-print("[RecoilSim] Exporting 3D models…")
+print("[RecoilSim] Exporting 3D models...")
 local AssetService = game:GetService("AssetService")
 local TRY_REAL_MESHES = true
 local meshes, meshDenied, meshTried = {}, 0, 0
@@ -295,11 +490,16 @@ local function serModel(model, skip)
 	return parts
 end
 
-local weaponModels = {}
-for _, classFolder in PC.WeaponDatabase:GetChildren() do
-	for _, wf in classFolder:GetChildren() do
-		local main = wf:FindFirstChild(wf.Name .. " Main")
-		if main and weapons[wf.Name] then
+local weaponModels, nWeaponModels = {}, 0
+for i, name in weaponOrder do
+	if weapons[name] then
+		-- a test-place gun without its own model uses the production one
+		local rec, main = weaponFolders[name], nil
+		while rec and not main do
+			main = rec.folder:FindFirstChild(name .. " Main")
+			rec = rec.prev
+		end
+		if main then
 			local nodesFolder = main:FindFirstChild("MenuNodes")
 			local nodes = {}
 			if nodesFolder then
@@ -307,52 +507,60 @@ for _, classFolder in PC.WeaponDatabase:GetChildren() do
 					if n:IsA("BasePart") then nodes[n.Name] = serPart(n) end
 				end
 			end
-			weaponModels[wf.Name] = { parts = serModel(main, nodesFolder), nodes = nodes }
+			weaponModels[name] = { parts = serModel(main, nodesFolder), nodes = nodes }
+			nWeaponModels += 1
 		end
 	end
-	task.wait()
+	if i % 20 == 0 then task.wait() end
 end
 
-local attachmentModels = {}
-for _, cat in PC.AttachmentDatabase.Categories:GetChildren() do
-	for _, af in cat:GetChildren() do
-		local folder = af:FindFirstChild("Models")
-		if folder then
-			local models = {}
-			for _, m in folder:GetChildren() do
-				models[m.Name] = serModel(m)
+local attachmentModels, nAttModels = {}, 0
+for i, name in attOrder do
+	local rec, folder = attFolders[name], nil
+	while rec and not folder do
+		folder = rec.folder:FindFirstChild("Models")
+		rec = rec.prev
+	end
+	if folder then
+		local models = {}
+		for _, m in folder:GetChildren() do
+			models[m.Name] = serModel(m)
+		end
+		attachmentModels[name] = models
+		nAttModels += 1
+	end
+	if i % 40 == 0 then task.wait() end
+end
+local sharedModels = {}
+for _, root in ROOTS do
+	local db = root:FindFirstChild("AttachmentDatabase")
+	local sharedFolder = db and db:FindFirstChild("SharedModels")
+	if sharedFolder then
+		for _, d in sharedFolder:GetDescendants() do
+			if d:IsA("Model") then
+				local par = d.Parent
+				while par ~= sharedFolder and par:IsA("Folder") do par = par.Parent end
+				if par == sharedFolder then sharedModels[d.Name] = serModel(d) end
 			end
-			attachmentModels[af.Name] = models
 		end
 	end
 	task.wait()
 end
-local sharedModels = {}
-local shared = PC.AttachmentDatabase:FindFirstChild("SharedModels")
-if shared then
-	for _, d in shared:GetDescendants() do
-		if d:IsA("Model") then
-			local par = d.Parent
-			while par ~= shared and par:IsA("Folder") do par = par.Parent end
-			if par == shared then sharedModels[d.Name] = serModel(d) end
-		end
-	end
-end
 local meshCount = 0
-for _, m in meshes do if m then meshCount += 1 end end
-print(string.format("[RecoilSim] models: %d guns, %d attachments, %d real meshes", (function() local n = 0 for _ in weaponModels do n += 1 end return n end)(), (function() local n = 0 for _ in attachmentModels do n += 1 end return n end)(), meshCount))
 local realMeshes = {}
-for id, m in meshes do if m then realMeshes[id] = m end end
+for id, m in meshes do if m then realMeshes[id] = m; meshCount += 1 end end
+print(string.format("[RecoilSim] models: %d guns, %d attachments, %d real meshes", nWeaponModels, nAttModels, meshCount))
 
 local json = HttpService:JSONEncode({
 	models = { weapons = weaponModels, attachments = attachmentModels, shared = sharedModels, meshes = realMeshes },
-	version = 1,
+	version = 2,
+	target = TARGET,
 	exportedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
 	source = game.Name,
 	weapons = weapons,
 	attachments = attachments,
 })
-print(string.format("[RecoilSim] %d guns, %d attachments, %.1f MB – sending to localhost:%d", wCount, attCount, #json / 1e6, PORT))
+print(string.format("[RecoilSim] %d guns, %d attachments, %.1f MB - sending to localhost:%d", wCount, attCount, #json / 1e6, PORT))
 
 -- ------------------------------------------------------------------ send
 local wasEnabled = HttpService.HttpEnabled
@@ -364,7 +572,7 @@ for part = 1, total do
 	local body = string.sub(json, (part - 1) * CHUNK + 1, part * CHUNK)
 	local ok, resp = pcall(function()
 		return HttpService:RequestAsync({
-			Url = string.format("http://127.0.0.1:%d/api/import?part=%d&total=%d&id=%s", PORT, part, total, id),
+			Url = string.format("http://127.0.0.1:%d/api/import?part=%d&total=%d&id=%s&target=%s", PORT, part, total, id, TARGET),
 			Method = "POST",
 			Headers = { ["Content-Type"] = "text/plain" },
 			Body = body,
@@ -373,11 +581,11 @@ for part = 1, total do
 	if not ok or not resp.Success then
 		okAll = false
 		warn("[RecoilSim] upload failed on part", part, ok and resp.StatusCode or resp)
-		warn("[RecoilSim] Is RecoilSim running? Check the port it printed and that Studio may make HTTP requests.")
+		warn("[RecoilSim] Is the Update window (or RecoilSim) still open? Check the port it printed.")
 		break
 	end
 end
 pcall(function() HttpService.HttpEnabled = wasEnabled end)
 if okAll then
-	print("[RecoilSim] import complete – refresh the RecoilSim browser tab")
+	print(string.format("[RecoilSim] import complete (%s) - RecoilSim picks it up on its own", TARGET))
 end

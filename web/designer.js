@@ -452,7 +452,19 @@ function rdSourceOptions() {
   $("rdSource").innerHTML = `<option value="this:edited">${esc(cur)} — as it is now</option><option value="this:game">${esc(cur)} — game values</option><optgroup label="Another gun's recoil">${allWeapons().filter((w) => w.name !== rd.weapon).map((w) => `<option value="gun:${esc(w.name)}">${esc(w.displayname || w.name)}</option>`).join("")}</optgroup>`;
   $("rdSource").value = rd.source;
 }
+function setRdFull(on) {
+  $("rdModal").classList.toggle("full", on);
+  $("rdFull").classList.toggle("on", on);
+  $("rdFull").title = on ? "Exit full screen (F)" : "Full screen (F)";
+  if (!$("rdModal").classList.contains("hidden")) { rdDraw(); rdDrawMotion(); }
+}
+function toggleRdFull() {
+  prefs.rdFull = !$("rdModal").classList.contains("full");
+  savePrefs();
+  setRdFull(prefs.rdFull);
+}
 async function openDesigner() {
+  setRdFull(!!prefs.rdFull);
   const fresh = rd.weapon !== state.weapon;
   rd.weapon = state.weapon;
   $("rdGun").textContent = `· ${state.weaponInfo ? state.weaponInfo.displayname : state.weapon}`;
@@ -622,6 +634,8 @@ function wireDesigner() {
   $("rdDist").addEventListener("change", async () => { await rdLive(true); rdChanged(); });
   $("rcDesign").addEventListener("click", openDesigner);
   $("rdClose").addEventListener("click", () => closeModal("rdModal"));
+  $("rdFull").addEventListener("click", toggleRdFull);
+  $("rdModal").addEventListener("mousedown", (e) => { if (e.target === $("rdModal")) closeModal("rdModal"); });
   $("rdUndo").addEventListener("click", () => { if (rd.undo.length) { rd.redo.push(rdSnap()); rdRestore(rd.undo.pop()); } });
   $("rdRedo").addEventListener("click", () => { if (rd.redo.length) { rd.undo.push(rdSnap()); rdRestore(rd.redo.pop()); } });
   $("rdClear").addEventListener("click", async () => {

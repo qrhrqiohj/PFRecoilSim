@@ -18,7 +18,7 @@ function settings() {
     fps: clampFps($("fps").value),
     health: +$("health").value || 100,
     controller: !!state.controller,
-    ...(Object.keys(state.recoilEdits || {}).length ? { recoil_overrides: state.recoilEdits } : {}),
+    ...edits(),
   };
 }
 function applySavedSettings(s) {
@@ -97,7 +97,7 @@ async function selectWeapon(name, atts) {
   try { stopFiring(); } catch (e) { state.anim = null; }
   state.session = null;
   state.weapon = name;
-  const info = await api(`/api/weapon?name=${encodeURIComponent(name)}`);
+  const info = await api("/api/weapon", { name, settings: edits() });
   state.weaponInfo = info;
   $("weaponName").textContent = info.displayname;
   $("weaponClass").textContent = titleCase(info.class || "");
@@ -133,9 +133,45 @@ function renderSlots() {
     const cur = state.attachments[slot];
     const o = cur && state.attNames[slot][cur];
     const tip = o ? `${o.displayname} — ${killLabel(o.kills, o.test)}${o.info ? `\n\n${o.info}` : ""}` : "";
-    return `<button class="slot ${cur ? "set" : ""}" data-slot="${slot}" ${n ? "" : "disabled"} title="${esc(tip)}">
+    const bad = cur ? conflictsWith(slot, cur).map((c) => attLabel(c.slot, c.name)) : [];
+    return `<button class="slot ${cur ? "set" : ""} ${bad.length ? "bad" : ""}" data-slot="${slot}" ${n ? "" : "disabled"} title="${esc(`${bad.length ? `Not allowed in game together with ${bad.join(", ")}.\n\n` : ""}${tip}`)}">
       <span class="sl">${slot}</span><span class="sv ${cur ? "" : "none"}">${cur ? esc(attLabel(slot, cur)) : n ? "None" : "—"}</span>${icon("chev")}</button>`;
   }).join("");
+  const pairs = activeConflicts();
+  $("attWarn").classList.toggle("hidden", !pairs.length);
+  $("attWarn").innerHTML = pairs.map(([a, b]) => `<b>${esc(a)}</b> and <b>${esc(b)}</b> can't be used together in game.`).join("<br>");
+}
+/* the game's attachment restrictions: pairs a gun doesn't allow together */
+function conflictsWith(slot, name, atts = state.attachments) {
+  const out = [];
+  for (const [a, b] of (state.weaponInfo && state.weaponInfo.conflicts) || []) {
+    const other = a === name ? b : b === name ? a : null;
+    if (!other) continue;
+    for (const s of SLOTS) if (s !== slot && atts[s] === other && !out.some((o) => o.slot === s)) out.push({ slot: s, name: other });
+  }
+  return out;
+}
+function activeConflicts() {
+  const out = [], seen = new Set();
+  for (const s of SLOTS) {
+    if (!state.attachments[s]) continue;
+    for (const c of conflictsWith(s, state.attachments[s])) {
+      const k = [s, c.slot].sort().join("|");
+      if (!seen.has(k)) { seen.add(k); out.push([attLabel(s, state.attachments[s]), attLabel(c.slot, c.name)]); }
+    }
+  }
+  return out;
+}
+/* warn before equipping something the game wouldn't allow: cancel, swap, or equip it anyway */
+function askConflict(slot, name, bad) {
+  const names = bad.map((c) => `<b>${esc(attLabel(c.slot, c.name))}</b> (${c.slot})`).join(", ");
+  $("confText").innerHTML = `On the ${esc(state.weaponInfo.displayname)}, the game doesn't allow <b>${esc(attLabel(slot, name))}</b> together with ${names}. You can equip it anyway to see how it would perform, but you won't be able to use this setup in game.`;
+  $("confSwap").textContent = bad.length === 1 ? `Remove ${attLabel(bad[0].slot, bad[0].name)}` : "Remove the others";
+  $("confCancel").onclick = () => closeModal("confModal");
+  $("confForce").onclick = () => { closeModal("confModal"); setAttachment(slot, name, true); };
+  $("confSwap").onclick = () => { closeModal("confModal"); for (const c of bad) delete state.attachments[c.slot]; setAttachment(slot, name, true); };
+  openModal("confModal");
+  $("confCancel").focus();
 }
 let attSlot = null;
 function openAttPicker(slot, anchor) {
@@ -154,7 +190,8 @@ function renderAttList() {
   const opts = (state.weaponInfo.attachments[slot] || []);
   const f = norm($("attSearch").value);
   const cur = state.attachments[slot] || "";
-  const item = (v, name, desc, kills, test) => `<button class="pk-item ${v === cur ? "cur" : ""}" data-v="${esc(v)}" title="${esc(desc || "")}"><span class="t"><span class="n">${esc(name)}</span>${desc ? `<span class="d">${esc(desc)}</span>` : ""}</span>${kills === undefined ? "" : `<span class="m">${killLabel(kills, test)}</span>`}${icon("check")}</button>`;
+  const clash = (v) => (v ? conflictsWith(slot, v).map((c) => attLabel(c.slot, c.name)) : []);
+  const item = (v, name, desc, kills, test, bad = clash(v)) => `<button class="pk-item ${v === cur ? "cur" : ""} ${bad.length ? "bad" : ""}" data-v="${esc(v)}" title="${esc(desc || "")}"><span class="t"><span class="n">${esc(name)}</span>${bad.length ? `<span class="d warn">Not allowed with ${esc(bad.join(", "))}</span>` : ""}${desc ? `<span class="d">${esc(desc)}</span>` : ""}</span>${kills === undefined ? "" : `<span class="m">${killLabel(kills, test)}</span>`}${icon("check")}</button>`;
   const out = [];
   if (!f) out.push(item("", "None", "Leave the slot empty"));
   // the game's loadout order: by kills needed to unlock, then name
@@ -165,9 +202,11 @@ function renderAttList() {
   $("attList").innerHTML = out.join("") || `<div class="pk-empty">Nothing matches.</div>`;
   if (f && $("attList").querySelector(".pk-item")) $("attList").querySelector(".pk-item").classList.add("hl");
 }
-function setAttachment(slot, name) {
+function setAttachment(slot, name, force = false) {
   closePopover();
   if ((state.attachments[slot] || "") === (name || "")) return;
+  const bad = name && !force ? conflictsWith(slot, name) : [];
+  if (bad.length) { askConflict(slot, name, bad); return; }
   if (name) state.attachments[slot] = name; else delete state.attachments[slot];
   renderSlots();
   // the description only shows when hovering the slot (no text under the slots)
@@ -229,7 +268,7 @@ function renderAbout() {
 async function refreshStats() {
   const s = settings();
   try {
-    state.stats = await api("/api/stats", { weapon: state.weapon, attachments: state.attachments, distance: s.distance, health: s.health, aiming: s.aiming });
+    state.stats = await api("/api/stats", { weapon: state.weapon, attachments: state.attachments, distance: s.distance, health: s.health, aiming: s.aiming, settings: edits() });
   } catch (e) { return; }
   const st = state.stats;
   syncFiremodes(st.firemodes);
@@ -251,6 +290,10 @@ async function refreshStats() {
     ["Limbs", `${fmt(st.damage_here.limb, 1)}<small> ×${fmt(st.multlimb, 2)}</small>`, "limb"],
     ["Pellets", st.pelletcount > 1 ? `${st.pelletcount}<small> per shot</small>` : "1"],
   ];
+  // pellet spread and the test place's center spread, with roughly how far that is at the range
+  const spreadTip = "Pellet spread: how far each pellet scatters (gaussian). Center spread: each shot's pellet pattern is first centred on a random point up to this far from where you aim (slugs only use center spread, buckshot only spread, flechette / duplex / bolo both). The st value is the size at the current range.";
+  if (st.spread) items.push([`Spread <span class="tip" data-tip="${esc(spreadTip)}">?</span>`, `${fmt(st.spread, 4)}<small> ≈ ${fmt(st.spread * s.distance, 2)} st</small>`]);
+  if (st.centerspread) items.push([st.spread ? "Center spread" : `Center spread <span class="tip" data-tip="${esc(spreadTip)}">?</span>`, `${fmt(st.centerspread, 4)}<small> ≤ ${fmt(st.centerspread * s.distance, 2)} st</small>`]);
   const os = st.one_shot_avg;
   if (os && (os.head != null || os.torso != null || os.limb != null)) {
     const tip = `Where the first shot kills in one hit at least half the time when aimed there: a number is the average one-shot range from point blank, a–b a band (damage peaks mid-range), a+ from there on (damage rises with range)${st.pelletcount > 1 ? ", with every pellet's spread counted" : ""}. – = can't one-shot there.`;
@@ -258,7 +301,7 @@ async function refreshStats() {
       items.push([p === "head" ? `${l} <span class="tip" data-tip="${esc(tip)}">?</span>` : l, os[p] == null ? "–" : `${esc(os[p].text)}${/\d\+?$/.test(os[p].text) ? "<small> st</small>" : ""}`, p]);
     }
   }
-  renderAbout(); renderRecoilTab();
+  renderAbout(); renderRecoilTab(); renderGunStats();
   $("statsCard").innerHTML = items.map(([k, v, c]) => `<div class="r ${c || ""}"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
   drawDamageGraph();
 }
@@ -835,12 +878,17 @@ function renderCompare() {
 }
 
 /* ------------------------------------------------------------------ layout */
+/* The dock and readout sit in the middle of the window, and stay there when a side panel
+   is collapsed or brought back. Only where the window is too narrow for that do they go
+   in the middle of the space between the two panels (whether those are open or not). */
+function dockMid() {
+  if (innerWidth <= 760) return innerWidth / 2;
+  const w = (id) => { const el = $(id); const hid = el.classList.contains("hidden"); if (hid) el.classList.remove("hidden"); const r = el.offsetWidth + 12; if (hid) el.classList.add("hidden"); return r; };
+  const l = w("leftPanel"), r = innerWidth - w("rightPanel"), half = $("dock").offsetWidth / 2 + 8;
+  return innerWidth / 2 - half >= l && innerWidth / 2 + half <= r ? innerWidth / 2 : (l + r) / 2;
+}
 function layoutDock() {
-  // keep the dock and readout centred in the space between the side panels
-  const l = $("leftPanel"), r = $("rightPanel");
-  const left = l.classList.contains("hidden") ? 0 : l.getBoundingClientRect().right;
-  const right = r.classList.contains("hidden") ? innerWidth : r.getBoundingClientRect().left;
-  const mid = innerWidth > 760 ? (left + right) / 2 : innerWidth / 2;
+  const mid = dockMid();
   $("dock").style.left = `${mid}px`;
   $("hud").style.left = `${mid}px`;
   fitReadout();

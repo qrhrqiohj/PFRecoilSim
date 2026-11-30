@@ -1,3 +1,86 @@
+# RecoilSim changelog — 30 November 2026 session
+
+- **Hosted version** (`web/hosted/`, `tools/build_site.py`, `tools/publish_site.py`). The JSON API moved out
+  of the web server into `recoilsim/webapi.py`, which the local app and the hosted build share.
+- **Kill ranges**: the two-shot table for any mix of hits (`web/kill.*`, `recoilsim/killprofiles.py`).
+- Fixed: UpdateProd and UpdateTest started together listened on the same port on Windows, so an update could
+  be lost. Exports from the wrong place are refused.
+- Fixed: after switching live / test data, searches could use the other data set's base stats.
+- Corrected: the 15 November notes below said all stats matched the earlier export and that "the same modifier
+  table merged twice counts once". 8 attachment entries still differ by a repeated setter (no effect on results).
+- Known: the two-shot list published on 27 November shows the HECATE II rat shot setups too short (118 and 95 st;
+  286 and 236 with attachments that only tighten spread, which that calculator never tried).
+- Kill ranges opens as a window like Best setup and Export, with the same full-screen button (or **F**).
+- Fixed: clicking any switch on the Kill ranges page could scroll the whole page off the top of the screen.
+- Fixed (hosted): after an update, a browser with the old page cached got the new scripts ("Failed to start: Cannot
+  read properties of null"). File names now contain a hash of their contents, the files of the last 12 deploys stay
+  up, and a page that can't find its files refreshes itself once, or says so.
+- **Live / Test switch** next to the gun (was in Settings) and **Diff**: the changelog live game -> test place in the
+  community's layout (`recoilsim/diff.py`, `web/diff.js`). *Restore defaults* in Settings no longer switches the data.
+- **Gun stats: every stat, editable** (`recoilsim/stat_edit.py`, `recoilsim/statdefs.py`, `web/gunstats.js`). Edits come
+  with each request's settings (`stat_overrides`), like edited recoil.
+- **Attachment restrictions**: equipping attachments the game's data says can't go together (`attachmentConflict`)
+  warns first; they can be equipped anyway. Best setup, Export and Kill ranges leave such setups out by default
+  (*Skip restricted*, shared by the finder and the export; *Restricted attachment pairs* in Kill ranges).
+- Fixed: the range's view snapped to the centre while the recoil was still recovering (3 s after letting go, 0.7 s
+  after a Fire mag), then jumped back on the next shot; it also froze while the button was held after a semi shot.
+  Past the recorded track the view now follows the springs themselves until they're at rest. Display only.
+- Settings: **export / import a session** as a file or a code (`web/session.js`).
+- Fixed: exported gun stats couldn't be imported into the game ("Invalid data type for [rarmequip]"): arm poses, fire
+  sound and sway weren't in the data. The next Update keeps them (`editor` in game_data); until then imported ones
+  are carried over, or the FIVE-0's stand in (the Export window says so).
+- Gun stats: **Export / Import** in the game's `gunData` format (`recoilsim/stat_lua.py`), **Reset** and **Blank**.
+- The ? help credits the author and, on the hosted site, shows users online and total visits (`web/hosted/visitors.js`).
+- A new session starts in hip fire. Diff shows the recoil numbers by default.
+- Recoil designer: full screen (button or **F**); it and Kill ranges close when clicking off the window.
+- The dock and readout stay in the middle of the window when a side panel is collapsed.
+- The ? help shows the version (release date and a hash of the code) and the data's dates.
+- Fixed: which attachments add pellets was remembered across a live / test switch.
+
+---
+
+# RecoilSim changelog — 15 November 2026 session
+
+## Game data update, test place data, center spread
+
+### Updating (UpdateProd.bat / UpdateTest.bat)
+- The game's place files no longer ship its client modules (`SetFunctions`,
+  `LuaUtils`), so the old Studio exporter stopped working.
+  `tools/StudioExporter.lua` now rebuilds the attachment-set logic itself:
+  sets are `{ entries, operations }`, merged in `attachmentSetOrder`;
+  `modify` / `modifyall` / `modifyallexcept` / `modifylist`, `"remove"`,
+  `_named` lists from `AttachmentDataSets`; a single name adds an attachment,
+  a list only changes existing ones; set modifiers get priority 1; the same
+  modifier table merged twice counts once. Checked against the previous
+  export: all attachment lists and gun stats match.
+- Decompiled modules with more than 200 locals (PKP-B, REAPR) now load.
+- New **UpdateProd.bat** and **UpdateTest.bat** (`tools/update.py`): copy the
+  filled-in exporter to the clipboard, wait for Studio, write the data. No need
+  to have RecoilSim running. RecoilSim's own `/api/import` still works and
+  takes `?target=prod|test`.
+- Fixed: the exporter's `Content` folder variable hid Roblox's `Content`
+  type, so real mesh shapes were never tried (they're still refused for meshes
+  you don't own).
+
+### Data
+- Live game data refreshed from the live place: 302 guns (new: MSBS B16,
+  MSBS C10, XM8), 759 attachments (new: ISM-V, MSBS 7.62x39mm).
+- Test place data added in `data/test/`: 312 guns, 780 attachments
+  (27 reworked guns, 10 test-only guns, the reworked shotgun ammo and chokes).
+
+### Settings → Game data
+- Switch between **Live game** and **Test place**. The server remembers the
+  choice (`data/source.json`), search / export workers use the same data,
+  the page reloads and keeps your setup. A **TEST** badge shows next to the
+  gun name. The server reloads data on its own after an Update .bat.
+
+### Center spread
+- New `centerspread` stat in the simulator (see README → How the simulation
+  works, and Limits). Shown in Gun stats with the pellet spread. Guns and
+  data without it behave exactly as before.
+
+---
+
 # RecoilSim changelog — 7 November 2026 session
 
 Everything changed in this session, in the order it was asked for. The times are

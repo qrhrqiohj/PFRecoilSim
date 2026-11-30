@@ -9,7 +9,7 @@ let sceneReq = 0;
 async function loadScene() {
   const id = ++sceneReq;
   try {
-    const { scene } = await api("/api/model", { weapon: state.weapon, attachments: state.attachments });
+    const { scene } = await api("/api/model", { weapon: state.weapon, attachments: state.attachments, settings: edits() });
     if (id !== sceneReq) return;
     state.scene = scene;
     if (R && scene) {
@@ -51,9 +51,65 @@ function buildMount(eyeY) {
 /* ------------------------------------------------------------------ spring state over time */
 const POSE_KEYS = ["body", "rot", "trans", "spread", "head", "comp"];
 function poseDiff(a, b) { const o = {}; for (const k of POSE_KEYS) o[k] = a[k].map((v, i) => v - b[k][i]); return o; }
+/* The recorded track ends a moment after the last shot, but the springs don't: they go on
+   recovering (or never do) until the next shot starts from wherever they are. So past its
+   end the view is worked out from the springs' state there, with the simulator's maths. */
+function springStep(p, v, d, s, dt) {
+  // springs.py spring_coeffs, target 0
+  if (s === 0) return [p + v * dt, v];
+  const x = s * dt, d2 = d * d;
+  let w, co, si;
+  if (d2 < 1) { w = Math.sqrt(1 - d2); const e = Math.exp(-d * x) / w; co = e * Math.cos(w * x); si = e * Math.sin(w * x); }
+  else if (d2 === 1) { w = 1; co = Math.exp(-d * x); si = co * x; }
+  else { w = Math.sqrt(d2 - 1); const a = Math.exp((-d + w) * x) / (2 * w), b = Math.exp((-d - w) * x) / (2 * w); co = a + b; si = a - b; }
+  return [(w * co + d * si) * p + (si / s) * v, -s * si * p + (w * co - d * si) * v];
+}
+function tailGroup(axes, t0, t, still) {
+  return axes.map((layers) => {
+    let sum = 0;
+    for (const [p0, v0, d0, s0, due, rd, rs] of layers) {
+      let p = p0, v = v0, d = d0, s = s0, from = t0;
+      if (due !== undefined && due < t) { if (due > from) { [p, v] = springStep(p, v, d, s, due - from); from = due; } d = rd; s = rs; }
+      [p, v] = springStep(p, v, d, s, Math.max(0, t - from));
+      sum += p;
+      if (still) still.max = Math.max(still.max, Math.abs(p) + Math.abs(v) / Math.max(s, 1));
+    }
+    return sum;
+  });
+}
+function tailState(T, t, D, still) {
+  const g = (k, scale = 1) => { const m = { max: 0 }, r = tailGroup(T[k], T.t, t, m); if (still) still.max = Math.max(still.max, m.max * scale); return r; };
+  // gun movement is in studs close to the camera: a tenth as visible as turning
+  const sp = { body: g("body"), rot: g("rot"), trans: g("trans", 0.1), spread: g("spread"), head: g("head"), x: 0, y: 0, comp: [0, 0] };
+  const M = M4.mul(M4.axisAngle(sp.body), M4.mul(M4.axisAngle(sp.spread), M4.axisAngle(sp.rot)));
+  const k = D / Math.max(M[10], 1e-6);
+  sp.x = -M[8] * k; sp.y = -M[9] * k;
+  if (T.comp) {
+    const m = tailState(T.comp.tail, t, D, still);
+    sp.comp = [m.x * T.comp.amount, m.y * T.comp.amount];
+    sp.x -= sp.comp[0]; sp.y -= sp.comp[1];
+  }
+  return sp;
+}
+function tailSettled(A, t) {
+  if (!A.tail) return true;
+  const still = { max: 0 };
+  tailState(A.tail, t + A.t0, A.res.distance, still);
+  return still.max < 1e-4;  // half a hundredth of a stud at 50 studs
+}
+/* the view is put back on purpose (new magazine, stop): glide there instead of jumping */
+function glideFrom(pose) { state.glide = { start: performance.now(), dur: 220, offset: pose }; }
 function trackState(t) {
   const A = state.anim;
   const sp = trackStateOf(A, t);
+  if (state.glide) {
+    const k = (performance.now() - state.glide.start) / state.glide.dur;
+    if (k >= 1) state.glide = null;
+    else {
+      const w = 1 - k * k * (3 - 2 * k);
+      for (const key of POSE_KEYS) sp[key] = sp[key].map((v, i) => v + state.glide.offset[key][i] * w);
+    }
+  }
   if (A && A.blend) {
     const k = (performance.now() - A.blend.start) / A.blend.dur;
     if (k >= 1) A.blend = null;
@@ -70,6 +126,7 @@ function trackStateOf(A, t) {
   if (!A || !A.track.length) return zero;
   const tr = A.track;
   if (A.freezeAt != null) t = Math.min(t, A.freezeAt);
+  if (A.tail && t > tr[tr.length - 1][0]) return tailState(A.tail, t + A.t0, A.res.distance);
   let i = A.trackIdx || 0;
   if (i >= tr.length || tr[i][0] > t) i = 0;
   while (i < tr.length - 1 && tr[i + 1][0] <= t) i++;
@@ -116,7 +173,7 @@ function frame(now) {
     state.lastSig = null;
     // never let one bad frame freeze the range: drop the replay and report it
     console.error(e);
-    state.anim = null; state.session = null;
+    state.anim = null; state.session = null; state.glide = null;
     showError(`Replay error (firing was reset): ${e.message}`);
   }
 }
@@ -136,7 +193,7 @@ function renderFrame(now) {
   if (Math.abs(target - state.aimBlend) < 0.002) state.aimBlend = target;
 
   // nothing moving and nothing changed: keep the last frame (saves the GPU / battery)
-  const sig = A || (state.session && state.session.holding) ? null
+  const sig = A || state.glide || (state.session && state.session.holding) ? null
     : [D, eyeY, state.aimBlend, state.view, state.orbit.yaw, state.orbit.pitch, state.orbit.dist, state.sceneVer,
       state.holes.length, prefs.fov, prefs.ghost, prefs.markers, innerWidth, innerHeight, state.userAng[0], state.userAng[1]].join("|");
   if (sig && sig === state.lastSig) { updateReadout(t, A); return; }
@@ -210,8 +267,12 @@ function renderFrame(now) {
   }
   drawOverlay({ D, t, A, first });
   if (A && t > A.end && !(state.session && state.session.holding && A.sess === state.session.id)) {
-    state.anim = null; drawPattern();
-    if (state.session && state.session.empty) state.session = null;
+    // the shooting is over, but the view stays on the springs until they've come to rest
+    if (!A.ended) {
+      A.ended = true; drawPattern();
+      if (state.session && state.session.empty) state.session = null;
+    }
+    if (A.freezeAt == null && tailSettled(A, t)) state.anim = null;
   }
   const firing = isFiring();
   if (state.fireLabel !== firing) {
@@ -291,10 +352,11 @@ function fitReadout() {
   const l = $("leftPanel"), r = $("rightPanel");
   const left = l.classList.contains("hidden") ? 0 : l.getBoundingClientRect().right;
   const right = r.classList.contains("hidden") ? innerWidth : r.getBoundingClientRect().left;
-  if (el.getBoundingClientRect().width > right - left - 24) el.classList.add("compact");
+  const mid = parseFloat(el.style.left) || innerWidth / 2;
+  if (el.getBoundingClientRect().width > 2 * Math.min(mid - left, right - mid) - 24) el.classList.add("compact");
 }
 function updateReadout(t, A) {
-  if (A) {
+  if (A && !A.ended) {
     const live = (x) => x <= t && !(A.cutoff != null && x >= A.cutoff);
     const fired = A.times.filter(live).length;
     let hits = 0, head = 0, torso = 0, limb = 0, dmg = 0, killAt = null;
@@ -462,7 +524,7 @@ function isFiring() {
   const S = state.session, A = state.anim;
   if (S && S.holding) return true;
   if (A && A.sess) return animTime(A) < A.flightEnd; // paused hold-fire: only while bullets fly
-  return !!A;
+  return !!A && !A.ended;
 }
 
 function buildAnim(res, s, start, speed, sess) {
@@ -496,6 +558,7 @@ function buildAnim(res, s, start, speed, sess) {
   });
   if (state.holes.length > 3000) state.holes = state.holes.slice(-3000);
   anim.track = (res.track || []).map((r) => { const c = r.slice(); c[0] -= t0; return c; });
+  anim.tail = res.tail || null; anim.t0 = t0;
   const lastShot = times[times.length - 1] || 0;
   anim.end = lastShot + Math.min(2, D / bspeed) + 0.7;
   anim.flightEnd = lastShot + Math.min(2, D / bspeed) + 0.15;
@@ -519,6 +582,7 @@ function stopFiring() {
       state.lastWatch = { ...A.res, impacts: [A.res.impacts[0].slice(0, shown)], parts: [A.res.parts[0].slice(0, shown)] };
     }
   }
+  if (A) glideFrom(trackState(animTime(A)));
   state.anim = null;
   if (state.session) state.session.reqId++;
   state.session = null;
@@ -537,6 +601,7 @@ async function fireMag() {
     const res = await api("/api/simulate", { weapon: state.weapon, attachments: state.attachments, settings: s, runs: 1, track: true, return_runs: 1 });
     if (token !== fireToken || state.session) return;
     state.lastWatch = res;
+    if (state.anim) glideFrom(trackState(animTime(state.anim)));  // still recovering from the last one: a fresh magazine starts centred
     state.anim = buildAnim(res, s, performance.now(), +$("speed").value, null);
   } catch (e) {
     showError(`Couldn't fire: ${e.message}`);
@@ -666,6 +731,7 @@ async function sendSession(S, trackEnd, trackStart) {
     S.empty = closed && res.fire_times.length >= magShots();
     state.anim = A;
   } catch (e) {
+    if (state.anim) state.anim.freezeAt = null;
     showError(`Couldn't fire: ${e.message}`);
   }
 }

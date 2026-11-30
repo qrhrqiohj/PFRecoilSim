@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kill ranges · RecoilSim</title>
+<meta name="description" content="How far any mix of head, torso and limb hits still kills, for every gun and setup.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='%23ffb224' stroke-width='2.4'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%23ffb224'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="kill.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" id="home" href="./" title="Open the shooting range"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/></svg><b>RecoilSim</b></a>
+  <h1>Kill ranges</h1>
+  <div class="seg" id="srcSeg" role="group" aria-label="Game data"></div>
+  <span class="dim" id="srcDate"></span>
+  <span class="grow"></span>
+  <button class="btn" id="share" title="Copy a link that opens exactly this table">Copy link</button>
+  <button class="btn" id="copy" title="Copy the table to paste into Google Sheets or Excel">Copy table</button>
+  <button class="btn" id="csv" title="Save the table as a .csv file">Save CSV</button>
+  <button class="btn only-narrow" id="toggleSide">Options</button>
+</header>
+<div class="main">
+  <aside class="side" id="side" aria-label="Options">
+    <section>
+      <div class="h"><h2>Kills to show</h2><button class="link" id="reset">Reset all</button></div>
+      <div class="row presets" id="presets"></div>
+      <div id="cols"></div>
+      <button class="btn wide" id="addCol">+ Add your own</button>
+      <p class="hint">Each one is a column: how many hits to the head, torso and limbs have to kill together. They sort the table in this order.</p>
+    </section>
+    <section>
+      <label class="sw big"><input type="checkbox" id="short"><span></span><b>Short list</b></label>
+      <div class="sub" id="shortSub"></div>
+    </section>
+    <section>
+      <h2>Rules</h2>
+      <label class="f"><span>Enemy health</span><input type="number" id="health" min="1" max="1000" step="1"></label>
+      <label class="f"><span>Sight</span><select id="aim"><option value="aim">Aimed</option><option value="hip">Hip fire</option></select></label>
+      <label class="f"><span>Spread counts for</span><select id="spread"><option value="pellets">Pellets</option><option value="all">Pellets + center spread</option><option value="none">Nothing (every hit lands)</option></select></label>
+      <label class="f"><span>Counts as a kill at</span><select id="chance"><option value="0.5">50% of tries</option><option value="0.65">65% of tries</option><option value="0.8">80% of tries</option><option value="0.95">95% of tries</option></select></label>
+      <label class="f"><span>Pellet detail</span><select id="runs"><option value="600">Fast</option><option value="1200">Normal</option><option value="3000">Fine (slow)</option></select></label>
+      <label class="f"><span>Range attachments</span><select id="reach"><option value="best">Best for the table</option><option value="none">None</option></select></label>
+      <p class="hint">Range attachments only change how far damage or pellets carry (barrels, some suppressors). “Best” adds the ones that win in column order.</p>
+    </section>
+    <section>
+      <h2>Also include</h2>
+      <div class="sub" id="incSub"></div>
+    </section>
+    <section>
+      <h2>Filters</h2>
+      <label class="f"><span>Must kill in</span><select id="need"><option value="any">Any column</option><option value="all">Every column</option></select></label>
+      <label class="f"><span>First column, at least</span><span class="u"><input type="number" id="minR" min="0" max="2000" step="any" placeholder="any"><i>st</i></span></label>
+      <label class="f"><span>Fire rate, at least</span><span class="u"><input type="number" id="minF" min="0" max="5000" step="any" placeholder="any"><i>rpm</i></span></label>
+      <div class="sub" id="modeSub"></div>
+    </section>
+    <section>
+      <h2>Show</h2>
+      <div class="sub" id="showSub"></div>
+    </section>
+  </aside>
+  <main class="body">
+    <div class="bar">
+      <input type="search" id="q" placeholder="Search a gun, attachment or fire mode…" autocomplete="off" aria-label="Search">
+      <span class="dim" id="count" aria-live="polite"></span>
+    </div>
+    <div class="chips" id="groups" role="group" aria-label="Gun class"></div>
+    <div class="prog hidden" id="prog"><i></i></div>
+    <div class="msg hidden" id="msg"></div>
+    <div class="wrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    <details><summary>How this works</summary>
+      <ul>
+        <li>The number is the furthest distance, in studs, where those hits still kill. <b>inf</b> = at any distance, <b>97+</b> = from there on, <b>120–400</b> = only in between.</li>
+        <li>Every row is one real setup. Ammo, conversions and anything that changes damage, projectiles or fire modes get their own row.</li>
+        <li>Setups with attachments the game doesn't allow together are left out, unless <b>Restricted attachment pairs</b> is on.</li>
+        <li>Single bullets come straight from the damage curve: they assume every hit lands. Recoil and handling aren't counted.</li>
+        <li>Pellets are simulated: each one counts for the part it really hits. Their ranges are estimates, typically within 1% but up to about 10% off for setups with few projectiles. <b>Pellet detail: Fine</b> is steadier.</li>
+        <li><b>Center spread</b> (test place) is an estimate. The game's firing code isn't available, so its exact formula is unknown.</li>
+        <li><b>Short list</b>: each gun's best setup for these columns, its plain default, and the best of each conversion.</li>
+        <li>Fan-made with RecoilSim. Not affiliated with or endorsed by the game's developers.</li>
+      </ul>
+    </details>
+  </main>
+</div>
+<script src="killrange.js"></script>
+</body>
+</html>

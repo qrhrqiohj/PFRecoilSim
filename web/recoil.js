@@ -9,6 +9,8 @@ const RC_GROUPS = {
   Translation: { label: "Translational", hint: "Moves the gun in front of the camera (mostly the visible kick back). Barely changes where bullets land.", axes: { x: "sideways", y: "up / down", z: "back / forward" } },
   CameraHead: { label: "Head Camera", hint: "Shakes what you see only — the gun and the bullets follow the camera, not this, so it doesn't change where shots land.", axes: { x: "pitch", y: "yaw", z: "roll" } },
 };
+/* what the text window is being used for: the saved file's name, and what Apply does with the text */
+const rcText = { name: "recoil", apply: null };
 const rc = { stance: "aim", group: "CameraBody", base: {}, timer: null };
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -117,20 +119,22 @@ function wireRecoilTab() {
     const blob = new Blob([$("rcText").value], { type: "text/plain" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${(state.weaponInfo && state.weaponInfo.displayname) || state.weapon} recoil.lua`;
+    a.download = `${(state.weaponInfo && state.weaponInfo.displayname) || state.weapon} ${rcText.name}.lua`;
     document.body.appendChild(a); a.click(); a.remove();
   });
   $("rcTextApply").addEventListener("click", async () => {
     $("rcTextErr").textContent = "";
-    try {
-      const { recoil } = await api("/api/recoil/parse", { text: $("rcText").value });
-      await rcEdit((rec) => { for (const k of Object.keys(recoil)) rec[k] = recoil[k]; });
-      closeModal("rcTextModal"); renderRecoilTab(); toast("Recoil imported.");
-    } catch (e) { $("rcTextErr").textContent = e.message; }
+    try { await rcText.apply($("rcText").value); } catch (e) { $("rcTextErr").textContent = e.message; }
   });
   wireDesigner();
 }
+async function rcImportText(text) {
+  const { recoil } = await api("/api/recoil/parse", { text });
+  await rcEdit((rec) => { for (const k of Object.keys(recoil)) rec[k] = recoil[k]; });
+  closeModal("rcTextModal"); renderRecoilTab(); toast("Recoil imported.");
+}
 async function rcOpenExport() {
+  rcText.name = "recoil";
   const rec = await rcCurrent(state.weapon);
   const { text } = await api("/api/recoil/lua", { recoil: rec });
   $("rcTextTitle").textContent = `${(state.weaponInfo && state.weaponInfo.displayname) || state.weapon} recoil`;
@@ -140,6 +144,7 @@ async function rcOpenExport() {
   openModal("rcTextModal");
 }
 function rcOpenImport() {
+  rcText.name = "recoil"; rcText.apply = rcImportText;
   $("rcTextTitle").textContent = `Import recoil for ${(state.weaponInfo && state.weaponInfo.displayname) || state.weapon}`;
   $("rcTextHint").textContent = 'Paste recoil in the game\'s format (gunData.recoil["aimRotation"] = { ... } and so on, all 8 tables and their Recovery tables).';
   $("rcText").value = ""; $("rcText").readOnly = false; $("rcTextErr").textContent = "";

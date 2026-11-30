@@ -6,6 +6,8 @@ range, and look down the sights of the gun as it empties a magazine into a targe
 the game's character hitboxes. Run thousands of mag dumps in a second to get a
 heatmap, or let the optimiser find the best attachment setup for a range.
 
+**Use it in your browser, nothing to install: https://qrhrqiohj.github.io/PFRecoilSim/**
+
 ## Quick start (Windows)
 
 1. Install Python 3.9 or newer from python.org (tick "Add python.exe to PATH").
@@ -40,7 +42,7 @@ back everything from last time:
 * every export option (scenario, goal, guns, exclusions, locks…), finished or
   stopped **every-gun tables**, and an imported sheet.
 
-The Settings panel (gear icon: field of view, sound, graphics…) is always kept.
+*Start fresh* also puts the Settings panel (gear icon: game data version, field of view, sound, graphics…) back to its defaults, switching back to live game data if the test place's was in use; so does its *Restore defaults* link. A changed setting or the test place's data alone is enough for the question to be asked.
 *Start fresh* resets everything else straight away — the tie-breakers go back to
 *Default*, the default exclusion list to the built-in one, the finder and
 export leave full screen, stored results are dropped — and the old session's
@@ -65,13 +67,13 @@ Hide either panel with its panel icon (or **[** / **]**) to see more of the rang
 | Part | What it does |
 |---|---|
 | **Top bar** | The gun picker (click the gun name or press **G**: search, filter by class, arrow keys + Enter), **Best setup**, **Export**, display settings (gear) and the controls / shortcuts sheet (**?**). |
-| **Setup** (left) | *Attachments*: the five slots; click one to pick from only the attachments that gun can use, with each attachment's description. *Reset* clears them. If an attachment adds or removes fire modes (e.g. a conversion kit), the fire-mode buttons update and keep your mode when it still exists. *Target*: range, aim point, stance, sight (aimed / hip fire) and **Mouse aim** (off by default): control the recoil yourself. Hold the **right** mouse button and move the mouse to turn your view (shoot with the left button as usual, or use *Fire mag*); every bullet lands where you were aiming when it fired, with hits worked out by the same hitbox rules as the simulator. *Mouse sensitivity* sets how far the view turns per pixel (1× = the point under the cursor moves to the centre). While the right button is held the mouse pointer is locked to the range (hidden and kept still), so it can't drift onto the panels and every click stays on the range. Your aim carries over between magazines and only re-centres when you reload (**R**). *Shooting*: fire mode and recoil control; *More options* has shots per mag, click rate for semi / burst, enemy health, game FPS and bullet drop. |
+| **Setup** (left) | *Attachments*: the five slots; click one to pick from only the attachments that gun can use, with each attachment's description. Ones the game doesn't allow together with what you have on are marked; picking one warns you and lets you swap or **equip it anyway**. Best setup, Export and Kill ranges leave such setups out unless you turn *Skip restricted* off (Kill ranges: *Also include → Restricted attachment pairs*). *Reset* clears them. If an attachment adds or removes fire modes (e.g. a conversion kit), the fire-mode buttons update and keep your mode when it still exists. *Target*: range, aim point, stance, sight (aimed / hip fire) and **Mouse aim** (off by default): control the recoil yourself. Hold the **right** mouse button and move the mouse to turn your view (shoot with the left button as usual, or use *Fire mag*); every bullet lands where you were aiming when it fired, with hits worked out by the same hitbox rules as the simulator. *Mouse sensitivity* sets how far the view turns per pixel (1× = the point under the cursor moves to the centre). While the right button is held the mouse pointer is locked to the range (hidden and kept still), so it can't drift onto the panels and every click stays on the range. Your aim carries over between magazines and only re-centres when you reload (**R**). *Shooting*: fire mode and recoil control; *More options* has shots per mag, click rate for semi / burst, enemy health, game FPS and bullet drop. |
 | **Range** (background) | Endless baseplate and back wall with the target dummy at the chosen distance. In **1st person** *Aimed* puts the gun in the game's aim-down-sights pose (optics zoom, scopes black out the edges) and the gun fades so the target stays visible; *Hip fire* uses the hip pose. **3rd person** shows the gun on a stand; right-drag (or middle-drag, which works even with Mouse aim on) to orbit, scroll to zoom. **Hold the left mouse button** on the range to shoot and let go to stop: the magazine carries on from where it stopped on the next press, and the recoil springs keep recovering during the pause exactly as in game. Presses and releases follow the game's trigger code: on semi-auto and burst guns each click is one trigger pull, clicks while the gun is still cycling are ignored, letting go early cuts a burst short unless the gun has burst lock, binary triggers also fire on release, force-capped guns ignore clicks until the cap allows, and auto-burst guns (e.g. the AN-94's 1800 rpm pair, which restarts with every pull) wait 60 / fire-cap after you let go. With recoil control above 0 %, the view and gun also show the shooter pulling against the climb. Tracers fly with real bullet travel time and holes stay until you clear them. |
 | **Dock** (bottom) | *Fire mag* empties a whole magazine (**F**; again to stop), 1st / 3rd person (**V**), playback speed (takes effect immediately, even mid-magazine), sound, new magazine (**R**) and clear bullet holes (**C**, also clears the shots in the pattern). Above it the read-out shows the fire mode and **fire rate** (while firing: the live rate of the last few shots, so burst rates, auto-burst and heat ramp-up show), ammo left, hits, head / torso / limb hits, damage and the kill time. |
 | **Analysis → Pattern** (right) | Front view of the target at range with the exact hitboxes. *Heatmap* / *Shots* / *Both* switch what's drawn; − / + (or the mouse wheel) zoom and the fit button switches between fitting everything drawn and fitting the target. **Simulate** runs any number of full magazines (1 to 100 000) in one go; with *Auto* on it re-runs whenever the setup changes, and the bin icon (or **X**) clears the result. The six key results are shown as tiles (hover *Climb* / *Spread* / *Dist. from aim* — the average distance of every bullet from where you aim — for what they mean); *Show all results* adds six more and the hit chance of every shot in the mag. **Compare**: *Save pattern* keeps the current heatmap and numbers (up to 6). Saved patterns are drawn in their own colour as outlines of the areas holding 50 % (solid), 80 % (dashed) and 95 % (dotted) of their bullets plus their average recoil path, and a table compares them with the current setup (green / red = better / worse). The eye hides one, × deletes it. |
 | **Analysis → Recoil** | The gun's own recoil values (before attachments, which still apply on top as in game), per stance (aimed / hip fire) and part: **Camera** (turns the view, and with it the gun and the bullets: the main climb), **Rotational** (turns the gun in front of the camera), **Translational** (moves it, mostly the visible kick back) and **Head Camera** (moves only what you see; bullets don't follow it). Every axis lists its spring layers — damping, speed, mean kick, variance — and its recovery springs with their delay: layer 1 switches to recovery spring 1, layer 2 to recovery spring 2 and so on, once no shot has come for the delay (on most automatics that also happens between shots). Edit any number, **+ layer** / **×** to add or remove layers. Edited guns are marked *edited* and use their recoil everywhere (range, pattern, finder, export); **Reset** goes back to the game's; **Blank** sets every value (aimed and hip, recovery included) to 0 with one layer per axis, to build recoil from scratch. **Export** gives the recoil in the game's own text format (the weapon editor's recoil export, `gunData.recoil["aimRotation"] = {...}`) to copy or save as .lua; **Import** reads that format back. **Design…** opens the recoil designer (below). |
-| **Analysis → Gun stats** | Compiled stats of the current setup and the damage-over-range graph. Dots on the curves mark the **shots-to-kill breakpoints** with their range, coloured bands underneath show shots to kill, and hovering reads off damage and shots to kill at any range. Scroll to zoom, drag to pan, double-click to reset. |
-| **Display settings** (gear) | Field of view (60–120°, default 80°), how visible the gun stays while aiming, tracers, range markers, shot numbers in the pattern, heatmap colours, translucent panels and volume. Use your browser's zoom (Ctrl + / Ctrl −) to make the whole interface bigger or smaller. |
+| **Analysis → Gun stats** | Compiled stats of the current setup and the damage-over-range graph. Dots on the curves mark the **shots-to-kill breakpoints** with their range, coloured bands underneath show shots to kill, and hovering reads off damage and shots to kill at any range. Scroll to zoom, drag to pan, double-click to reset. **All stats** below it lists every stat the gun has, each one editable (before attachments, like the Recoil tab; → shows the result with yours). **Export** / **Import** use the game's own `gunData.… = …` format (values RecoilSim doesn't use, like arm poses and sounds, go back out as they came in), **Reset** and **Blank** work like the Recoil tab's. Edits are used by the range, the pattern, the finder and the export, and are saved with the session; Kill ranges and Diff always use the game's values. |
+| **Display settings** (gear) | Field of view (60–120°, default 80°), how visible the gun stays while aiming, tracers, range markers, shot numbers in the pattern, heatmap colours, translucent panels and volume. **Session**: export everything you've set up (gun, attachments, range settings, edited recoil and stats, saved patterns, exclusions, tie-breakers; search results if you want) as a file or a code, and import someone else's. Use your browser's zoom (Ctrl + / Ctrl −) to make the whole interface bigger or smaller. |
 
 Clicking the range always takes keyboard focus off boxes, so the shortcuts
 reach the range. **Esc** closes whatever is open.
@@ -133,6 +135,13 @@ approximated, unless listed under *Limits*.
   as in the game.
 * **Pellets.** Shotgun pellets use the game's quasi-random gaussian sample
   sequence (`SamplePointGenerator`) with spread, choke and x/y bias.
+* **Center spread** (test place, supported for either data version). A layer
+  applied before the pellet spread: each shot's whole pellet pattern is
+  centred on a random point up to `centerspread` from where you aim, then the
+  pellets spread around that point. Slugs use only center spread, buckshot only
+  spread, flechette / duplex / bolo both (Flechette + Full Choke: a tight
+  cluster that lands well off the aim point). *Gun stats* lists both values
+  and their size at the current range. See *Limits* for how exact it is.
 * **Ballistics.** Bullet speed, bullet acceleration and gravity (196.2
   studs/s²), with a 2-second bullet lifetime.
 * **Hitboxes and damage.** The character hitboxes are head 1×1, torso 2×2, arms
@@ -160,6 +169,14 @@ Run the tests with `python -m unittest discover tests`.
 
 ### Limits
 
+* Center spread: the values (`centerspread` on guns, and the ammo / choke
+  setters, adders and multipliers that change it) come straight from the test
+  place, but the place files don't contain the firing code that uses them. The
+  simulator follows the patch notes: one centre per shot, uniform inside a disc
+  of radius `centerspread` (the notes call it "more consistent" than spread,
+  so no long gaussian tail), shared by every pellet of that shot.
+  `center_offsets` in `recoilsim/simulate.py` is the one place to change if
+  the real formula turns out different.
 * The gun is static: walking, idle and sniper-scope sway are not modelled.
 * Gun models: the exact part layout (position, size, colour, attachments,
   optics) comes from the game, but Roblox only lets Studio read a mesh's shape
@@ -565,7 +582,7 @@ What you can export:
 
 | Table | Options |
 |---|---|
-| **Best setups · your guns** | A toggle list of guns (all by default; click a class to toggle all of it, *Pick guns* to choose single guns, or search), goal (the finder's goals plus **First STK range (auto: limb or torso)**: every gun ranked by First STK range on the limbs if it's a single-bullet gun whose limbs take more damage, else the torso; the goal column names the part, e.g. *2-shot: 50.5 (limb)*), which lists (lowest spread / lowest climb / best overall; only *best overall* by default, and fewer lists search faster), slot cards with the same **Exclude** / **Lock** buttons as the finder (a lock applies to every gun that can use that attachment; exclusions start from the same default joke list, with gun-specific entries such as the M231's Heavy Buffer; *Reset all* works the same way), setups per gun (a preset, *All* or your own number), search depth (*Thorough* by default), tie-breakers (shared with the finder), and the scenario (including game FPS, input and bullet drop) (range, aim point, stance, sight, fire-mode preference, recoil control, enemy health). Runs the finder on each gun in the background; the preview fills in as guns finish, it shows the time left, *Stop* keeps what's done, and everything done so far can be exported at any time. Columns: class, unlock rank, gun, list (only when you export several lists), # (only with several setups per gun), the five slots, spread, climb, the goal value, **First STK range (limb / torso / head)** (one column each, the finder's First STK logic: the fewest shots to kill that part and the range it holds over, e.g. *2-shot: 87.9*), **handling vs the bare gun** (every gun), the **average one-shot range** aiming at the limbs / torso / head (only for setups that fire pellets — shotguns or a buckshot conversion), average distance from the aim point, TTK, **On target (n st)** (n = the scenario range), headshot rate, kills per mag, and the fire mode actually used. Anything a row doesn't have reads **N/A** (an empty attachment slot stays blank). |
+| **Best setups · your guns** | A toggle list of guns (all by default; click a class to toggle all of it, *Pick guns* to choose single guns, or search), goal (the finder's goals plus **First STK range (auto: limb or torso)**: every setup is scored aiming at the limbs and at the torso and keeps the better of the two (fewer shots, then more range), so RIP slugs count on the limbs and .50 BMG slugs on the torso of the same gun; the goal column names the part, e.g. *2-shot: 50.5 (limb)*), which lists (lowest spread / lowest climb / best overall; only *best overall* by default, and fewer lists search faster), slot cards with the same **Exclude** / **Lock** buttons as the finder (a lock applies to every gun that can use that attachment; exclusions start from the same default joke list, with gun-specific entries such as the M231's Heavy Buffer; *Reset all* works the same way), setups per gun (a preset, *All* or your own number), search depth (*Thorough* by default), tie-breakers (shared with the finder), and the scenario (including game FPS, input and bullet drop) (range, aim point, stance, sight, fire-mode preference, recoil control, enemy health). Runs the finder on each gun in the background; the preview fills in as guns finish, it shows the time left, *Stop* keeps what's done, and everything done so far can be exported at any time. Columns: class, unlock rank, gun, list (only when you export several lists), # (only with several setups per gun), the five slots, spread, climb, the goal value, **First STK range (limb / torso / head)** (one column each, the finder's First STK logic: the fewest shots to kill that part and the range it holds over, e.g. *2-shot: 87.9*), **handling vs the bare gun** (every gun), the **average one-shot range** aiming at the limbs / torso / head (only for setups that fire pellets — shotguns or a buckshot conversion), average distance from the aim point, TTK, **On target (n st)** (n = the scenario range), headshot rate, kills per mag, and the fire mode actually used. Anything a row doesn't have reads **N/A** (an empty attachment slot stays blank). |
 | **Best setups · one gun** | The latest finder results for the range's gun (or, if it has none, the last gun you searched): which lists (best overall by default), how many setups, and an optional second sheet (Excel) with every attachment's effect on its own. |
 | **Gun stats · every gun** | Classes, your own list of ranges, enemy health, and column groups: basics, fire rates, damage & multipliers, damage at each range, shots to kill (head / torso / limb) at each range, bullet speed & penetration, handling. Instant. Optionally adds **simulated accuracy** for every gun (hit rate, headshots, distance from aim, climb, spread, TTK, kills and damage per mag) for a scenario (including FPS and bullet drop) and number of mags you choose. |
 | **Damage by range** | For the current setup, either the **shots-to-kill breakpoints** (default: one row per body part and range band where shots to kill stays the same, with the damage at each end; the last band's *To* reads *inf*) or damage and shots to kill every *n* studs, up to a range you choose. |
@@ -575,25 +592,93 @@ What you can export:
 A search in the finder and an every-gun export can run at the same time; they
 share the background workers.
 
-## Updating the data after you change guns
+## Updating the game data
 
-The gun data lives in `data/game_data.json.gz` and the gun / attachment models
-in `data/models.json.gz`. To refresh both from Studio:
+RecoilSim keeps two versions of the game's guns and attachments:
 
-1. Start RecoilSim (`RecoilSim.bat`).
-2. Open the place in Roblox Studio (Edit mode is fine).
-3. Open `tools/StudioExporter.lua`, copy all of it into Studio's
-   **Command Bar** and press Enter.
-4. When the Output says *RecoilSim import complete*, refresh the browser tab.
+* **Live game** in `data/game_data.json.gz` + `data/models.json.gz`, refreshed
+  with **UpdateProd.bat** from the live game's place;
+* **Test place** in `data/test/`, refreshed with **UpdateTest.bat** from the
+  test place (the production content with the place's `TestContent` laid over
+  it: reworked guns and attachments replace the live ones, test-only guns and
+  attachments are added).
 
-The exporter only reads the place. It switches `HttpService.HttpEnabled` on
-just long enough to send the data to `127.0.0.1` and then sets it back.
+Pick which one the range uses with the **Live / Test** switch next to the gun.
+Switching reloads the page and keeps your setup (finder / export results are
+left out, since they belong to the other version). The choice is remembered in
+`data/source.json`. Hover the switch to see when each one's data is from.
+
+**Diff** (or **D**), right of the switch, writes the changelog from the live game
+to the test place in the layout the community uses, ready to copy or save:
+guns by class, their own attachments under them, attachments several guns share
+at the end. It compares what the guns come out to, so a conversion is listed with
+its resulting numbers, and only for what the conversion itself changes. How much
+recoil changed comes from simulated sprays (climb: how far the average pattern
+drifts; spread: the random part); *Recoil numbers* adds every raw value. It knows
+what's in the data only: code, maps and sounds aren't compared.
+
+To refresh either one:
+
+1. Open the place in Roblox Studio (Edit mode is fine): the live game's place
+   for UpdateProd.bat, the test place for UpdateTest.bat.
+2. Double-click **UpdateProd.bat** or **UpdateTest.bat**. It copies the exporter
+   script to your clipboard and waits.
+3. In Studio: **View → Command Bar**, click it, press **Ctrl+V** and **Enter**.
+4. The .bat window says *Done* when the data is saved. A running RecoilSim
+   loads it by itself the next time the page loads (refresh the tab).
+
+RecoilSim doesn't need to be running for this. The exporter only reads the
+place; it switches `HttpService.HttpEnabled` on just long enough to send the
+data to `127.0.0.1` and then sets it back. If the clipboard doesn't work, the
+filled-in script is also saved as `tools/_export_prod.lua` /
+`tools/_export_test.lua`.
+
+The game's place files no longer contain its client modules, so the exporter
+rebuilds the attachment-set logic itself (`SetFunctions`: sets merged in
+`attachmentSetOrder`, each set's and gun's `modify` / `modifyall` /
+`modifyallexcept` / `modifylist` operations, `"remove"`, the `_named` lists of
+`AttachmentDataSets`). Checked against an earlier export made with the game's own
+modules: every attachment list matches; 298 of 299 guns' stats are identical (the
+other is a bullet colour), and 8 attachment entries carry a repeated setter that
+doesn't change any result.
+
+Run one Update window at a time (each replaces what's on the clipboard), and check
+the date on the Live / Test switch (hover it) afterwards. An export from the wrong place is refused.
+
+## Kill ranges
+
+**Kill ranges** in the top bar (or **K**) opens `kill.html` in a window (**F** for full screen): how far any mix of head,
+torso and limb hits still kills, for every gun and setup. You choose the columns (1 to
+5-shot presets or your own), live game or test place data, enemy health, sight, how
+spread counts, the short list and each of its rules, what's included, and the filters.
+The address bar holds all of it, so *Copy link* shares exactly that table, and **Try**
+opens a row on the range. Single bullets are exact (from the damage curve); pellets are
+simulated and can be up to about 10 % off for setups with few projectiles.
+`recoilsim/killprofiles.py` prepares the data (about a minute after each update).
+
+## The hosted version
+
+The bottom of its ? help shows how many people are on it and the total visits
+(`web/hosted/visitors.js`, hosted build only). The site has no server, so these come
+from free public services: a counter (abacus.jasoncameron.dev, one hit per browser
+session) and a public MQTT broker (broker.emqx.io, where open pages announce a random
+ID). Nothing else is sent. They can be wrong or missing if a service is down, and
+anyone could fake them.
+
+`python tools/publish_site.py` builds `dist/` and publishes it to the `gh-pages` branch
+of PFRecoilSim (nothing else is touched). There is no server: the same Python engine
+runs in the visitor's browser (Pyodide, loaded from jsDelivr), so nothing they do leaves
+their computer. Live / test data is each visitor's own choice (`?data=test` links to
+the test place). Searches use several workers where the browser supports it (Chrome and
+Edge 137+), otherwise one; `?workers=0` forces one.
 
 ## Folder layout
 
 ```
 RecoilSim/
   RecoilSim.bat            double-click launcher (Windows)
+  UpdateProd.bat           refresh the live game's data from Studio
+  UpdateTest.bat           refresh the test place's data from Studio
   run.py                   launcher (any OS)
   requirements.txt
   recoilsim/
@@ -601,6 +686,11 @@ RecoilSim/
     modifiers.py           port of the attachment stat-modifier pipeline
     gamedata.py            loads data, compiles gun + attachments, recoil edits
     recoil_edit.py         editable recoil tables and the game's recoil text format
+    statdefs.py            what every gun stat is called and which way is better
+    stat_edit.py           edited gun stats: checking them, putting them in
+    stat_lua.py            the game's gun stats text format (export / import), blank stats
+    diff.py                the changelog between two data sets
+    version.py             which RecoilSim this is (bottom of the ? help)
     recoil_fit.py          the recoil designer's fitting (pattern + spread -> recoil)
     springs.py             analytic spring maths (vectorised)
     simulate.py            firing pipeline, ballistics, hitboxes, damage
@@ -617,13 +707,20 @@ RecoilSim/
     panels.js              Setup and Analysis panels (pattern, results, gun stats)
     recoil.js              the Recoil tab (view / edit / export / import recoil)
     designer.js            the recoil designer
+    gunstats.js            the Gun stats tab's editable list of every stat
+    diff.js                the Diff window (changelog live -> test)
+    session.js             exporting / importing a session (Settings)
     finder.js              best setup finder
     export.js              export dialog
     main.js                start-up and wiring
-  data/game_data.json.gz   exported guns and attachments
-  data/models.json.gz      exported gun, attachment and sight models
+  data/game_data.json.gz   exported guns and attachments (live game)
+  data/models.json.gz      exported gun, attachment and sight models (live game)
+  data/test/               the same two files for the test place
+  data/source.json         which version the range uses (the Live / Test switch)
   tools/
-    StudioExporter.lua     re-export from Studio into a running RecoilSim
+    update.py              what the Update .bat files run: fills in the exporter,
+                           waits for Studio and writes the data files
+    StudioExporter.lua     the exporter pasted into Studio's Command Bar
     compact_export.py      shrinks a raw export into the two data files
   tests/                   checks against reference results from Studio
 ```

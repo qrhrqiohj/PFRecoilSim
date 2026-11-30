@@ -373,7 +373,7 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 12px; margin-top:
 .modal.full { padding: 0; }
 .modal.full .sheet { width: 100%; height: 100%; border-radius: 0; }
 .sheet-acts { display: flex; gap: 4px; align-items: center; }
-#optFull.on, #exportFull.on { color: var(--accent); }
+#optFull.on, #exportFull.on, #killFull.on, #rdFull.on, #diffFull.on { color: var(--accent); }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 14px 22px; border-bottom: 1px solid var(--line); flex: none; }
 .sheet-body { flex: 1; min-height: 0; display: flex; }
 .dialog { width: min(460px, 100%); border-radius: 16px; padding: 22px 22px 18px; background: rgba(15, 18, 23, .97); }
@@ -760,3 +760,66 @@ label.check { display: flex; align-items: center; gap: 6px; font-size: 12px; col
 .rd-apply .rd-result { height: 54px; overflow: hidden; font-size: 12px; }
 .rd-apply .rd-result p { margin: 0 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rd-apply .rd-result p.wrap { white-space: normal; }
+
+/* kill ranges (kill.html inside a window like Best setup / Export) */
+.killsheet iframe { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: #0d0f13; }
+@media (max-width: 1080px) { #killOpen span, #diffOpen span { display: none; } }
+
+/* live / test switch next to the gun, and the changelog between them */
+.srcseg { height: 38px; padding: 3px; flex: none; border-radius: var(--r-md); position: relative; isolation: isolate; }
+.srcseg button { height: 100%; width: 54px; font-weight: 650; z-index: 1; }
+.srcseg button.on { background: transparent; box-shadow: none; color: var(--accent-ink); }
+.srcseg button:disabled { opacity: .4; cursor: default; }
+.srcseg::before { content: ""; position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 3px; width: 54px; border-radius: 6px; background: var(--good); transition: transform .16s ease, background .16s ease; }
+.srcseg[data-on="test"]::before { transform: translateX(56px); background: var(--accent); }
+#diffOpen { height: 38px; }
+.diff-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 22px; border-bottom: 1px solid var(--line); flex: none; }
+.diff-bar .hint { margin: 0; }
+.diff-text { flex: 1; min-height: 0; margin: 0; padding: 16px 22px 28px; overflow: auto; background: #0c0e12; color: var(--text); font: 12.5px/1.55 var(--mono); tab-size: 8; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+
+/* attachment restrictions */
+.slot.bad { border-color: rgba(255, 107, 107, .6); } .slot.bad .sl { color: var(--bad); }
+.attwarn { margin-top: 8px; padding: 8px 10px; border: 1px solid rgba(255, 107, 107, .45); border-radius: 8px; background: rgba(255, 107, 107, .08); color: #ffc9c9; font-size: 12px; line-height: 1.45; }
+.attwarn.hidden { display: none; }
+.pk-item .d.warn { color: #ff9a9a; }
+#confModal .dialog-actions { flex-wrap: wrap; }
+
+/* gun stats: every stat, editable */
+.gs-filter { margin: 8px 0 4px; }
+.gs-group { border-bottom: 1px solid var(--line); }
+.gs-group summary { display: flex; align-items: center; gap: 8px; padding: 9px 0; cursor: pointer; font-weight: 600; font-size: 12.5px; list-style: none; }
+.gs-group summary::before { content: "▸"; color: var(--text3); width: 10px; transition: transform .12s; } .gs-group[open] summary::before { transform: rotate(90deg); }
+.gs-group summary .hint { margin: 0; }
+.gs-group > .hint { margin: 0 0 6px; }
+.gs-group[open] { padding-bottom: 8px; }
+.gs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 104px; align-items: center; gap: 8px; padding: 2px 0; min-height: 28px; }
+.gs-row.wide { grid-template-columns: minmax(0, 1fr) auto; } .gs-row.wide .gs-in { grid-column: 1 / -1; }
+.gs-k { color: var(--text2); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 4px; }
+.gs-row.edited .gs-k, .gs-graph.edited .gs-k { color: var(--accent-hi); }
+.gs-final { color: var(--text3); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs-graph .gs-final { display: block; padding: 2px 0 4px 18px; white-space: normal; }
+.gs-row > .gs-in, .gs-row > .switch { grid-column: -2 / -1; } .gs-row.wide > .gs-in { grid-column: 1 / -1; }
+.gs-row > .switch { justify-self: end; }
+.gs-in { position: relative; display: block; } .gs-in i { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 10.5px; color: var(--text3); pointer-events: none; }
+.gs-in input[type=number], .gs-in input[type=text] { height: 24px; padding: 0 7px; font: 11.5px var(--mono); border-radius: 5px; background: var(--s1); } .gs-in input:has(+ i) { padding-right: 30px; }
+.gs-undo { width: 18px; height: 18px; flex: none; font-size: 12px; color: var(--accent-hi); }
+.gs-ghead { display: flex; align-items: center; gap: 8px; } .gs-ghead .link { margin-left: auto; font-size: 11px; }
+.gs-graph { padding: 2px 0 4px; }
+#gsAdd { margin-top: 10px; }
+.help-ver { margin-top: 14px !important; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11.5px !important; color: var(--text3) !important; }
+.help-ver b { color: var(--text2); }
+@media (max-width: 760px) { .srcseg button { width: 42px; } .srcseg::before { width: 42px; } .srcseg[data-on="test"]::before { transform: translateX(44px); } 
+  .topbar { overflow-x: auto; scrollbar-width: none; gap: 6px; padding: 0 8px; } .topbar > * { flex: none; } .topbar .brand, .topbar .tb-sep { display: none; } .topbar .weaponchip { min-width: 140px; max-width: 180px; } }
+
+.help-visits { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px !important; font-size: 11.5px !important; color: var(--text3) !important; }
+.help-visits.hidden { display: none; }
+.help-visits b, .help-credit b { color: var(--text2); }
+.live-dot { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--good); vertical-align: 1px; }
+.help-credit { margin-top: 6px !important; font-size: 11.5px !important; color: var(--text3) !important; }
+
+/* sharing a session */
+.ses-btns { display: flex; gap: 8px; margin-top: 6px; }
+.ses-btns .btn { flex: 1; }
+.ses-text { height: min(30vh, 220px); white-space: pre-wrap; overflow-wrap: anywhere; }
+#sesModal [hidden] { display: none !important; }
+#sesModal .dialog-actions { flex-wrap: wrap; align-items: center; margin-top: 12px; }

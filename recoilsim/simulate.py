@@ -13,6 +13,10 @@ RecoilSprings code):
   * Hip fire spread spring (kicked by crosshair size), heat fire-rate spring,
     auto-burst, fire caps, burst / semi trigger behaviour, fire & recoil delays.
   * Pellet spread via the game's quasi-random gaussian sample generator.
+  * Center spread (test-place feature, also supported for live data): before
+    the pellet spread, each shot's spread is centred on a random point within
+    `centerspread` of the aim direction (see center_offsets). Slugs use only
+    center spread, buckshot only spread, flechette / duplex / bolo both.
   * Bullet travel with gravity (196.2 studs/s^2) and bullet acceleration.
   * Hitboxes of the game's character (head/torso/arms/legs, +0.1 stud radius,
     head > torso > arms > legs precedence) and the damage graph + multipliers.
@@ -146,6 +150,23 @@ class RecoilSpringGroup:
     def position(self, time):
         return self.spr.position_sum(time)
 
+    def state(self, fps):
+        """The first run's springs as they are now, per axis and layer: [position, velocity,
+        damping, speed] and, where the recovery spring is still to come, the frame it takes
+        over on and its [damping, speed]. Everything needed to carry on from here."""
+        out = []
+        for j, ax in enumerate(AXES):
+            rows = _layers(self.rec, ax) if isinstance(self.rec, dict) and ax in self.rec and not self.in_recovery[ax] else []
+            due = (math.floor((self.last_impulse + _delay(self.rec, ax)) * fps + 1e-9) + 1) / fps if rows else None
+            layers = []
+            for i in range(self.n):
+                row = [round(float(x), 10) for x in (self.spr.p[0, i, j], self.spr.v[0, i, j], self.spr.d[i, j], self.spr.s[i, j])]
+                if i < len(rows) and len(rows[i]) >= 2:
+                    row += [round(due, 6), float(rows[i][0]), float(rows[i][1])]
+                layers.append(row)
+            out.append(layers)
+        return out
+
 
 def rotate(aa, v):
     """Rotate vectors v (N,3) by axis-angle vectors aa (N,3) (Rodrigues)."""
@@ -221,6 +242,22 @@ class GaussianSampler:
         xs, ys, rs = x[rows, first], y[rows, first], r[rows, first]
         m = np.sqrt(-np.log(1 - rs) / rs)
         return m * xs, m * ys, cand[rows, first]
+
+
+def center_offsets(rng, n, centerspread):
+    """Center spread: where each shot's pellet spread is centred, as (x, y)
+    offsets in the same units as `spread` (tangent of the deviation angle).
+
+    The game's firing code isn't in the place files, so the exact formula
+    can't be copied. The test-place patch notes describe it as a separate
+    layer applied before the normal spread that sets the centre of the
+    radial deviation, with "a slightly different formula that is more
+    consistent". This uses a uniform point inside a disc of radius
+    `centerspread` (bounded, no long gaussian tail like the pellet spread);
+    change it here if the real formula turns out different."""
+    ang = rng.random(n) * (2 * math.pi)
+    rad = np.sqrt(rng.random(n)) * centerspread
+    return rad * np.cos(ang), rad * np.sin(ang)
 
 
 # ---------------------------------------------------------------------------
@@ -582,6 +619,7 @@ class SimResult:
     track: list = field(default_factory=list)
     target_cy: float = 0.0
     dmg_values: dict = field(default_factory=dict)
+    tail: dict | None = None   # where the track ends: the springs' state there (see RecoilSpringGroup.state)
     rays: dict | None = None   # first shot's rays when SimSettings.keep_rays (see one_shot_distances)
 
 
@@ -622,6 +660,7 @@ def simulate(cfg: WeaponConfig, st: SimSettings) -> SimResult:
     # pellets
     pellets = int(stats.get("pelletcount") or 1)
     spread = stats.get("spread")
+    centerspread = float(stats.get("centerspread") or 0)
     choke = stats.get("choke")
     xbias = (stats.get("xbias") or 1) if choke else 1
     ybias = (stats.get("ybias") or 1) if choke else 1
@@ -723,12 +762,17 @@ def simulate(cfg: WeaponConfig, st: SimSettings) -> SimResult:
                 M = np.einsum("rij,jk->rik", Mc, f_Ra) @ np.broadcast_to(Rs, Rr.shape) @ Rr @ f_Rf
             else:
                 o = np.einsum("rij,rj->ri", Mb, trans.position(time))
-            if spread:
-                local = np.empty((R, pellets, 3))
-                for k in range(pellets):
-                    sx, sy, sample_idx = sampler.points(sample_idx)
-                    local[:, k, 0] = spread * xbias * sx
-                    local[:, k, 1] = spread * ybias * sy
+            if spread or centerspread > 0:
+                local = np.zeros((R, pellets, 3))
+                if centerspread > 0:
+                    cx, cy = center_offsets(rng, R, centerspread)
+                    local[:, :, 0] = cx[:, None]
+                    local[:, :, 1] = cy[:, None]
+                if spread:
+                    for k in range(pellets):
+                        sx, sy, sample_idx = sampler.points(sample_idx)
+                        local[:, k, 0] += spread * xbias * sx
+                        local[:, k, 1] += spread * ybias * sy
                 local[:, :, 2] = -1.0
                 local /= np.linalg.norm(local, axis=2, keepdims=True)
                 dk = np.einsum("rij,rpj->rpi", M, local)
@@ -737,7 +781,8 @@ def simulate(cfg: WeaponConfig, st: SimSettings) -> SimResult:
             vel = speed * dk
             acc = baccel * dk + np.array([0.0, g, 0.0])
             ox, oy, oz = o[:, None, 0], o[:, None, 1], o[:, None, 2]
-            tt = _time_to_plane(np.broadcast_to(oz, vel[..., 2].shape), vel[..., 2], acc[..., 2], -D)
+            oz_b = np.broadcast_to(oz, vel[..., 2].shape)
+            tt = _time_to_plane(oz_b, vel[..., 2], acc[..., 2], target_plane(oz_b, D))
             with np.errstate(invalid="ignore"):  # bullets that never reach the target: inf * 0 -> nan (a miss)
                 impacts[:, i, :, 0] = ox + vel[..., 0] * tt + 0.5 * acc[..., 0] * tt * tt
                 impacts[:, i, :, 1] = oy + vel[..., 1] * tt + 0.5 * acc[..., 1] * tt * tt
@@ -779,6 +824,14 @@ def simulate(cfg: WeaponConfig, st: SimSettings) -> SimResult:
             row += [round(float(v), 6) for v in (*body, *rp, *tp, *sp, *hp)]
             track.append(row)
 
+    tail = None
+    if track:
+        # the last event is the track's last frame, so every spring is at that moment
+        sp1 = [[[round(float(x), 10) for x in (spread_spring.p[0, 0, j], spread_spring.v[0, 0, j], spread_spring.d[0, j], spread_spring.s[0, j])]]
+               for j in range(3)] if hip else [[], [], []]
+        tail = {"t": events[-1][0], "body": cam.state(fps), "rot": rot.state(fps), "trans": trans.state(fps),
+                "head": head.state(fps), "spread": sp1}
+
     # hits & damage
     parts = classify_hits(impacts[..., 0], impacts[..., 1], target_cy)
     graph = stats.get("damageGraph") or []
@@ -791,7 +844,20 @@ def simulate(cfg: WeaponConfig, st: SimSettings) -> SimResult:
     damage = np.where((parts >= 0) & lifetime_ok, base_dmg * mult_by_part[parts], 0.0)
     parts = np.where(lifetime_ok, parts, -1)
     return SimResult(plan, impacts, parts, damage, ttime, track, target_cy,
-                     {"base": base_dmg, "head": base_dmg * mh, "torso": base_dmg * mt, "limb": base_dmg * ml}, rays)
+                     {"base": base_dmg, "head": base_dmg * mh, "torso": base_dmg * mt, "limb": base_dmg * ml}, tail, rays)
+
+
+MUZZLE_GAP = 0.01  # studs in front of the muzzle a too-close target is scored at
+
+
+def target_plane(oz, distance):
+    """z of the target plane (the camera looks down -z) for bullets that start
+    at oz. Bullets leave the gun's barrel / sight part, a few studs in front
+    of the camera (4.6 st on the Remington 870); a target closer than that is
+    touching the gun, which still hits in game, so it's scored just past the
+    muzzle (the damage still uses the real distance). Without this every
+    shotgun's one-shot range read as a sweet spot starting a few studs out."""
+    return np.minimum(-np.asarray(distance, float), oz - MUZZLE_GAP)
 
 
 def _time_to_plane(o, v, a, target):

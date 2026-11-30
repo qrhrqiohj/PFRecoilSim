@@ -21,15 +21,17 @@ const state = {
   stats: null, lastDump: null, lastWatch: null,
   holes: [], anim: null,
   patternView: "heat", patternFit: "all", patternZoom: 1,
-  aiming: true, stance: "stand", view: "first", sound: true,
-  aimBlend: 1, scene: null, orbit: { yaw: 0.75, pitch: 0.2, dist: 6.5 },
+  aiming: false, stance: "stand", view: "first", sound: true,
+  aimBlend: 0, scene: null, orbit: { yaw: 0.75, pitch: 0.2, dist: 6.5 },
   snapshots: [], saved: {}, excludes: {},
   optResults: {}, // last best-setup result per gun (for export)
+  statExtras: {}, // gun -> imported values RecoilSim doesn't use (they go back out on export)
+  statEdits: {}, // gun -> edited stats (Gun stats tab)
   recoilEdits: {}, // gun -> edited recoil (Recoil tab), used by every simulation
 };
 
 /* ------------------------------------------------------------------ preferences (always kept) */
-const PREF_DEFAULTS = { fov: 80, fovSet: false, ghost: 20, tracers: true, markers: true, numbers: true, heat: "thermal", vol: 70, glass: true, defExcl: null, defExclSeen: null };
+const PREF_DEFAULTS = { fov: 80, fovSet: false, ghost: 20, tracers: true, markers: true, numbers: true, heat: "thermal", vol: 70, glass: true, skipRestricted: true, defExcl: null, defExclSeen: null };
 let prefs = { ...PREF_DEFAULTS };
 function loadPrefs() {
   try { prefs = { ...PREF_DEFAULTS, ...(JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") || {}) }; } catch (e) { prefs = { ...PREF_DEFAULTS }; }
@@ -142,6 +144,8 @@ function store() {
     state.saved.snapshots = state.snapshots;
     state.saved.excludes = state.excludes;
     state.saved.recoilEdits = state.recoilEdits;
+    state.saved.statEdits = state.statEdits;
+    state.saved.statExtras = state.statExtras;
     localStorage.setItem(STORE_KEY, JSON.stringify(state.saved));
   } catch (e) { /* storage unavailable or full */ }
 }
@@ -164,6 +168,8 @@ function stableJSON(v) {
 /* ------------------------------------------------------------------ server */
 async function api(path, body, signal, timeoutMs = 60000) {
   // every request gets a timeout so a busy server can't leave the UI stuck
+  // hosted build: wait for the in-browser engine first, and allow for it being slower
+  if (window.HOSTED) { await window.HOSTED.ready; timeoutMs *= window.HOSTED.timeoutScale; }
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   if (signal) signal.addEventListener("abort", () => ctl.abort());
@@ -172,7 +178,7 @@ async function api(path, body, signal, timeoutMs = 60000) {
   try { r = await fetch(path, opt); } catch (e) {
     if (signal && signal.aborted) throw e;
     if (ctl.signal.aborted) throw new Error("the simulator took too long to answer");
-    throw new Error("can't reach the simulator — is the RecoilSim window still open?");
+    throw new Error(window.HOSTED ? String((e && e.message) || e) : "can't reach the simulator — is the RecoilSim window still open?");
   } finally { clearTimeout(timer); }
   const data = await r.json();
   // a job's status carries its own "error" (e.g. "cancelled") as data, not as a failed request

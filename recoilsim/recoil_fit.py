@@ -109,6 +109,7 @@ def _det(cfg):
     det.stats = dict(cfg.stats)
     det.stats["pelletcount"] = 1
     det.stats["spread"] = None
+    det.stats["centerspread"] = None
     det.stats["hipfirespread"] = 0
     return det
 

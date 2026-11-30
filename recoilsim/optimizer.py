@@ -29,7 +29,10 @@ import threading
 import time
 import uuid
 import warnings
-from concurrent.futures import ProcessPoolExecutor
+try:
+    from concurrent.futures import ProcessPoolExecutor
+except ImportError:  # Python in the browser (hosted build) has no processes
+    ProcessPoolExecutor = None
 
 import numpy as np
 
@@ -42,7 +45,7 @@ from .simulate import SimSettings, simulate
 
 RELEVANT_KEYS = (
     "recoil", "firerate", "firemodes", "magsize", "damageGraph", "multhead", "multtorso",
-    "multlimb", "bulletspeed", "bulletaccel", "spread", "pelletcount", "choke", "xbias", "ybias",
+    "multlimb", "bulletspeed", "bulletaccel", "spread", "centerspread", "pelletcount", "choke", "xbias", "ybias",
     "hipfirespread", "hipfirespreadrecover", "hipfirestability", "crosssize", "crossexpansion",
     "crossspeed", "crossdamper", "recoildelay", "firedelay", "aimedfirerate", "variablefirerate",
     "burstfirerate", "firecap", "autoburst", "heatfireratekick", "heatfireratespeed",
@@ -53,7 +56,21 @@ RELEVANT_KEYS = (
 
 # smallest differences that count (the last digit shown in the results)
 RESOLUTION = {"accuracy": 1e-4, "ttk": 1e-5, "damage": 1e-2, "dps": 1e-2, "hits": 1e-5, "headshots": 1e-5,
-              "stk_torso": 0.1, "stk_head": 0.1, "stk_limb": 0.1}
+              "stk_torso": 0.1, "stk_head": 0.1, "stk_limb": 0.1, "stk_auto": 0.1}
+
+# "stk_auto" (the export's First STK range, auto): each setup is scored on the
+# limbs and on the torso and keeps the better one, so an attachment that changes
+# the multipliers or the projectiles (slugs on the Stevens DB, RIP slugs) is
+# judged on the part it's actually best at. Not offered in the finder.
+STK_AUTO = {"label": "First STK range (auto: limb or torso)", "better": "higher"}
+
+
+def is_stk(metric):
+    return metric in STK_METRICS or metric == "stk_auto"
+
+
+def metric_info(metric):
+    return STK_AUTO if metric == "stk_auto" else METRICS[metric]
 STUD_RES = 1e-4
 HANDLING_RES = 1e-3     # 0.1 % handling: smaller differences are ties
 OSAVG_RES = 0.01        # average one-shot range: differences under 0.01 st are ties (setups that
@@ -77,7 +94,7 @@ HANDLING_KEYS = ("aimspeed", "unaimspeed", "walkspeed", "aimwalkspeedmult", "spr
 def default_tiebreak(metric, recoil_first=False):
     """The built-in order: First STK goals — handling then recoil for one-shots,
     recoil then handling when it takes more than one shot; other goals — damage per mag."""
-    if metric in STK_METRICS:
+    if is_stk(metric):
         return ["recoil", "handling"] if recoil_first else ["handling", "recoil"]
     return ["damage"]
 
@@ -196,12 +213,12 @@ def slot_groups_for(gd: GameData, weapon: str, base_lock: dict, slots, exclude: 
 _WORKER_GD = None
 
 
-def _init_worker(data_path):
+def _init_worker(data_path, models_path=None):
     global _WORKER_GD
     _lower_priority()
     _WORKER_GD = GameData(data_path)
     from .models import ModelLibrary
-    _WORKER_GD.use_models(ModelLibrary())
+    _WORKER_GD.use_models(ModelLibrary(models_path))
 
 
 def _lower_priority():
@@ -218,14 +235,15 @@ def _lower_priority():
         pass
 
 
-_BASE = {}
 
 
 def _base_stats(gd, weapon):
-    k = (id(gd), weapon)
-    if k not in _BASE:
-        _BASE[k] = gd.compile(weapon, {}).stats
-    return _BASE[k]
+    # kept on the data set itself: keyed by id(gd) it could hand out another data
+    # set's stats (Python reuses ids, e.g. after switching live game / test place)
+    cache = gd.__dict__.setdefault("_base_stats_cache", {})
+    if weapon not in cache:
+        cache[weapon] = gd.compile(weapon, {}).stats
+    return cache[weapon]
 
 
 def one_shot_averages(res, cfg, health, known=None):
@@ -290,8 +308,8 @@ def evaluate(gd, weapon, attachments, settings, metric, runs, seed, want_summary
     parts["handling"] (always filled) ranks equal ranges before recoil does."""
     health = float(settings.get("health", 100))
     comp = float(settings.get("compensation", 0)) / 100.0
-    # edited recoil from the Recoil tab (search workers get it with every task)
-    gd.set_recoil_overrides(settings.get("recoil_overrides") or {})
+    # edited recoil and stats (search workers get them with every task)
+    gd.set_edits(settings)
     cfg = gd.compile(weapon, attachments)
     shots = settings.get("shots") or None
     if not shots and metric not in ("damage", "dps"):
@@ -318,11 +336,11 @@ def evaluate(gd, weapon, attachments, settings, metric, runs, seed, want_summary
         gravity=bool(settings.get("drop", False)),
         runs=runs,
         seed=seed,
-        keep_rays=metric in STK_METRICS,
+        keep_rays=is_stk(metric),
         controller=bool(settings.get("controller", False)),
     )
     res = simulate(cfg, st)
-    oneshot = metric in STK_METRICS
+    oneshot = is_stk(metric)
     # climb / spread are measured before recoil control: climb is how far the
     # recoil drags the average pattern from the aim point (what a player has to
     # pull against). After a perfect pull it would be ~0 for every gun and only
@@ -347,27 +365,44 @@ def evaluate(gd, weapon, attachments, settings, metric, runs, seed, want_summary
         # (one shot: every pellet's spread and the hit chance counted; more shots:
         # the damage curve), then how much range that holds over — shotguns from
         # point blank, other guns the total length (closer start for rising damage)
-        part = metric.split("_", 1)[1]
-        k0 = best_stk(cfg.stats, health, part) or 99
-        prof = None
-        if int(cfg.stats.get("pelletcount") or 1) > 1 and k0 < 99:
-            # pellets: every pellet counts for the part it really hits (some land on the
-            # head or limbs, some miss), so the fewest shots can be below the every-
-            # pellet-on-the-part count (head pellets) or above it (misses)
-            k_lo = min(best_stk(cfg.stats, health, p) or 99 for p in ("head", "torso", "limb"))
-            for k in range(k_lo, k0 + 4):
-                prof = one_shot_profile(res, cfg, health, ONESHOT_TARGETS[part], chance, keep_matrix=want_summary, shots=k)
-                if prof["bands"]:
-                    k0 = k
-                    break
+        mode = one_shot_mode(_base_stats(gd, weapon), cfg.weapon_class)
+
+        def stk_for(part):
+            k0 = best_stk(cfg.stats, health, part) or 99
+            prof = None
+            if int(cfg.stats.get("pelletcount") or 1) > 1 and k0 < 99:
+                # pellets: every pellet counts for the part it really hits (some land on the
+                # head or limbs, some miss), so the fewest shots can be below the every-
+                # pellet-on-the-part count (head pellets) or above it (misses)
+                k_lo = min(best_stk(cfg.stats, health, p) or 99 for p in ("head", "torso", "limb"))
+                for k in range(k_lo, k0 + 4):
+                    prof = one_shot_profile(res, cfg, health, ONESHOT_TARGETS[part], chance, keep_matrix=want_summary, shots=k)
+                    if prof["bands"]:
+                        k0 = k
+                        break
+                else:
+                    prof = stk_profile(cfg, health, part, k0)
+            elif k0 == 1:
+                prof = one_shot_profile(res, cfg, health, ONESHOT_TARGETS[part], chance, keep_matrix=want_summary)
             else:
                 prof = stk_profile(cfg, health, part, k0)
-        elif k0 == 1:
-            prof = one_shot_profile(res, cfg, health, ONESHOT_TARGETS[part], chance, keep_matrix=want_summary)
+            return prof[mode] - STK_STEP * k0, k0, prof
+
+        if metric == "stk_auto":
+            # aimed at the limbs or the torso, whichever gives this setup the better
+            # First STK range (fewer shots, then more range; a tie goes to the torso).
+            # Both come from the same simulated shots, only the aim point differs.
+            # A damage rule can't decide it: RIP slugs are 5 projectiles that barely
+            # hurt the torso, and center spread makes the torso's bigger area count.
+            best = None
+            for p in ("torso", "limb"):
+                r = stk_for(p)
+                if best is None or r[0] > best[1][0] + 1e-9:
+                    best = (p, r)
+            part, (score, k0, prof) = best
         else:
-            prof = stk_profile(cfg, health, part, k0)
-        mode = one_shot_mode(_base_stats(gd, weapon), cfg.weapon_class)
-        score = prof[mode] - STK_STEP * k0
+            part = metric.split("_", 1)[1]
+            score, k0, prof = stk_for(part)
         parts["os_reach"] = prof["reach"]
         parts["os_cov"] = prof["coverage"]
         # the expected one-shot length breaks ties of the reliable range: e.g. a
@@ -390,6 +425,7 @@ def evaluate(gd, weapon, attachments, settings, metric, runs, seed, want_summary
             summ["oneshot_chance"] = chance
             summ["oneshot_mode"] = mode
             summ["first_stk"] = k0
+            summ["oneshot_part"] = part
             summ["oneshot_band"] = f"{k0}-shot: {band_text(prof['bands'])}" if k0 < 99 else "–"
             summ["oneshot_avg"] = one_shot_averages(res, cfg, health, {part: prof} if k0 == 1 else None)
             parts["batches"] = batches
@@ -434,6 +470,54 @@ def _eval_task(args):
 
 class Cancelled(Exception):
     pass
+
+
+class _Anything:
+    """No attachment restrictions: every setup is fine as it is."""
+    on = False
+
+    def ok(self, a):
+        return True
+
+    def __call__(self, a):
+        return a
+
+
+class _Allowed:
+    """Which setups the game allows (see OptimizeJob._allowed_setup)."""
+    on = True
+
+    def __init__(self, pairs, groups, locked):
+        held = {a for a in locked.values() if a}
+        # two locked attachments were asked for together: that pair doesn't count
+        self.pairs = [frozenset(p) for p in pairs if not held.issuperset(p)]
+        self.names = {n for p in self.pairs for n in p}
+        self.locked = locked
+        self.group = {s: {m: g for g in gs for m in g["members"] if m} for s, gs in groups.items()}
+
+    def ok(self, a):
+        have = {n for n in a.values() if n}
+        return not any(p <= have for p in self.pairs)
+
+    def __call__(self, a):
+        if not self.pairs:
+            return a
+        options = {}
+        for s, n in a.items():
+            g = None if s in self.locked else self.group[s].get(n)
+            # the group's first option stands for all of them (so equal setups stay one setup)
+            options[s] = [n] if g is None or not g["rep"] else [g["rep"]] + [m for m in g["members"] if m and m != g["rep"]]
+        first = {s: o[0] for s, o in options.items()}
+        if self.ok(first):
+            return first
+        # only options a restriction names, and one it doesn't, can make a difference
+        few = {s: o if len(o) == 1 else [m for i, m in enumerate(o) if m in self.names or not any(x not in self.names for x in o[:i])]
+               for s, o in options.items()}
+        for pick in itertools.product(*few.values()):
+            c = dict(zip(few, pick))
+            if self.ok(c):
+                return c
+        return None
 
 
 # ----------------------------------------------------------------------------- job
@@ -518,7 +602,7 @@ class OptimizeJob:
         """The goal down to the shown resolution, then (First STK goals) reach,
         length and average of the range, then the tie-breakers in order (the
         user's own, or the built-in one), then fewer attachments."""
-        better_lower = METRICS[self.metric]["better"] == "lower"
+        better_lower = metric_info(self.metric)["better"] == "lower"
         primary = round((score if better_lower else -score) / self.res)
         k = self._key(attachments)
         head = (primary,)
@@ -565,10 +649,10 @@ class OptimizeJob:
 
     @property
     def oneshot(self):
-        return self.metric in STK_METRICS
+        return is_stk(self.metric)
 
     def _better(self, a, b):
-        return a < b if METRICS[self.metric]["better"] == "lower" else a > b
+        return a < b if metric_info(self.metric)["better"] == "lower" else a > b
 
     def _batch(self, setups, runs, seed, want_summary=False, progress=None, already=0):
         """Evaluate many setups (in worker processes when available). `already`:
@@ -658,6 +742,13 @@ class OptimizeJob:
                 groups[s] = [{"rep": locked[s] or None, "members": [locked[s] or None], "no_effect": False}]
         self.progress = 0.04
 
+        # attachments the game doesn't allow together are left out (unless both are locked:
+        # then that's what was asked for)
+        fix = self._allowed_setup(groups, locked) if self.req.get("skip_restricted", True) else _Anything()
+
+        def fixed(setups):
+            return [a for a in map(fix, setups) if a is not None]
+
         def atts_of(choice):
             a = dict(base_lock)
             for s, g in zip(SLOTS, choice):
@@ -711,7 +802,9 @@ class OptimizeJob:
                 a = dict(base_lock)
                 if g["rep"]:
                     a[s] = g["rep"]
-                singles.append((s, g, a))
+                a = fix(a)
+                if a is not None:
+                    singles.append((s, g, a))
         n_combos = 1
         for s in SLOTS:
             n_combos *= len(groups[s])
@@ -723,14 +816,15 @@ class OptimizeJob:
         for s in free_slots:
             rows = [(cache[self._key(a)], g, a) for ss, g, a in singles if ss == s]
             none_score = next((sc for sc, g, _a in rows if g["rep"] is None), None)
-            sign = 1 if METRICS[self.metric]["better"] == "lower" else -1
+            sign = 1 if metric_info(self.metric)["better"] == "lower" else -1
             # sort by the difference to the empty slot as shown (snapped), so an
             # effect too small to display can never rank above "none"
+            # (a slot's options are missing here when the locks rule them out)
             rows.sort(key=lambda r: ((sign * snap(r[0] - none_score, self.res)) if none_score is not None else sign * r[0],)
                       + self._rank_key(r[0], r[2])[1:])
 
             none_parts = next((parts_of[self._key(a)] for _sc, g, a in rows if g["rep"] is None), None)
-            slot_rankings[s] = [{"attachment": g["rep"], "same": [m for m in g["members"] if m != g["rep"]],
+            slot_rankings[s] = [{"attachment": a.get(s), "same": [m for m in g["members"] if m != a.get(s) and fix.ok({**a, s: m})],
                                  "score": sc, "delta": snap(sc - none_score, self.res) if none_score is not None else None,
                                  "climb_delta": snap(parts_of[self._key(a)]["climb"] - none_parts["climb"], STUD_RES) if none_parts else None,
                                  "spread_delta": snap(parts_of[self._key(a)]["spread"] - none_parts["spread"], STUD_RES) if none_parts else None}
@@ -739,7 +833,9 @@ class OptimizeJob:
         if exhaustive:
             # 2) every distinct combination
             self.stage = f"Testing all {n_combos:,} distinct combinations"
-            combos = [atts_of(c) for c in itertools.product(*[groups[s] for s in SLOTS])]
+            combos = self._distinct(fixed(atts_of(c) for c in itertools.product(*[groups[s] for s in SLOTS])))
+            self._need(combos)
+            self.stage = f"Testing all {len(combos):,} distinct combinations"
             scores = run_batch(combos, (0.12, 0.8))
             scored = sorted(zip(scores, combos), key=lambda r: self._rank_key(r[0], r[1]))
         else:
@@ -756,7 +852,7 @@ class OptimizeJob:
                         finalists[s] = groups[s]
                         continue
                     ordered = sorted(slot_rankings[s], key=order_key) if order_key else slot_rankings[s]
-                    ranked = [next(g for g in groups[s] if g["rep"] == e["attachment"]) for e in ordered]
+                    ranked = [next(g for g in groups[s] if e["attachment"] in g["members"]) for e in ordered]
                     lst = ranked[:keep]
                     empty = next((g for g in groups[s] if g["rep"] is None), None)
                     if empty is not None and empty not in lst:
@@ -774,7 +870,7 @@ class OptimizeJob:
                         break
                     drop = next(i for i in range(len(lst) - 1, -1, -1) if lst[i]["rep"] is not None)
                     lst.pop(drop)
-                return [atts_of(c) for c in itertools.product(*[finalists[s] for s in SLOTS])]
+                return self._distinct(fixed(atts_of(c) for c in itertools.product(*[finalists[s] for s in SLOTS])))
 
             side = [c for c in ("climb", "spread") if c in crits]
             pools = [("combined", None)] if "combined" in crits else []
@@ -785,6 +881,7 @@ class OptimizeJob:
                 # the spread / climb pools get half the budget: their lists also
                 # draw on everything already simulated and get their own refinement
                 combos = pool_for(okey, budget if crit == "combined" else max(1, budget // 2))
+                self._need(combos)
                 self.stage = f"Testing {len(combos):,} combinations of the strongest options" + (f" ({crit})" if crit != "combined" else "")
                 scores = run_batch(combos, (0.12 + span * pi, 0.12 + span * (pi + 1)))
                 if crit == "combined":
@@ -793,7 +890,7 @@ class OptimizeJob:
             # 3b) local search over every option, from the best few setups of each list
             if "combined" in crits:
                 self.stage = "Refining: swapping one slot at a time"
-                self._refine(best_starts(scored), combined_key, run_batch, groups, free_slots, (0.55, 0.62))
+                self._refine(best_starts(scored), combined_key, run_batch, groups, free_slots, (0.55, 0.62), fix)
             for i, crit in enumerate(side):
                 self.stage = f"Refining the lowest-{crit} setups"
                 keyf = crit_key(crit)
@@ -803,7 +900,7 @@ class OptimizeJob:
                         starts.append(a)
                     if len(starts) >= n_starts:
                         break
-                self._refine(starts, keyf, run_batch, groups, free_slots, (0.62 + 0.05 * i, 0.67 + 0.05 * i))
+                self._refine(starts, keyf, run_batch, groups, free_slots, (0.62 + 0.05 * i, 0.67 + 0.05 * i), fix)
 
             # 3c) every one-slot swap around each list's leading setups, so a setup
             # that's one attachment away from a listed one can't be missed
@@ -839,6 +936,7 @@ class OptimizeJob:
                                     else:
                                         c.pop(sl, None)
                                     cands.append(c)
+                        cands = self._distinct(fixed(cands))
                         run_batch(cands, (p0, p0 + 0.1 / len(crits)))
                         if [self._key(a) for a in distinct_top(keyf)] == [self._key(a) for a in tops]:
                             break
@@ -849,7 +947,7 @@ class OptimizeJob:
         everything = [dict(k) for k in cache]
         if top_n <= 0:
             top_n = len(everything)
-        sign = 1 if METRICS[self.metric]["better"] == "lower" else -1
+        sign = 1 if metric_info(self.metric)["better"] == "lower" else -1
 
         def raw(a, crit):  # lower is better
             k = self._key(a)
@@ -880,6 +978,7 @@ class OptimizeJob:
                         continue
                     c = dict(a)
                     c.pop(s)
+                    c = fix(c)
                     run_batch([c], (self.progress, self.progress))
                     if not worse(c, a):
                         a, changed = c, True
@@ -908,7 +1007,7 @@ class OptimizeJob:
         setups = union + [dict(base_lock)]
         finals_raw = self._batch(setups, runs_final, seed + 2, want_summary=True, progress=(0.82, 1.0))
         base_raw = finals_raw.pop()
-        group_of = {s: {g["rep"]: g for g in groups[s]} for s in SLOTS}
+        group_of = {s: {m: g for g in groups[s] for m in {g["rep"], *g["members"]}} for s in SLOTS}
         info = {}
         for a, (score, err, md, summ, per_run, parts) in zip(union, finals_raw):
             self._secondary[self._key(a)] = md
@@ -921,7 +1020,7 @@ class OptimizeJob:
                 "spread": parts["spread"],
                 "attachments": a,
                 "alternatives": {s: [m for m in (group_of[s].get(a.get(s)) or {"members": []})["members"]
-                                     if m and m != a.get(s)][:12] for s in SLOTS},
+                                     if m and m != a.get(s) and fix.ok({**a, s: m})][:12] for s in SLOTS},
                 "summary": summ,
                 "_runs": per_run,
                 "_batches": parts["batches"],
@@ -994,9 +1093,9 @@ class OptimizeJob:
         no_effect = {s: sum(len([m for m in g["members"] if m]) for g in groups[s] if g.get("no_effect")) for s in free_slots}
         self.result = {
             "metric": self.metric,
-            "metric_label": METRICS[self.metric]["label"],
+            "metric_label": metric_info(self.metric)["label"],
             "tiebreak": self.tiebreak,
-            "better": METRICS[self.metric]["better"],
+            "better": metric_info(self.metric)["better"],
             "baseline": {"score": base_raw[0], "score_err": base_raw[1], "attachments": base_lock,
                          "climb": base_raw[5]["climb"], "spread": base_raw[5]["spread"],
                          "summary": base_raw[3]},
@@ -1006,11 +1105,34 @@ class OptimizeJob:
             "searched": {"unique_options": {s: len(groups[s]) for s in SLOTS},
                          "combinations": n_combos, "exhaustive": exhaustive,
                          "simulated": len(cache) + len(setups), "no_effect": no_effect,
+                         "skip_restricted": fix.on,
                          "runs_search": runs_search, "runs_final": runs_final},
         }
 
     # ------------------------------------------------------------------ helpers for the search
-    def _refine(self, starts, keyf, run_batch, groups, free_slots, prog):
+    @staticmethod
+    def _distinct(setups):
+        seen, out = set(), []
+        for a in setups:
+            k = OptimizeJob._key(a)
+            if k not in seen:
+                seen.add(k)
+                out.append(a)
+        return out
+
+    @staticmethod
+    def _need(combos):
+        if not combos:
+            raise ValueError("every setup with these locks and exclusions uses attachments the game doesn't allow together "
+                             "(turn off Skip restricted, or change the locks)")
+
+    def _allowed_setup(self, groups, locked):
+        """-> fix(setup): the same setup without attachments that can't go together, or
+        None when there's no such setup. Options that shoot the same stand in for each
+        other: where a group's first one isn't allowed, another of the group is used."""
+        return _Allowed(self.gd.conflicts(self.req["weapon"]), groups, locked)
+
+    def _refine(self, starts, keyf, run_batch, groups, free_slots, prog, fix):
         """Swap one slot at a time for every option while it improves keyf."""
         for si, start in enumerate(starts):
             cur = dict(start)
@@ -1026,6 +1148,7 @@ class OptimizeJob:
                         else:
                             c.pop(s, None)
                         cands.append(c)
+                    cands = [c for c in map(fix, cands) if c is not None]
                     p = prog[0] + (prog[1] - prog[0]) * (si + (_pass + 0.5) / 5) / max(len(starts), 1)
                     run_batch(cands, (p, p))
                     for c in cands:
@@ -1057,11 +1180,18 @@ class OptimizeJob:
 
 # ----------------------------------------------------------------------------- manager
 class JobManager:
-    def __init__(self, data_path=None):
+    def __init__(self, data_path=None, models_path=None):
         self.jobs = {}
         self.data_path = str(data_path) if data_path else None
+        self.models_path = str(models_path) if models_path else None
         self._pool = None
         self._lock = threading.Lock()
+
+    def set_data(self, data_path=None, models_path=None):
+        """Another game version / new data: workers load it from the next search on."""
+        self.data_path = str(data_path) if data_path else None
+        self.models_path = str(models_path) if models_path else None
+        self.reset_pool()
 
     def pool(self):
         with self._lock:
@@ -1069,7 +1199,7 @@ class JobManager:
                 workers = max(1, (os.cpu_count() or 2) - 1)
                 try:
                     self._pool = ProcessPoolExecutor(max_workers=workers, initializer=_init_worker,
-                                                     initargs=(self.data_path,))
+                                                     initargs=(self.data_path, self.models_path))
                 except Exception:
                     self._pool = None
             return self._pool

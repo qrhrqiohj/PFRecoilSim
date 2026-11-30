@@ -7,7 +7,7 @@ import warnings
 
 import numpy as np
 
-from .simulate import BULLET_LIFETIME, HITBOXES, PART_GROUP, SimResult, SimSettings, _time_to_plane, classify_hits, simulate
+from .simulate import BULLET_LIFETIME, HITBOXES, PART_GROUP, SimResult, SimSettings, _time_to_plane, classify_hits, simulate, target_plane
 
 
 def mean_path(cfg, st: SimSettings, track: bool = False):
@@ -34,11 +34,12 @@ def mean_path(cfg, st: SimSettings, track: bool = False):
     det.stats = dict(det.stats)
     det.stats["pelletcount"] = 1
     det.stats["spread"] = None
+    det.stats["centerspread"] = None
     det.stats["hipfirespread"] = 0
     s2.record_track = track
     res = simulate(det, s2)
     path = res.impacts[0, :, 0, :]  # (shots, 2)
-    return (path, res.track) if track else path
+    return (path, res.track, res.tail) if track else path
 
 
 def apply_compensation(res: SimResult, path, amount: float):
@@ -211,16 +212,6 @@ def one_shot_part(stats: dict, health: float = 100.0):
     return part if d[part] >= health - 1e-9 else None
 
 
-def stk_auto_part(stats: dict) -> str:
-    """The part "First STK range (auto)" aims at: the limbs for a single-bullet gun
-    whose limbs take more damage than its torso, else the torso (pellet guns
-    always the torso: their pellets spread onto the limbs anyway)."""
-    if int(stats.get("pelletcount") or 1) > 1:
-        return "torso"
-    d = one_shot_damage(stats)
-    return "limb" if d["limb"] > d["torso"] + 1e-9 else "torso"
-
-
 def can_one_shot(stats: dict, health: float = 100.0, part: str = "torso") -> bool:
     """Guns that can kill with one shot to the torso (or the limbs, which never
     take more than the torso) get the one-shot goal by default."""
@@ -275,7 +266,7 @@ def one_shot_distances(res: SimResult, cfg, st: SimSettings, health: float, max_
     oz = np.broadcast_to(o[:, None, 2], vel[..., 2].shape)
 
     def kills(d):  # d: (R,) distances -> (R,) bool
-        tt = _time_to_plane(oz, vel[..., 2], acc[..., 2], -d[:, None])
+        tt = _time_to_plane(oz, vel[..., 2], acc[..., 2], target_plane(oz, d[:, None]))
         x = o[:, None, 0] + vel[..., 0] * tt + 0.5 * acc[..., 0] * tt * tt
         y = o[:, None, 1] + vel[..., 1] * tt + 0.5 * acc[..., 1] * tt * tt
         parts = classify_hits(x, y, res.target_cy if target_cy is None else target_cy)
@@ -335,9 +326,10 @@ def _one_shot_kills(res: SimResult, cfg, health: float, target_cy: float, runs: 
     oz = o[:, None, 2] + np.zeros(vel.shape[:2])
 
     def kills(d):
-        tt = _time_to_plane(oz, vel[..., 2], acc[..., 2], -float(d))
-        x = o[:, None, 0] + vel[..., 0] * tt + 0.5 * acc[..., 0] * tt * tt
-        y = o[:, None, 1] + vel[..., 1] * tt + 0.5 * acc[..., 1] * tt * tt
+        tt = _time_to_plane(oz, vel[..., 2], acc[..., 2], target_plane(oz, float(d)))
+        with np.errstate(invalid="ignore"):  # pellets that never reach the target: inf * 0 -> nan (a miss)
+            x = o[:, None, 0] + vel[..., 0] * tt + 0.5 * acc[..., 0] * tt * tt
+            y = o[:, None, 1] + vel[..., 1] * tt + 0.5 * acc[..., 1] * tt * tt
         parts = classify_hits(x, y, target_cy)
         ok = (parts >= 0) & (tt <= BULLET_LIFETIME)
         dmg = float(np.interp(d, gx, gy)) * mult[np.where(parts >= 0, parts, 6)]

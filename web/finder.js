@@ -18,7 +18,7 @@ const GOAL_HINTS = {
 const GOAL_SHORT = { accuracy: "Dist. from aim", ttk: "Avg TTK", damage: "Dmg / mag", dps: "DPS", headshots: "Headshots", hits: "On target", stk_torso: "First STK (torso)", stk_head: "First STK (head)", stk_limb: "First STK (limb)" };
 // the export's extra goal; both goal pickers show these when hovering an option
 HINT_SETS.goal = Object.assign(GOAL_HINTS, {
-  stk_auto: "First STK range on the limbs or the torso, picked per gun: the limbs for a single-bullet gun whose limbs take more damage than its torso, otherwise the torso (pellet guns always the torso). Every gun is ranked this way, one-shot or not; the goal column names the part.",
+  stk_auto: "First STK range on the limbs or the torso, picked per setup: each setup is scored aiming at both and keeps the better (fewer shots, then more range), so e.g. RIP slugs count on the limbs and .50 BMG slugs on the torso. Every gun is ranked this way, one-shot or not; the goal column names the part.",
 });
 const isStk = (m) => m === "stk_torso" || m === "stk_head" || m === "stk_limb" || m === "stk_auto";  // stk_auto: export only
 
@@ -112,7 +112,7 @@ async function refreshGoalOptions() {
   const canOf = async (atts, locked) => {
     if (!Object.values(atts).some(Boolean)) return partOf(info.oneshot_damage, info.pellets);
     try {
-      const r = await api("/api/oneshot_info", { weapon: finder.weapon, attachments: atts });
+      const r = await api("/api/oneshot_info", { weapon: finder.weapon, attachments: atts, settings: edits() });
       if (locked) lockedPellets = r.pellets;
       return partOf(r.oneshot_damage, r.pellets);
     } catch (e) { return null; }
@@ -152,6 +152,8 @@ function initFinder() {
   for (const o of $("aimPoint").options) $("oAimPoint").add(new Option(o.text, o.value));
   setOStance = seg("oStanceSeg", () => {});
   setOInput = seg("oInputSeg", () => {});
+  $("optRestricted").checked = skipRestricted();
+  $("optRestricted").addEventListener("change", (e) => setSkipRestricted(e.target.checked));
   setOptAim = seg("optAimSeg", (v) => { finder.aiming = v === "aim"; saveSettings(); });
   updateMetricHint();
   $("metric").addEventListener("change", () => { updateMetricHint(); saveSettings(); });
@@ -185,6 +187,13 @@ function initFinder() {
   paintRange($("optComp"));
 }
 
+/* setups with attachments the game doesn't allow together: one switch, in the finder and the export */
+function skipRestricted() { return prefs.skipRestricted !== false; }
+function setSkipRestricted(on) {
+  prefs.skipRestricted = on;
+  savePrefs();
+  $("optRestricted").checked = on;
+}
 function setFinderFull(on) {
   $("optModal").classList.toggle("full", on);
   $("optFull").classList.toggle("on", on);
@@ -210,7 +219,7 @@ function openFinder() {
 async function setFinderWeapon(name) {
   if (!name || name === finder.weapon) return;
   try {
-    finder.info = name === state.weapon ? state.weaponInfo : await api(`/api/weapon?name=${encodeURIComponent(name)}`);
+    finder.info = name === state.weapon ? state.weaponInfo : await api("/api/weapon", { name, settings: edits() });
   } catch (e) { toast(`Couldn't load that gun: ${e.message}`, 3500); return; }
   finder.weapon = name;
   showFinderWeapon();
@@ -283,7 +292,7 @@ async function buildOptSlots() {
   $("optSlots").innerHTML = `<p class="hint">Loading attachments…</p>`;
   const w = finder.weapon;
   try {
-    const g = await api("/api/attachment_groups", { weapon: w });
+    const g = await api("/api/attachment_groups", { weapon: w, settings: edits() });
     if (w !== finder.weapon) return;
     optGroups = g;
   } catch (e) { $("optSlots").innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
@@ -437,7 +446,7 @@ async function runOptimizer() {
   try {
     const { id } = await api("/api/optimize", {
       weapon, metric: $("metric").value, settings: scenario, locked, exclude: excludesFor(weapon),
-      depth: finder.depth, top_n: finder.top, tiebreak: tiebreakList(),
+      depth: finder.depth, top_n: finder.top, tiebreak: tiebreakList(), skip_restricted: skipRestricted(),
     });
     optJobId = id;
     const poll = async () => {
@@ -580,14 +589,14 @@ function renderOptResults(r) {
     <section class="breakdown"><h3>Every attachment on its own <span class="hint">— sorted the same way, compared with an empty slot</span></h3>${breakdownHtml(r, tab, rowsData[0] ? rowsData[0].attachments : {})}</section>
     <p class="foot-meta">Without attachments${Object.keys(base.attachments).length ? " (kept slots only)" : ""}: ${esc(goal.toLowerCase())} ${isStk(r.metric) ? esc(((base.summary || {}).oneshot_band || "–")) + (/\d\+?$/.test((base.summary || {}).oneshot_band || "") ? " st" : "") : valueCell(r.metric, base.score).replace(/<[^>]+>/g, " ")}${base.climb != null ? ` · climb ${base.climb.toFixed(4)} st · spread ${base.spread.toFixed(4)} st` : ""}.
       ${r.searched.exhaustive ? `Tested all ${r.searched.combinations.toLocaleString()} distinct combinations` : `${r.searched.combinations.toLocaleString()} distinct combinations possible — tested the strongest and refined slot by slot`};
-      ${r.searched.simulated.toLocaleString()} setups simulated with ${r.searched.runs_search} mags each, top setups re-run with ${r.searched.runs_final.toLocaleString()}.</p>`;
+      ${r.searched.simulated.toLocaleString()} setups simulated with ${r.searched.runs_search} mags each${r.searched.skip_restricted ? ", leaving out attachments the game doesn't allow together" : ""}, top setups re-run with ${r.searched.runs_final.toLocaleString()}.</p>`;
   seg("optTabs", (v) => { finder.tab = v; r.tabChosen = true; saveSettings(); renderOptResults(r); });
   $("optResults").querySelectorAll("[data-apply]").forEach((b) => b.addEventListener("click", async () => {
     const atts = { ...rowsData[+b.dataset.apply].attachments };
     closeModal("optModal");
     if (r.weapon && r.weapon !== state.weapon) await selectWeapon(r.weapon, atts);
     else { state.attachments = atts; renderSlots(); onLoadoutChanged(); }
-    toast("Setup equipped on the range.");
+    toast(activeConflicts().length ? "Equipped, but the game doesn't allow some of these attachments together (see Setup)." : "Setup equipped on the range.", activeConflicts().length ? 4500 : 2200);
   }));
 }
 /* first STK range as the shots and where they kill: "1-shot: 95.7" (from point
