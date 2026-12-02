@@ -617,6 +617,11 @@ recoil changed comes from simulated sprays (climb: how far the average pattern
 drifts; spread: the random part); *Recoil numbers* adds every raw value. It knows
 what's in the data only: code, maps and sounds aren't compared.
 
+**Diff diff** compares an older changelog (pasted, or a .txt; one from here or one
+written by hand in the same layout) with the current one: what the test place changed
+since then. Numbers go old test place -> new; changes that were taken out again say
+"back to live".
+
 To refresh either one:
 
 1. Open the place in Roblox Studio (Edit mode is fine): the live game's place

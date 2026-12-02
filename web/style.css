@@ -823,3 +823,10 @@ label.check { display: flex; align-items: center; gap: 6px; font-size: 12px; col
 .ses-text { height: min(30vh, 220px); white-space: pre-wrap; overflow-wrap: anywhere; }
 #sesModal [hidden] { display: none !important; }
 #sesModal .dialog-actions { flex-wrap: wrap; align-items: center; margin-top: 12px; }
+
+/* diff diff: an older changelog pasted in */
+.dd-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 22px 18px; }
+.dd-panel[hidden], .diff-text[hidden] { display: none; }
+.dd-panel .hint { margin: 0 0 8px; }
+.dd-text { flex: 1; min-height: 160px; height: auto; tab-size: 8; }
+#diffDD.on { border-color: var(--accent); color: var(--accent); }

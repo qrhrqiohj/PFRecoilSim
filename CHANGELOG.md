@@ -22,6 +22,10 @@
 - **Attachment restrictions**: equipping attachments the game's data says can't go together (`attachmentConflict`)
   warns first; they can be equipped anyway. Best setup, Export and Kill ranges leave such setups out by default
   (*Skip restricted*, shared by the finder and the export; *Restricted attachment pairs* in Kill ranges).
+- **Diff diff** (Diff window): paste an older test place changelog to see what this test place update changed
+  compared with that one (`web/diff.js`).
+- Updater: places decompiled by the Velocity decompiler are refused (it scrambles the gun data), and an export with
+  far fewer guns than the current data is never saved.
 - Fixed: the range's view snapped to the centre while the recoil was still recovering (3 s after letting go, 0.7 s
   after a Fire mag), then jumped back on the next shot; it also froze while the button was held after a semi shot.
   Past the recorded track the view now follows the springs themselves until they're at rest. Display only.

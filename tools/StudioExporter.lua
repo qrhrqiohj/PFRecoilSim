@@ -80,6 +80,26 @@ local function delocalise(src)
 	return table.concat(out, "\n")
 end
 
+-- Places saved with UltimateSaveInstance's "Velocity" decompiler (v1.0.3) can't be
+-- used: it reuses variables in the wrong order, so values are lost, e.g.
+--     local v7 = {600, 1800, 600}  v7 = {true, 2, 1}  v7 = {0, 0.2, 0}
+--     firerate = v7, firemodes = v7, firemodestability = v7   -- all {0, 0.2, 0}
+-- (and it leaves out commas, so most modules don't even compile).
+do
+	local sample = PC:FindFirstChild("WeaponDatabase")
+	for _, cls in (sample and sample:GetChildren() or {}) do
+		for _, wf in cls:GetChildren() do
+			local m = wf:FindFirstChild(wf.Name)
+			if m and m:IsA("LuaSourceContainer") and string.find(string.sub(m.Source, 1, 400), "Velocity decompiler", 1, true) then
+				error("[RecoilSim] This copy of the place was decompiled by the Velocity decompiler, which scrambles the gun data "
+					.. "(stats get overwritten by other values). Save the place again with a different decompiler and export that. "
+					.. "Nothing was sent.")
+			end
+			break
+		end
+	end
+end
+
 local function loadModule(inst)
 	if cache[inst] ~= nil then return cache[inst] end
 	local f, err = loadstring(inst.Source, inst.Name)

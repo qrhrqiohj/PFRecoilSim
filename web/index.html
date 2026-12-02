@@ -396,7 +396,14 @@
       <button class="btn primary" id="diffCopy">Copy</button><button class="btn" id="diffSave">Save .txt</button>
       <label class="switch small" title="Every changed recoil number under the recoil lines"><input type="checkbox" id="diffRecoil" checked><span></span><em>Recoil numbers</em></label>
       <label class="switch small" title="Descriptions, models, sights, mounting and animations that don't change a stat"><input type="checkbox" id="diffVisual" checked><span></span><em>Looks &amp; text</em></label>
+      <button class="btn" id="diffDD" title="Paste an older test place changelog: see what this test place update changed compared with that one">Diff diff</button>
       <span class="spacer"></span><span class="hint" id="diffInfo"></span>
+    </div>
+    <div class="dd-panel" id="ddPanel" hidden>
+      <p class="hint">Paste an older test place changelog (one from here, or one written in the same layout), or choose its .txt. You get what the test place changed since then: values that moved, new changes, and changes that were taken out again.</p>
+      <textarea id="ddText" class="rc-text dd-text" spellcheck="false" aria-label="Older changelog" placeholder="PHANTOM FORCES - TEST PLACE UPDATE&#10;	(11/26/2026)&#10;…"></textarea>
+      <input type="file" id="ddFile" accept=".txt,text/plain" hidden>
+      <div class="dialog-actions"><span class="hint error" id="ddErr"></span><span class="spacer"></span><button class="btn" id="ddFileBtn">Choose .txt…</button><button class="btn primary" id="ddCompare" title="Compare (Ctrl+Enter)">Compare</button></div>
     </div>
     <pre class="diff-text" id="diffText" tabindex="0"></pre>
   </div>

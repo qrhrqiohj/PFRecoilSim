@@ -2,7 +2,7 @@
    layout the community writes its test place changelogs in (recoilsim/diff.py makes it). */
 "use strict";
 
-const diff = { data: null, text: "" };
+const diff = { data: null, text: "", mode: "diff", old: "" };
 
 function diffDate(iso) {
   const d = iso ? new Date(iso) : null;
@@ -32,10 +32,173 @@ function diffText(d, opt) {
 }
 function drawDiff() {
   if (!diff.data) return;
-  const { text, n } = diffText(diff.data, { recoil: $("diffRecoil").checked, visual: $("diffVisual").checked });
+  const opt = { recoil: $("diffRecoil").checked, visual: $("diffVisual").checked };
+  $("ddPanel").hidden = diff.mode !== "input";
+  $("diffText").hidden = diff.mode === "input";
+  $("diffDD").classList.toggle("on", diff.mode !== "diff");
+  $("diffDD").textContent = diff.mode === "diff" ? "Diff diff" : "Back to the diff";
+  for (const id of ["diffCopy", "diffSave"]) $(id).disabled = diff.mode === "input";
+  if (diff.mode === "input") { $("diffInfo").textContent = ""; return; }
+  if (diff.mode === "result") {
+    // the whole current changelog, then what the toggles say for both
+    const now = diffText(diff.data, { recoil: true, visual: true }).text;
+    const want = { recoil: opt.recoil, looks: opt.visual };
+    let r;
+    try { r = diffDiffText(diff.old, now, want); } catch (e) { diff.mode = "input"; drawDiff(); $("ddErr").textContent = e.message; return; }
+    diff.text = r.text;
+    $("diffText").textContent = r.text;
+    $("diffInfo").textContent = `Diff diff · ${r.changed} changes · test ${r.was} → test ${r.now}`;
+    return;
+  }
+  const { text, n } = diffText(diff.data, opt);
   diff.text = text;
   $("diffText").textContent = text;
   $("diffInfo").textContent = `${n} guns and attachments · live ${diffDate(diff.data.old.date)} → test ${diffDate(diff.data.new.date)}`;
+}
+/* ------------------------------------------------------------------ diff diff
+   An older changelog (pasted, or a .txt) against the current one: what this test place
+   update changed compared with the one before. Both are read as text, so a changelog
+   written by hand in the same layout works too. Each change line is matched by its gun,
+   its attachment heading and what it's about (the stat), whatever its numbers say. */
+const DD_MARKS = /^(🟢|🔴|⚪|⭐|\(ℹ️?\)|·)\s*/u;
+const DD_LOOKS = /^⚪ (Updated description|Updated model|Updated animations|Updated looks|Adjusted how|Adjusted model)/u;
+function ddWidth(s) {
+  let w = 0;
+  for (const ch of s) {
+    if (ch === "\t") w = (Math.floor(w / 8) + 1) * 8;
+    else if (ch !== "️") w += "🟢🔴⚪⭐🔵📢❗".includes(ch) ? 2 : 1;
+  }
+  return w;
+}
+function ddLine(mark, text, detail, indent) {
+  let s = "\t".repeat(indent) + (mark === "·" ? `· ${text}${detail ? `: ${detail}` : ""}` : `${mark} ${text}`);
+  if (detail && mark !== "·") {
+    s += "\t";
+    while (ddWidth(s) < 56) s += "\t";
+    s += `(${detail})`;
+  }
+  return s;
+}
+function ddKey(mark, text) {
+  if (mark === "·") return `· ${text.toLowerCase()}`;
+  return text.toLowerCase().replace(/[!.]+/g, " ")
+    .replace(/\b(slightly|significantly|increased|decreased|increases|decreases|changed|changes|adjusted|adjusts|now|no longer)\b/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function parseChangelog(text, opt) {
+  const all = text.replace(/^﻿/, "").replace(/\r\n?/g, "\n").split("\n");
+  const head = all.slice(0, 12).join("\n").match(/UPDATE\s*\n\s*\((\d{1,2}\/\d{1,2}\/\d{2,4})\)/);
+  let i = all.findIndex((l) => l.includes("CONTENT CHANGES"));
+  if (i < 0) i = all.findIndex((l) => /^\s*={3,}.+={3,}\s*$/.test(l));
+  const out = { date: head ? head[1] : null, entries: new Map(), order: [], lines: 0 };
+  let section = "", entry = null, block = "";
+  const getEntry = (name) => {
+    const k = `${section}\n${name}`.toUpperCase();
+    if (!out.entries.has(k)) { out.entries.set(k, { section, name, lines: new Map() }); out.order.push(k); }
+    return out.entries.get(k);
+  };
+  for (const raw of all.slice(Math.max(0, i + 1))) {
+    const line = raw.replace(/\s+$/, ""), t = line.trim();
+    if (!t) continue;
+    let m = t.match(/^={3,}\s*(.+?)\s*={3,}$/);
+    if (m) { section = m[1]; entry = null; block = ""; continue; }
+    if (t.includes("MISC. CHANGES")) { section = "MISC"; entry = getEntry(""); block = ""; continue; }
+    if (t.startsWith("⇒")) { block = t.replace(/^⇒+\s*🔵?\s*/u, "").split("\t")[0].trim(); if (!entry) entry = getEntry(""); continue; }
+    m = t.match(DD_MARKS);
+    if (!m) { entry = getEntry(t.split("\t")[0].replace(/\s*⭐NEW⭐\s*$/u, "").trim()); block = ""; continue; }
+    if (!entry) entry = getEntry("");
+    const mark = m[1].startsWith("(") ? "(ℹ️)" : m[1];
+    let rest = t.slice(m[0].length), detail = "";
+    if (mark === "·") { const k = rest.indexOf(":"); if (k > 0) { detail = rest.slice(k + 1).trim(); rest = rest.slice(0, k).trim(); } }
+    else { const d = rest.match(/^(.*?)\s*\(([^()]*)\)\s*$/); if (d && /->|%|\d/.test(d[2])) { rest = d[1].trim(); detail = d[2].trim(); } }
+    if (mark === "·" && !opt.recoil) continue;
+    if (!opt.looks && DD_LOOKS.test(`${mark} ${rest}`)) continue;
+    let key = `${block.toUpperCase()}\n${ddKey(mark, rest)}`, n = 1;
+    while (entry.lines.has(key + (n > 1 ? `#${n}` : ""))) n++;
+    if (n > 1) key += `#${n}`;
+    entry.lines.set(key, { mark, text: rest, detail, block });
+    out.lines++;
+  }
+  return out;
+}
+const ddNum = (v) => { const m = String(v).replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
+const ddArrow = (d) => { const p = d.split(/\s*->\s*/); return p.length === 2 ? p : null; };
+const ddFlipMark = (m) => (m === "🟢" ? "🔴" : m === "🔴" ? "🟢" : m);
+const ddFlipText = (t) => t.replace(/\b(Increase|Decrease)(d|s)\b/g, (w, a, b) => (a === "Increase" ? "Decrease" : "Increase") + b)
+  .replace(/\b(increase|decrease)(d|s)\b/g, (w, a, b) => (a === "increase" ? "decrease" : "increase") + b);
+/* one stat's change from the old update's value to the new one's */
+function ddChange(o, n) {
+  const ao = ddArrow(o.detail), an = ddArrow(n.detail);
+  if (ao && an && ao[0] === an[0]) {
+    const x = ddNum(ao[1]), y = ddNum(an[1]), lx = ddNum(an[0]);
+    if (x !== null && y !== null && lx !== null && x !== y) {
+      const same = (y > x) === (y > lx);  // still moving the way the line says (vs the live game)
+      return [same ? n.mark : ddFlipMark(n.mark), same ? n.text : ddFlipText(n.text), `${ao[1]} -> ${an[1]}`];
+    }
+    return [n.mark, n.text, `${ao[1]} -> ${an[1]}`];
+  }
+  if (o.text === n.text && !o.detail) return [n.mark, n.text, n.detail];
+  if (o.text === n.text && !n.detail) return [n.mark, n.text, `was ${o.detail}`];
+  if (o.text === n.text) return [n.mark, n.text, `was ${o.detail}, now ${n.detail}`];
+  return [n.mark, n.text, n.detail ? `${n.detail}; before: ${o.text}${o.detail ? ` (${o.detail})` : ""}` : `before: ${o.text}`];
+}
+/* a change the old update had and this one doesn't: back to the live game's */
+function ddUndone(o) {
+  if (o.mark === "·") return ["·", o.text, "back to the live game's"];
+  const a = ddArrow(o.detail);
+  if (a && ddNum(a[0]) !== null && ddNum(a[1]) !== null) return [ddFlipMark(o.mark), ddFlipText(o.text), `${a[1]} -> ${a[0]}, back to live`];
+  return ["⚪", `Undone: ${o.text}`, a ? `${a[1]} -> ${a[0]}, back to live` : o.detail];
+}
+function diffDiffText(oldText, newText, opt) {
+  const A = parseChangelog(oldText, opt), B = parseChangelog(newText, opt);
+  if (!A.lines) throw new Error("No changelog lines found in that text. Paste a whole changelog, from its sections (====== ASSAULT RIFLES ======) on.");
+  const byName = (P) => { const m = new Map(); for (const k of P.order) { const e = P.entries.get(k); m.set(e.name.toUpperCase(), e); } return m; };
+  const oldBy = byName(A), newBy = byName(B), sections = new Map();
+  const put = (sec, name, lines) => { if (!lines.length) return; if (!sections.has(sec)) sections.set(sec, []); sections.get(sec).push([name, lines]); };
+  let changed = 0;
+  const entryLines = (o, n) => {
+    const out = [], blocks = new Map();
+    const add = (block, l) => { if (!blocks.has(block)) blocks.set(block, []); blocks.get(block).push(l); changed++; };
+    for (const [k, l] of (n ? n.lines : [])) {
+      const p = o && o.lines.get(k);
+      if (!p) add(l.block, [l.mark, l.text, l.detail]);
+      else if (p.text !== l.text || p.detail !== l.detail) add(l.block, ddChange(p, l));
+    }
+    for (const [k, p] of (o ? o.lines : [])) if (!n || !n.lines.has(k)) add(p.block, ddUndone(p));
+    for (const [block, ls] of blocks) {
+      if (block) out.push(`⇒⇒⇒ 🔵 ${block}`);
+      for (const [mark, text, detail] of ls) out.push(ddLine(mark, text, detail, block ? 1 : 0));
+    }
+    return out;
+  };
+  for (const k of B.order) {
+    const n = B.entries.get(k), o = oldBy.get(n.name.toUpperCase());
+    const lines = entryLines(o, n);
+    if (!o && lines.length && n.name && n.section !== "MISC") lines.unshift(ddLine("⭐", "New in this update!", "", 0));
+    put(n.section, n.name, lines);
+  }
+  for (const k of A.order) {
+    const o = A.entries.get(k);
+    if (newBy.has(o.name.toUpperCase())) continue;
+    const lines = entryLines(o, null);
+    if (lines.length && o.name && o.section !== "MISC") lines.unshift(ddLine("⚪", "No changes in this update any more: back to how it is in the live game", "", 0));
+    put(o.section, o.name, lines);
+  }
+  const was = A.date || "the previous one", now = B.date || "now";
+  const out = ["PHANTOM FORCES - TEST PLACE UPDATE", `\t(${now})`, "", "", "📢 DISCLAIMER: ❗",
+    "This changelog is not made by the developers. RecoilSim generated it by comparing two test place changelogs:",
+    `what changed in the test place from ${was} to ${now}. Numbers are the old test place's -> the new one's;`,
+    "\"back to live\" means a change from the earlier test place was taken out again.",
+    "Diff generated by RecoilSim: https://qrhrqiohj.github.io/PFRecoilSim/", "", "", "", "", "📝 CONTENT CHANGES 📝"];
+  let misc = null;
+  for (const [sec, entries] of sections) {
+    if (sec === "MISC") { misc = entries; continue; }
+    if (sec) out.push("", "", "", `======  ${sec}  ======`, "");
+    for (const [name, lines] of entries) out.push("", ...(name ? [name] : []), ...lines, "");
+  }
+  if (misc) out.push("", "", "", "", "", "🐛 MISC. CHANGES & BUG FIXES 🐛", "", ...misc.flatMap(([, ls]) => ls));
+  if (!changed) out.push("", "", "Nothing changed between the two.");
+  return { text: `${out.join("\n")}\n`, changed, was, now };
 }
 function setDiffFull(on) {
   $("diffModal").classList.toggle("full", on);
@@ -67,6 +230,29 @@ function wireDiff() {
   $("diffFull").addEventListener("click", toggleDiffFull);
   $("diffModal").addEventListener("mousedown", (e) => { if (e.target === $("diffModal")) closeModal("diffModal"); });
   for (const id of ["diffRecoil", "diffVisual"]) $(id).addEventListener("change", drawDiff);
+  $("diffDD").addEventListener("click", () => {
+    diff.mode = diff.mode === "diff" ? "input" : "diff";
+    drawDiff();
+    if (diff.mode === "input") { $("ddErr").textContent = ""; $("ddText").focus(); }
+  });
+  const compare = () => {
+    if (!$("ddText").value.trim()) { $("ddErr").textContent = "Paste the older changelog first."; return; }
+    diff.old = $("ddText").value;
+    $("ddErr").textContent = "";
+    diff.mode = "result";
+    drawDiff();
+  };
+  $("ddCompare").addEventListener("click", compare);
+  $("ddText").addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); compare(); } });
+  $("ddFileBtn").addEventListener("click", () => $("ddFile").click());
+  $("ddFile").addEventListener("change", async () => {
+    const f = $("ddFile").files[0];
+    $("ddFile").value = "";
+    if (!f) return;
+    if (f.size > 5e6) { $("ddErr").textContent = "That file is too big to be a changelog."; return; }
+    $("ddText").value = await f.text();
+    compare();
+  });
   $("diffCopy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(diff.text); } catch (e) {
       const r = document.createRange();
@@ -79,7 +265,8 @@ function wireDiff() {
   $("diffSave").addEventListener("click", () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["﻿", diff.text], { type: "text/plain;charset=utf-8" }));
-    a.download = `Phantom Forces changelog ${diffDate(diff.data.new.date).replace(/\//g, "-")}.txt`;
+    const day = diffDate(diff.data.new.date).replace(/\//g, "-");
+    a.download = diff.mode === "result" ? `Phantom Forces test place changes ${day}.txt` : `Phantom Forces changelog ${day}.txt`;
     document.body.appendChild(a); a.click(); a.remove();
   });
 }

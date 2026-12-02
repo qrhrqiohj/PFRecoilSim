@@ -73,6 +73,19 @@ def install(raw: dict, target: str) -> None:
         if other != target and pid in str(raw.get("source") or ""):
             raise SystemExit(f"That export came from {PLACE[other]} ({raw.get('source')}), not {PLACE[target]}. Nothing was saved.")
     out = TARGETS[target]
+    # an export that lost most of the guns means the place couldn't be read properly:
+    # keep the data there is rather than replace it with a fraction of it
+    have = out / "game_data.json.gz"
+    if have.exists():
+        import gzip
+        try:
+            before = len(json.load(gzip.open(have, "rt", encoding="utf-8"))["weapons"])
+        except (OSError, ValueError, KeyError):
+            before = 0
+        got_n = len(raw.get("weapons") or {})
+        if before and got_n < before * 0.9:
+            raise SystemExit(f"The export has only {got_n} guns, the current {target} data has {before}. The place's gun "
+                             f"modules couldn't be read (see Studio's Output window). Nothing was saved.")
     compact_export.write(raw, out, channel=target)
     try:  # the Kill ranges page's data (it's built when first needed otherwise)
         sys.path.insert(0, str(ROOT))
