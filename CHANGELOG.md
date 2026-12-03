@@ -23,7 +23,11 @@
   warns first; they can be equipped anyway. Best setup, Export and Kill ranges leave such setups out by default
   (*Skip restricted*, shared by the finder and the export; *Restricted attachment pairs* in Kill ranges).
 - **Diff diff** (Diff window): paste an older test place changelog to see what this test place update changed
-  compared with that one (`web/diff.js`).
+  compared with that one (`web/diff.js`). Damage profiles are worked out per gun / attachment from both changelogs
+  (no more doubled or wrong range lines, "Extended damage profile" when a point was added); recoil % lines are the
+  new changelog's over the old one's, and left out when the raw recoil numbers are the same (the % moved with fire
+  rate etc.); raw recoil lines show only the numbers that moved; a line that changed colour goes where its stat
+  goes; lists show what's new in them.
 - Updater: an export with far fewer guns than the current data is never saved. **Save checker**
   (`tools/CheckSave.lua`): run it in Studio's Command Bar on a saved test place to see whether its gun, attachment
   and set scripts were decompiled well enough to update from (lists every script that passed or failed, and why).

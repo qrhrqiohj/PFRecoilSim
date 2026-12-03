@@ -91,11 +91,11 @@ function parseChangelog(text, opt) {
   const head = all.slice(0, 12).join("\n").match(/UPDATE\s*\n\s*\((\d{1,2}\/\d{1,2}\/\d{2,4})\)/);
   let i = all.findIndex((l) => l.includes("CONTENT CHANGES"));
   if (i < 0) i = all.findIndex((l) => /^\s*={3,}.+={3,}\s*$/.test(l));
-  const out = { date: head ? head[1] : null, entries: new Map(), order: [], lines: 0 };
+  const out = { date: head ? head[1] : null, entries: new Map(), order: [], lines: 0, dots: false };
   let section = "", entry = null, block = "";
   const getEntry = (name) => {
     const k = `${section}\n${name}`.toUpperCase();
-    if (!out.entries.has(k)) { out.entries.set(k, { section, name, lines: new Map(), blocks: new Set(), newBlocks: new Set(), isNew: false }); out.order.push(k); }
+    if (!out.entries.has(k)) { out.entries.set(k, { section, name, lines: new Map(), dots: new Map(), blocks: new Set(), newBlocks: new Set(), isNew: false }); out.order.push(k); }
     return out.entries.get(k);
   };
   for (const raw of all.slice(Math.max(0, i + 1))) {
@@ -129,6 +129,10 @@ function parseChangelog(text, opt) {
     else if (listed) { rest = listed[1]; detail = listed[2]; }
     else if (mark === "·") { const k = rest.indexOf(":"); if (k > 0) { detail = rest.slice(k + 1).trim(); rest = rest.slice(0, k).trim(); } }
     else { const d = rest.match(/^(.*?)\s*\(([^()]*)\)\s*$/); if (d && /->|%|\d/.test(d[2])) { rest = d[1].trim(); detail = d[2].trim(); } }
+    // the raw recoil numbers, kept even when they're not shown: they tell whether the
+    // recoil itself changed
+    if (mark === "·") { entry.dots.set(`${block.toUpperCase()}
+${rest}`, detail); out.dots = true; }
     if (mark === "·" && !opt.recoil) continue;
     if (!opt.looks && DD_LOOKS.test(`${mark} ${rest}`)) continue;
     let key = `${block.toUpperCase()}\n${ddKey(mark, rest)}`, n = 1;
@@ -151,22 +155,138 @@ function ddProfile(s) {
   const d = m[1].split("-").map(Number), r = m[2].split("-").map(Number);
   return d.length === r.length ? d.map((v, i) => [v, r[i]]) : null;
 }
-/* the points that moved between two damage profiles with the same number of points,
-   worded like the changelog's own damage lines (diff.py damage_changes) */
-function ddProfileChanges(a, b) {
-  const out = [], f = (v) => String(+v.toFixed(4));
+/* how one damage profile became another, worded like the changelog's own damage lines
+   (a port of diff.py damage_changes) */
+function ddDamage(a, b, now) {
+  const f = (v) => String(+(+v).toFixed(4)), V = (up) => (now ? (up ? "Increases" : "Decreases") : (up ? "Increased" : "Decreased"));
+  if (a.length === b.length && a.every((p, i) => p[0] === b[i][0] && p[1] === b[i][1])) return [];
+  const prof = (p) => `${p.map((q) => f(q[0])).join("-")} dmg @ ${p.map((q) => f(q[1])).join("-")} studs`;
   const rangeGood = (p, i) => {
     if (i + 1 < p.length && p[i + 1][0] !== p[i][0]) return p[i + 1][0] < p[i][0] ? 1 : -1;
     if (i > 0 && p[i - 1][0] !== p[i][0]) return p[i][0] < p[i - 1][0] ? 1 : -1;
     return 1;
   };
-  a.forEach(([d], i) => { const e = b[i][0]; if (d !== e) out.push([e > d ? "🟢" : "🔴", `${e > d ? "Increased" : "Decreased"} damage${i}!`, `${f(d)} -> ${f(e)}`]); });
-  a.forEach(([, r], i) => {
-    const e = b[i][1];
-    if (r !== e) out.push([(e > r ? 1 : -1) * rangeGood(b, i) > 0 ? "🟢" : "🔴", `${e > r ? "Increased" : "Decreased"} range${i}!`, `${f(r)} -> ${f(e)}`]);
-  });
+  const out = [];
+  if (a.length !== b.length) {
+    out.push(["⚪", `${now ? "Changes" : b.length < a.length ? "Simplified" : "Extended"} damage profile!`, `${prof(a)} -> ${prof(b)}`]);
+    const falling = (p) => p.every((q, i) => i === 0 || p[i - 1][0] >= q[0]);
+    if (a.length > 1 && b.length > 1 && falling(a) && falling(b)) {
+      const A = a[a.length - 1], B = b[b.length - 1];
+      for (const [nm, x, y] of [["damage0", a[0][0], b[0][0]], [b.length === 2 ? "damage1" : "minimum damage", A[0], B[0]],
+        [b.length === 2 ? "range1" : "minimum damage range", A[1], B[1]]]) {
+        if (x !== y) out.push([y > x ? "🟢" : "🔴", `${V(y > x)} ${nm}!`, `${f(x)} -> ${f(y)}`]);
+      }
+    }
+    return out;
+  }
+  a.forEach((p, i) => { if (p[0] !== b[i][0]) out.push([b[i][0] > p[0] ? "🟢" : "🔴", `${V(b[i][0] > p[0])} damage${i}!`, `${f(p[0])} -> ${f(b[i][0])}`]); });
+  const moved = a.map((_, i) => i).filter((i) => a[i][1] !== b[i][1]);
+  const good = moved.map((i) => (b[i][1] > a[i][1] ? 1 : -1) * rangeGood(b, i));
+  if (a.length > 2 && moved.length > 1 && new Set(good).size === 1 && new Set(moved.map((i) => b[i][1] > a[i][1])).size === 1) {
+    const seq = (p) => (p[0][1] ? [[0, 0], ...p] : p).map((q) => f(q[1])).join("-");
+    out.push([good[0] > 0 ? "🟢" : "🔴", `${V(b[moved[0]][1] > a[moved[0]][1])} ranges!`, `${seq(a)} -> ${seq(b)}`]);
+  } else moved.forEach((i, j) => out.push([good[j] > 0 ? "🟢" : "🔴", `${V(b[i][1] > a[i][1])} range${i}!`, `${f(a[i][1])} -> ${f(b[i][1])}`]));
   return out;
 }
+const DD_DMG = /^(?:Now )?(Increased|Decreased|Increases|Decreases) (damage\d+|range\d+|minimum damage range|minimum damage|ranges)!$/i;
+const DD_PROF = /^(Simplified|Extended|Changes|Changed) damage profile!$/i;
+const ddBlockLines = (e, B, test) => (e ? [...e.lines].filter(([, l]) => l.block.toUpperCase() === B && l.mark !== "·" && !l.kind && test(l.text)) : []);
+/* a test place's damage profile from one changelog's damage lines, given prod's */
+function ddTestProfile(ls, prod) {
+  const pl = ls.find(([, l]) => DD_PROF.test(l.text));
+  if (pl) { const a = ddArrow(pl[1].detail); return a && ddProfile(a[1]); }
+  if (!prod) return null;
+  const p = prod.map((q) => [...q]);
+  for (const [, l] of ls) {
+    const what = l.text.match(DD_DMG)[2].toLowerCase(), a = ddArrow(l.detail);
+    if (!a) return null;
+    if (what === "ranges") {
+      const s = a[1].split("-").map(Number), t = s.length === p.length + 1 ? s.slice(1) : s;
+      if (t.length !== p.length || t.some(isNaN)) return null;
+      t.forEach((r, i) => { p[i][1] = r; });
+      continue;
+    }
+    const at = /^damage\d/.test(what) ? [+what.slice(6), 0] : /^range\d/.test(what) ? [+what.slice(5), 1]
+      : [p.length - 1, what === "minimum damage" ? 0 : 1];
+    if (!p[at[0]] || p[at[0]][at[1]] !== ddNum(a[0])) return null;  // doesn't fit prod's profile
+    p[at[0]][at[1]] = ddNum(a[1]);
+  }
+  return p;
+}
+/* a block's damage changes, from test place profile to test place profile: needs a
+   profile line in either changelog (that's where prod's profile comes from) */
+function ddDamageBlock(o, n, B) {
+  const a = ddBlockLines(o, B, (t) => DD_DMG.test(t) || DD_PROF.test(t)), b = ddBlockLines(n, B, (t) => DD_DMG.test(t) || DD_PROF.test(t));
+  const pl = [...a, ...b].find(([, l]) => DD_PROF.test(l.text)), pa = pl && ddArrow(pl[1].detail), prod = pa && ddProfile(pa[0]);
+  if (!prod) return null;
+  const ta = ddTestProfile(a, prod), tb = ddTestProfile(b, prod);
+  if (!ta || !tb) return null;
+  const now = [...a, ...b].some(([, l]) => /^(Now |Increases|Decreases|Changes)/.test(l.text));
+  return { keys: [...a, ...b].map(([k]) => k), lines: ddDamage(ta, tb, now) };
+}
+/* a block's recoil lines ("Increased recoil climb! (climb +36%)"), from test place to test
+   place: the changelogs give each vs prod, so the new one over the old one. When both
+   changelogs list the raw recoil numbers and they're the same, the recoil didn't change
+   (the % moved with other stats, like fire rate) */
+const DD_REC = /^(?:(?:Slightly|Significantly) )?(increased|decreased|increases|decreases) (hipfire )?recoil(?: (climb|spread))?!$/i;
+const DD_RECADJ = /^(Adjusted|Adjusts) (hipfire )?recoil!$/i;
+function ddRecoilBlock(o, n, B, dots) {
+  const test = (t) => DD_REC.test(t) || DD_RECADJ.test(t), a = ddBlockLines(o, B, test), b = ddBlockLines(n, B, test);
+  if (!a.length && !b.length && !(dots && B === "")) return null;
+  const now = [...a, ...b].some(([, l]) => /^(?:(?:Slightly|Significantly) )?(Increases|Decreases|Adjusts)/i.test(l.text));
+  const lines = [];
+  let aimMoved = false;  // like the changelog: hipfire only gets a say when aimed recoil didn't change
+  for (const mode of ["aim", "hip"]) {
+    const mine = (ls) => ls.filter(([, l]) => /hipfire/i.test(l.text) === (mode === "hip"));
+    const la = mine(a), lb = mine(b);
+    if (!la.length && !lb.length && !(dots && B === "" && !aimMoved)) continue;
+    const vals = (ls) => {
+      const v = { climb: 0, spread: 0 };
+      for (const [, l] of ls) for (const m of l.detail.matchAll(/(climb|spread) ([+-]?\d+(?:\.\d+)?)%/g)) v[m[1]] = +m[2] / 100;
+      return v;
+    };
+    let moved = null;  // the raw recoil numbers that changed (null: a changelog doesn't list them)
+    if (dots) {
+      const raw = (e) => new Map(e ? [...e.dots].filter(([k]) => k.startsWith(`${B}\n${mode} `)) : []), ra = raw(o), rb = raw(n);
+      moved = [...new Set([...ra.keys(), ...rb.keys()])].filter((k) => ra.get(k) !== rb.get(k)).map((k) => k.split("\n")[1]);
+      if (!moved.length) continue;
+      if (mode === "aim") aimMoved = true;
+    }
+    const va = vals(la), vb = vals(lb), rel = {};
+    for (const k of ["climb", "spread"]) {
+      rel[k] = (1 + vb[k]) / (1 + va[k]) - 1;
+      if (Math.abs(rel[k]) < 0.015) rel[k] = 0;
+    }
+    const pre = mode === "hip" ? "hipfire " : "";
+    if (!rel.climb && !rel.spread) {
+      // the spray didn't move: only the look of it (translation, head camera), or nothing
+      // anyone would notice
+      const txt = (ls) => ls.map(([, l]) => l.text).sort().join("\n");
+      if (moved && moved.every((k) => / (translation|head camera) /.test(k))) lines.push(["⚪", `${now ? "Adjusts" : "Adjusted"} visual recoil!`, ""]);
+      else if (txt(la) !== txt(lb) || (!la.length && !lb.length && moved)) lines.push(["⚪", `${now ? "Adjusts" : "Adjusted"} ${pre}recoil!`, ""]);
+      continue;
+    }
+    const say = (what, r) => {
+      const size = Math.abs(r) < 0.12 ? "Slightly " : Math.abs(r) >= 0.35 ? "Significantly " : "";
+      const v = now ? (r > 0 ? "Increases" : "Decreases") : (r > 0 ? "Increased" : "Decreased");
+      const det = ["climb", "spread"].filter((k) => rel[k] && (what === "recoil" || what === `recoil ${k}`))
+        .map((k) => `${k} ${rel[k] > 0 ? "+" : ""}${Math.round(rel[k] * 100)}%`).join(", ");
+      return [r > 0 ? "🔴" : "🟢", `${size}${size ? v.toLowerCase() : v} ${pre}${what}!`, det];
+    };
+    const c = rel.climb, sp = rel.spread;
+    if (c && sp && (c > 0) === (sp > 0)) lines.push(say("recoil", Math.abs(c) >= Math.abs(sp) ? c : sp));
+    else for (const k of ["climb", "spread"]) if (rel[k]) lines.push(say(`recoil ${k}`, rel[k]));
+  }
+  return { keys: [...a, ...b].map(([k]) => k), lines };
+}
+/* the raw recoil numbers of a "·" line: "speed 28 -> 35, variance 1.05 -> 0.75" */
+function ddFields(d) {
+  const m = new Map([...String(d || "").matchAll(/(\w+) (\S+) -> ([^,\s]+)/g)].map((x) => [x[1], [x[2], x[3]]]));
+  const a = !m.size && ddArrow(String(d || ""));
+  if (a) m.set("", a);
+  return m;
+}
+const ddField = (k, x, y) => `${k ? `${k} ` : ""}${x} -> ${y}`;
 /* a stat sheet row, kill requirement or rank unlock that moved, as the changelog's own
    change lines: 🟢 better / 🔴 worse / ⚪ neither, the damage split per point */
 const DD_SHEET = { "fire rate": 1, "reload time": -1, "penetration": 1, "suppression": 1, "muzzle velocity": 1,
@@ -183,7 +303,7 @@ function ddKindChanges(l, a, b) {
   const label = l.text.replace(/:$/, "").trim().toLowerCase();
   if (label === "damage") {
     const pa = ddProfile(a), pb = ddProfile(b);
-    if (pa && pb && pa.length === pb.length) return ddProfileChanges(pa, pb);
+    if (pa && pb) return ddDamage(pa, pb, false);
     return [["⚪", "Changed damage profile!", `${a} -> ${b}`]];
   }
   if (label === "multipliers") {
@@ -208,16 +328,41 @@ function ddKindChanges(l, a, b) {
 /* one stat's change from the old update's value to the new one's (a list of lines when
    a damage profile moved: each point that changed, not the whole profile again) */
 function ddChange(o, n) {
+  if (n.mark === "·") {
+    // per number: the old test place's value -> the new one's (prod's where a side doesn't list it)
+    const A = ddFields(o.detail), B = ddFields(n.detail);
+    if (!A.size || !B.size) return ["·", n.text, `was ${o.detail}, now ${n.detail}`];
+    const parts = [];
+    for (const k of new Set([...A.keys(), ...B.keys()])) {
+      const x = A.has(k) ? A.get(k)[1] : B.get(k)[0], y = B.has(k) ? B.get(k)[1] : A.get(k)[0];
+      if (x !== y) parts.push(ddField(k, x, y));
+    }
+    return parts.length ? ["·", n.text, parts.join(", ")] : null;
+  }
   const ao = ddArrow(o.detail), an = ddArrow(n.detail);
-  if (ao && an && ao[0] === an[0]) {
+  if (ao && an && ao[1] === an[1]) return null;  // the test place's value is the same (only what it's measured from moved)
+  if (ao && an) {
     const pa = ddProfile(ao[1]), pb = ddProfile(an[1]);
-    if (pa && pb && pa.length === pb.length) { const ls = ddProfileChanges(pa, pb); if (ls.length) return ls; }
+    if (pa && pb) { const ls = ddDamage(pa, pb, false); if (ls.length) return ls; }
     const x = ddNum(ao[1]), y = ddNum(an[1]), lx = ddNum(an[0]);
+    if (x !== null && y !== null && lx === null && x !== y) {
+      // from nothing in prod ("Bullets now have random center spread! (none -> 0.01)"):
+      // worded by the stat it's about
+      const t = n.text.toLowerCase(), label = Object.keys(DD_SHEET).sort((p, q) => q.length - p.length).find((s) => t.includes(s));
+      if (label) return ddMove(label, ao[1], an[1], DD_SHEET[label], x, y);
+    }
     if (x !== null && y !== null && lx !== null && x !== y) {
       const same = (y > x) === (y > lx);  // still moving the way the line says (vs prod)
       return [same ? n.mark : ddFlipMark(n.mark), same ? n.text : ddFlipText(n.text), `${ao[1]} -> ${an[1]}`];
     }
     return [n.mark, n.text, `${ao[1]} -> ${an[1]}`];
+  }
+  // a list ("Updated animations! [a, b]"): what's new in it
+  const lo = /^\[.*\]$/.test(o.detail) && o.detail.slice(1, -1).split(/,\s*/), ln = /^\[.*\]$/.test(n.detail) && n.detail.slice(1, -1).split(/,\s*/);
+  if (lo && ln) {
+    const added = ln.filter((x) => !lo.includes(x)), gone = lo.filter((x) => !ln.includes(x));
+    if (!added.length && !gone.length) return null;
+    return [n.mark, n.text, `[${added.join(", ")}]${gone.length ? ` (no longer: ${gone.join(", ")})` : ""}`];
   }
   if (o.text === n.text && !o.detail) return [n.mark, n.text, n.detail];
   if (o.text === n.text && !n.detail) return [n.mark, n.text, `was ${o.detail}`];
@@ -226,7 +371,10 @@ function ddChange(o, n) {
 }
 /* a change the old update had and this one doesn't: back to prod's */
 function ddUndone(o) {
-  if (o.mark === "·") return ["·", o.text, "back to prod's"];
+  if (o.mark === "·") {
+    const A = ddFields(o.detail);
+    return ["·", o.text, A.size ? `${[...A].map(([k, [x, y]]) => ddField(k, y, x)).join(", ")}, back to prod` : `back to prod's (was ${o.detail})`];
+  }
   const a = ddArrow(o.detail);
   if (a && ddNum(a[0]) !== null && ddNum(a[1]) !== null) return [ddFlipMark(o.mark), ddFlipText(o.text), `${a[1]} -> ${a[0]}, back to prod`];
   return ["⚪", `Undone: ${o.text}`, a ? `${a[1]} -> ${a[0]}, back to prod` : o.detail];
@@ -246,23 +394,44 @@ const DD_RANK = [[/recoil/, 0], [/minimum damage range|range\d|\branges\b/, 2], 
   [/unsprint/, 30], [/sprint transition/, 29]];
 function ddRank(text) {
   const t = text.replace(/^Undone: /, "").toLowerCase();
-  for (const [re, r] of DD_RANK) if (re.test(t)) return r;
+  const d = t.match(/(?:damage|range)(\d)/), sub = d ? d[1] / 100 : /minimum damage/.test(t) ? 0.09 : 0;
+  for (const [re, r] of DD_RANK) if (re.test(t)) return r + sub;
   return 99;
 }
 function diffDiffText(oldText, newText, opt) {
-  const A = parseChangelog(oldText, opt), B = parseChangelog(newText, opt);
+  const A = parseChangelog(oldText, opt), B = parseChangelog(newText, opt), dots = A.dots && B.dots;
   if (!A.lines) throw new Error("No changelog lines found in that text. Paste a whole changelog, from its sections (====== ASSAULT RIFLES ======) on.");
   const byName = (P) => { const m = new Map(); for (const k of P.order) { const e = P.entries.get(k); m.set(e.name.toUpperCase(), e); } return m; };
   const oldBy = byName(A), newBy = byName(B), sections = new Map();
   const put = (sec, name, lines) => { if (!lines.length) return; if (!sections.has(sec)) sections.set(sec, []); sections.get(sec).push([name, lines]); };
   let changed = 0;
   const entryLines = (o, n) => {
-    const out = [], blocks = new Map();
-    const add = (block, l, at) => { if (!blocks.has(block)) blocks.set(block, []); blocks.get(block).push([...l, at]); changed++; };
+    const out = [], blocks = new Map([["", []]]);
+    const add = (block, l, at) => {
+      if (!blocks.has(block)) blocks.set(block, []);
+      const ls = blocks.get(block);
+      if (ls.some((x) => x[0] === l[0] && x[1] === l[1] && x[2] === l[2])) return null;  // said already
+      ls.push([...l, at]); changed++;
+      return ls[ls.length - 1];
+    };
+    // damage and recoil % lines are worked out per block, from both changelogs together
+    const done = new Set(), late = [], index = new Map([...(n ? n.lines.keys() : [])].map((k, j) => [k, j + 1]));
+    const names = new Map();
+    for (const e of [n, o]) if (e) for (const l of e.lines.values()) if (!names.has(l.block.toUpperCase())) names.set(l.block.toUpperCase(), l.block);
+    for (const block of names.values()) if (!blocks.has(block)) blocks.set(block, []);
+    for (const [B, block] of names) {
+      for (const r of [ddRecoilBlock(o, n, B, dots), ddDamageBlock(o, n, B)]) {
+        if (!r) continue;
+        r.keys.forEach((k) => done.add(k));
+        const at = Math.min(...r.keys.map((k) => index.get(k) || Infinity));
+        for (const l of r.lines) { if (at < Infinity && l[0] === "⚪") add(block, l, at); else late.push([block, l]); }
+      }
+    }
     let i = 0;
     for (const [k, l] of (n ? n.lines : [])) {
       const p = o && o.lines.get(k);
       i++;
+      if (done.has(k)) continue;
       if (!p) add(l.block, l.kind ? [l.mark, l.raw, ""] : [l.mark, l.text, l.detail], i);
       else if (l.kind && p.kind === l.kind) {
         // the gun / attachment was already new in the earlier changelog: its sheet
@@ -271,20 +440,21 @@ function diffDiffText(oldText, newText, opt) {
       }
       else if (p.text !== l.text || p.detail !== l.detail) {
         const r = ddChange(p, l);
-        for (const x of Array.isArray(r[0]) ? r : [r]) add(l.block, x, i);
+        if (r) for (const x of Array.isArray(r[0]) ? r : [r]) { if (ddGroup(x[0]) === ddGroup(l.mark)) add(l.block, x, i); else late.push([l.block, x]); }
       }
     }
     // lines only the old changelog has go before the first line of their colour with a
     // later stat, or after the last one
-    for (const [k, p] of (o ? o.lines : [])) {
-      if (n && n.lines.has(k)) continue;
-      const u = p.kind ? ["⚪", `Undone: ${p.raw}`, ""] : ddUndone(p), ls = blocks.get(p.block) || [], r = ddRank(u[1]);
+    for (const [k, p] of (o ? o.lines : [])) if (!(n && n.lines.has(k)) && !done.has(k)) late.push([p.block, p.kind ? ["⚪", `Undone: ${p.raw}`, ""] : ddUndone(p)]);
+    for (const [block, u] of late) {
+      const ls = blocks.get(block) || [], r = ddRank(u[1]);
       const same = ls.filter((x) => !x.undone && ddGroup(x[0]) === ddGroup(u[0]));
       const after = same.filter((x) => ddRank(x[1]) > r).map((x) => x[3]);
-      add(p.block, u, after.length ? Math.min(...after) - 0.5 : Math.max(0, ...same.map((x) => x[3])) + 0.5);
-      blocks.get(p.block)[blocks.get(p.block).length - 1].undone = true;
+      const x = add(block, u, after.length ? Math.min(...after) - 0.5 : Math.max(0, ...same.map((y) => y[3])) + 0.5);
+      if (x) x.undone = true;
     }
     for (const [block, ls] of blocks) {
+      if (!ls.length) continue;
       ls.sort((x, y) => ddGroup(x[0]) - ddGroup(y[0]) || x[3] - y[3]);
       // an attachment that's new in this update (not in the earlier changelog) keeps its tag
       const B = block.toUpperCase(), fresh = n && n.newBlocks.has(B) && !(o && o.blocks.has(B));
