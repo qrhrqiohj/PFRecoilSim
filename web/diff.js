@@ -174,7 +174,6 @@ function diffDiffText(oldText, newText, opt) {
   for (const k of B.order) {
     const n = B.entries.get(k), o = oldBy.get(n.name.toUpperCase());
     const lines = entryLines(o, n);
-    if (!o && lines.length && n.name && n.section !== "MISC") lines.unshift(ddLine("⭐", "New in this update!", "", 0));
     put(n.section, n.name, lines);
   }
   for (const k of A.order) {
