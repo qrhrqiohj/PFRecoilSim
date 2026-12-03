@@ -63,7 +63,7 @@ function saveIsDefault(prev) {
   return true;
 }
 /* the Settings panel's display prefs (Restore defaults puts them back), and the game
-   data version, the Live / Test switch in the top bar (Start fresh resets both) */
+   data version, the Prod / Test switch in the top bar (Start fresh resets both) */
 const DISPLAY_PREFS = ["fov", "fovSet", "ghost", "tracers", "markers", "numbers", "heat", "vol", "glass"];
 function onTestData() { return ((state.catalog || {}).source || "prod") !== "prod"; }
 function settingsChanged() {
@@ -78,7 +78,7 @@ async function resetSettings(dataToo = true) {
   const cat = state.catalog || {};
   if (dataToo && onTestData() && !cat.source_locked && ((cat.sources || {}).prod || {}).available) {
     try {
-      toast("Back to live game data…", 4000);
+      toast("Back to prod data…", 4000);
       await api("/api/source", { source: "prod" });
       location.reload();
     } catch (err) {
@@ -114,7 +114,7 @@ function offerPreviousSave() {
     // no session to load, but the Settings panel (or the test place's data) isn't at
     // its defaults: still offer a fresh start
     if (switched || !settingsChanged()) return;
-    $("loadInfo").innerHTML = `Last time you used ${onTestData() ? "the <b>test place's data</b>" : "your own settings"}. Starting fresh puts the Settings panel (field of view, sound, graphics) back to its defaults${onTestData() ? " and goes back to live game data" : ""}.`;
+    $("loadInfo").innerHTML = `Last time you used ${onTestData() ? "the <b>test place's data</b>" : "your own settings"}. Starting fresh puts the Settings panel (field of view, sound, graphics) back to its defaults${onTestData() ? " and goes back to prod data" : ""}.`;
     openModal("loadModal");
     $("loadNo").onclick = () => { closeModal("loadModal"); resetSettings(); };
     $("loadYes").onclick = () => closeModal("loadModal");
@@ -133,7 +133,7 @@ function offerPreviousSave() {
   if (prev.settings) bits.push(`${prev.settings.distance} st`, prev.settings.aiming === false ? "hip fire" : "aimed");
   if (snaps) bits.push(`${snaps} saved pattern${snaps === 1 ? "" : "s"}`);
   if (onTestData()) bits.push("test place data");
-  $("loadInfo").innerHTML = `Last time you had ${w ? `the <b>${esc(w.displayname)}</b>${atts ? ` with ${atts} attachment${atts === 1 ? "" : "s"}` : ""}` : "your own settings"}${bits.length ? ` (${bits.join(", ")})` : ""}. Starting fresh replaces that save once you change something, and resets the tie-breakers, your default exclusion list, edited recoil and gun stats and the Settings panel (field of view, sound, graphics)${onTestData() ? ", and goes back to live game data" : ""}.`;
+  $("loadInfo").innerHTML = `Last time you had ${w ? `the <b>${esc(w.displayname)}</b>${atts ? ` with ${atts} attachment${atts === 1 ? "" : "s"}` : ""}` : "your own settings"}${bits.length ? ` (${bits.join(", ")})` : ""}. Starting fresh replaces that save once you change something, and resets the tie-breakers, your default exclusion list, edited recoil and gun stats and the Settings panel (field of view, sound, graphics)${onTestData() ? ", and goes back to prod data" : ""}.`;
   if (!switched && !imported) openModal("loadModal");
   const close = () => { closeModal("loadModal"); state.awaitingLoadChoice = false; };
   $("loadNo").onclick = () => { close(); state.prevSave = null; clearResults(); resetSessionPrefs(); store(); resetSettings(); };
@@ -266,7 +266,7 @@ function renderSource() {
     const info = (cat.sources || {})[b.dataset.v] || {};
     b.classList.toggle("on", b.dataset.v === cur);
     b.disabled = !!cat.source_locked || (!info.available && b.dataset.v !== cur);
-    const name = b.dataset.v === "test" ? "Test place" : "Live game", bat = `Update${b.dataset.v === "test" ? "Test" : "Prod"}.bat`;
+    const name = b.dataset.v === "test" ? "Test place" : "Prod", bat = `Update${b.dataset.v === "test" ? "Test" : "Prod"}.bat`;
     b.setAttribute("aria-pressed", b.dataset.v === cur);
     b.title = cat.source_locked ? "Started with --data: the version can't be changed here."
       : !info.available ? `No ${name.toLowerCase()} data yet: run ${bat}`
@@ -274,7 +274,7 @@ function renderSource() {
   });
   $("sourceSeg").dataset.on = cur;
   const v = (window.HOSTED && window.HOSTED.version) || cat.version, d = (k) => when((cat.sources || {})[k] || {});
-  $("siteVersion").innerHTML = `<b>RecoilSim ${esc(v ? v.version : "")}</b>${v ? ` · build ${esc(v.build)}` : ""}${window.HOSTED ? "" : " · on this computer"}<br>Live game data: ${esc(d("prod") || "none")} · Test place data: ${esc(d("test") || "none")}`;
+  $("siteVersion").innerHTML = `<b>RecoilSim ${esc(v ? v.version : "")}</b>${v ? ` · build ${esc(v.build)}` : ""}${window.HOSTED ? "" : " · on this computer"}<br>Prod data: ${esc(d("prod") || "none")} · Test place data: ${esc(d("test") || "none")}`;
   document.title = cur === "test" ? "RecoilSim (test place)" : "RecoilSim";
 }
 function wireSource() {
@@ -283,7 +283,7 @@ function wireSource() {
     if (!b || b.disabled || b.dataset.v === (state.catalog || {}).source) return;
     renderSource();  // keep the current one lit until the server has switched
     try {
-      toast(`Loading ${b.dataset.v === "test" ? "test place" : "live game"} data…`, 4000);
+      toast(`Loading ${b.dataset.v === "test" ? "test place" : "prod"} data…`, 4000);
       await api("/api/source", { source: b.dataset.v });
       // still deciding about the last session: ask again after the reload
       if (!state.awaitingLoadChoice) { try { sessionStorage.setItem(SWITCH_KEY, "1"); } catch (err) { /* storage unavailable */ } }

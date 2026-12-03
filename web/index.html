@@ -62,8 +62,8 @@
     <span class="wc-text"><span class="wc-class" id="weaponClass">—</span><span class="wc-name" id="weaponName">Loading…</span></span>
     <svg class="ic"><use href="#i-chev"/></svg>
   </button>
-  <div class="seg srcseg" id="sourceSeg" role="group" aria-label="Game version"><button data-v="prod">Live</button><button data-v="test">Test</button></div>
-  <button class="btn" id="diffOpen" title="Changelog: everything that differs between the live game and the test place (D)"><svg class="ic"><use href="#i-diff"/></svg><span>Diff</span></button>
+  <div class="seg srcseg" id="sourceSeg" role="group" aria-label="Game version"><button data-v="prod">Prod</button><button data-v="test">Test</button></div>
+  <button class="btn" id="diffOpen" title="Changelog: everything that differs between prod and the test place (D)"><svg class="ic"><use href="#i-diff"/></svg><span>Diff</span></button>
   <span class="spacer"></span>
   <button class="btn" id="optOpen" title="Find the best attachments for this gun (B)"><svg class="ic"><use href="#i-best"/></svg><span>Best setup</span></button>
   <button class="btn" id="killOpen" title="How far any mix of hits kills, for every gun (K)"><svg class="ic"><use href="#i-fit"/></svg><span>Kill ranges</span></button>
@@ -267,7 +267,7 @@
     <dt><kbd>G</kbd></dt><dd>Change gun</dd>
     <dt><kbd>B</kbd></dt><dd>Best setup finder</dd>
     <dt><kbd>K</kbd></dt><dd>Kill ranges</dd>
-    <dt><kbd>D</kbd></dt><dd>Diff: live game → test place changelog</dd>
+    <dt><kbd>D</kbd></dt><dd>Diff: prod → test place changelog</dd>
     <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Hide / show side panels</dd>
   </dl>
   <h3>Reading the pattern</h3>
@@ -388,7 +388,7 @@
 <div class="modal hidden" id="diffModal">
   <div class="sheet">
     <header class="sheet-head">
-      <div><h1>Diff</h1><p class="sub">Everything that changed from the live game to the test place, ready to paste.</p></div>
+      <div><h1>Diff</h1><p class="sub">Everything that changed from prod to the test place, ready to paste.</p></div>
       <div class="sheet-acts"><button class="iconbtn" id="diffFull" title="Full screen (F)"><svg class="ic"><use href="#i-fit"/></svg></button>
       <button class="iconbtn" id="diffClose" title="Close (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
     </header>

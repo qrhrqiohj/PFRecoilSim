@@ -188,7 +188,7 @@
     for (const k of ["health", "aim", "spread", "runs", "reach", "need", "minR", "minF", "q"]) $(k).value = S[k];
     $("chance").value = String(S.chance);
     if ($("chance").value !== String(S.chance)) { $("chance").add(new Option(`${Math.round(S.chance * 100)}% of tries`, String(S.chance))); $("chance").value = String(S.chance); }
-    $("srcSeg").innerHTML = [["prod", "Live game"], ["test", "Test place"]].map(([k, n]) => `<button type="button" data-s="${k}" class="${S.src === k ? "on" : ""}" aria-pressed="${S.src === k}" ${kill[k] ? "" : "disabled"}>${n}</button>`).join("");
+    $("srcSeg").innerHTML = [["prod", "Prod"], ["test", "Test place"]].map(([k, n]) => `<button type="button" data-s="${k}" class="${S.src === k ? "on" : ""}" aria-pressed="${S.src === k}" ${kill[k] ? "" : "disabled"}>${n}</button>`).join("");
     const d = (sources[S.src] || {}).exportedAt;
     $("srcDate").textContent = d ? `data from ${new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}` : "";
     document.title = `Kill ranges${S.src === "test" ? " (test place)" : ""} · RecoilSim`;
