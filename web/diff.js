@@ -83,6 +83,8 @@ function ddLine(mark, text, detail, indent) {
 function ddKey(mark, text) {
   if (mark === "·") return `· ${text.toLowerCase()}`;
   return text.toLowerCase().replace(/[!.]+/g, " ")
+    // "Bullets now have random spread", "No longer adds random spread", "Increased spread": one stat
+    .replace(/^\s*(bullets now have random|no longer has|no longer adds random|now adds random|adds random|removes) (spread|center spread)\b/, "$2")
     .replace(/\b(slightly|significantly|increased|decreased|increases|decreases|changed|changes|adjusted|adjusts|now|no longer)\b/g, " ")
     .replace(/\s+/g, " ").trim();
 }

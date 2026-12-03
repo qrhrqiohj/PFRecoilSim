@@ -413,6 +413,10 @@ def shared_lines(old, new):
                 out.append(Change(key, (1 if q > p else -1) * d, text, det))
             elif is_num(x) and is_num(y):
                 out.append(Change(key, (1 if y > x else -1) * d, f"{verb(y > x)} {label}!", f"{num(x)} -> {num(y)}"))
+            elif key in ("spread", "centerspread") and (is_num(x) or is_num(y)) and not (x and y):
+                # coloured like a gun's (stat_changes): random spread added is worse, gone is better
+                out.append(Change(key, 1, f"No longer adds random {label}!", f"{num(x)} -> none") if x else
+                           Change(key, -1, f"Now adds random {label}!", f"none -> {num(y)}"))
             else:
                 sh = lambda v: num(v) if not isinstance(v, (dict, list)) else json.dumps(v)[:60]
                 out.append(Change(key, 0, f"Changed {label}!", f"{sh(x)} -> {sh(y)}"))
