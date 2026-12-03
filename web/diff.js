@@ -72,6 +72,7 @@ function ddWidth(s) {
 }
 function ddLine(mark, text, detail, indent) {
   let s = "\t".repeat(indent) + (mark === "·" ? `· ${text}${detail ? `: ${detail}` : ""}` : `${mark} ${text}`);
+  if (detail && detail.startsWith("[") && mark !== "·") return `${s} ${detail}`;
   if (detail && mark !== "·") {
     s += "\t";
     while (ddWidth(s) < 56) s += "\t";
@@ -94,7 +95,7 @@ function parseChangelog(text, opt) {
   let section = "", entry = null, block = "";
   const getEntry = (name) => {
     const k = `${section}\n${name}`.toUpperCase();
-    if (!out.entries.has(k)) { out.entries.set(k, { section, name, lines: new Map() }); out.order.push(k); }
+    if (!out.entries.has(k)) { out.entries.set(k, { section, name, lines: new Map(), blocks: new Set(), newBlocks: new Set(), isNew: false }); out.order.push(k); }
     return out.entries.get(k);
   };
   for (const raw of all.slice(Math.max(0, i + 1))) {
@@ -103,20 +104,30 @@ function parseChangelog(text, opt) {
     let m = t.match(/^={3,}\s*(.+?)\s*={3,}$/);
     if (m) { section = m[1]; entry = null; block = ""; continue; }
     if (t.includes("MISC. CHANGES")) { section = "MISC"; entry = getEntry(""); block = ""; continue; }
-    if (t.startsWith("⇒")) { block = t.replace(/^⇒+\s*🔵?\s*/u, "").split("\t")[0].trim(); if (!entry) entry = getEntry(""); continue; }
+    if (t.startsWith("⇒")) {
+      block = t.replace(/^⇒+\s*🔵?\s*/u, "").split("\t")[0].replace(/\s*⭐NEW⭐\s*$/u, "").trim();
+      if (!entry) entry = getEntry("");
+      entry.blocks.add(block.toUpperCase());
+      if (t.includes("⭐NEW⭐")) entry.newBlocks.add(block.toUpperCase());
+      continue;
+    }
     m = t.match(DD_MARKS);
-    if (!m) { entry = getEntry(t.split("\t")[0].replace(/\s*⭐NEW⭐\s*$/u, "").trim()); block = ""; continue; }
+    if (!m) { entry = getEntry(t.split("\t")[0].replace(/\s*⭐NEW⭐\s*$/u, "").trim()); if (t.includes("⭐NEW⭐")) entry.isNew = true; block = ""; continue; }
     if (!entry) entry = getEntry("");
     const mark = m[1].startsWith("(") ? "(ℹ️)" : m[1];
-    let rest = t.slice(m[0].length), detail = "";
-    if (mark === "·") { const k = rest.indexOf(":"); if (k > 0) { detail = rest.slice(k + 1).trim(); rest = rest.slice(0, k).trim(); } }
+    let rest = t.slice(m[0].length), detail = "", sep = "";
+    const sheet = mark === "⚪" && rest.match(/^([^:()\t]+:)(\t+)(.+)$/);
+    const listed = !sheet && rest.match(/^(.*?!)\s*(\[[^\]]*\])$/);  // "Updated animations! [a, b]"
+    if (sheet) { rest = sheet[1]; sep = sheet[2]; detail = sheet[3].trim(); }
+    else if (listed) { rest = listed[1]; detail = listed[2]; }
+    else if (mark === "·") { const k = rest.indexOf(":"); if (k > 0) { detail = rest.slice(k + 1).trim(); rest = rest.slice(0, k).trim(); } }
     else { const d = rest.match(/^(.*?)\s*\(([^()]*)\)\s*$/); if (d && /->|%|\d/.test(d[2])) { rest = d[1].trim(); detail = d[2].trim(); } }
     if (mark === "·" && !opt.recoil) continue;
     if (!opt.looks && DD_LOOKS.test(`${mark} ${rest}`)) continue;
     let key = `${block.toUpperCase()}\n${ddKey(mark, rest)}`, n = 1;
     while (entry.lines.has(key + (n > 1 ? `#${n}` : ""))) n++;
     if (n > 1) key += `#${n}`;
-    entry.lines.set(key, { mark, text: rest, detail, block });
+    entry.lines.set(key, { mark, text: rest, detail, block, sep });
     out.lines++;
   }
   return out;
@@ -175,9 +186,12 @@ function ddUndone(o) {
   if (a && ddNum(a[0]) !== null && ddNum(a[1]) !== null) return [ddFlipMark(o.mark), ddFlipText(o.text), `${a[1]} -> ${a[0]}, back to prod`];
   return ["⚪", `Undone: ${o.text}`, a ? `${a[1]} -> ${a[0]}, back to prod` : o.detail];
 }
-/* the changelog's own order (diff.py ordered()): neutral, better, worse, the stats in
-   the community's usual order within each, then the raw recoil numbers */
+/* lines are ordered like the changelog (diff.py ordered()): neutral, better, worse, then
+   the raw recoil numbers; within each, in the order the changelogs list them (a line
+   that changed colour moves to its new group, a split damage profile to its points') */
 const ddGroup = (mark) => (mark === "🟢" ? 1 : mark === "🔴" ? 2 : mark === "·" ? 3 : 0);
+/* the community's stat order (diff.py ORDER), to place a line the new changelog doesn't
+   have ("back to prod") among the ones it has */
 const DD_RANK = [[/recoil/, 0], [/minimum damage range|range\d|\branges\b/, 2], [/damage/, 1], [/head multi/, 3],
   [/torso multi/, 4], [/limb multi/, 5], [/pellet count/, 6], [/minimum fire rate/, 8], [/fire rate ramp/, 9],
   [/fire ?rate cap/, 10], [/burst fire rate/, 11], [/aimed fire rate/, 12], [/fire rate/, 7], [/penetration/, 13],
@@ -186,7 +200,7 @@ const DD_RANK = [[/recoil/, 0], [/minimum damage range|range\d|\branges\b/, 2], 
   [/equip speed/, 23], [/unequip time/, 26], [/equip time/, 25], [/unaiming speed/, 28], [/aiming speed/, 27],
   [/unsprint/, 30], [/sprint transition/, 29]];
 function ddRank(text) {
-  const t = text.toLowerCase();
+  const t = text.replace(/^Undone: /, "").toLowerCase();
   for (const [re, r] of DD_RANK) if (re.test(t)) return r;
   return 99;
 }
@@ -199,19 +213,33 @@ function diffDiffText(oldText, newText, opt) {
   let changed = 0;
   const entryLines = (o, n) => {
     const out = [], blocks = new Map();
-    const add = (block, l) => { if (!blocks.has(block)) blocks.set(block, []); blocks.get(block).push(l); changed++; };
+    const add = (block, l, at) => { if (!blocks.has(block)) blocks.set(block, []); blocks.get(block).push([...l, at]); changed++; };
+    let i = 0;
     for (const [k, l] of (n ? n.lines : [])) {
       const p = o && o.lines.get(k);
-      if (!p) add(l.block, [l.mark, l.text, l.detail]);
+      i++;
+      if (!p) add(l.block, l.sep ? [l.mark, l.text + l.sep + l.detail, ""] : [l.mark, l.text, l.detail], i);
+      else if (l.sep && p.sep) { if (p.detail !== l.detail) add(l.block, [l.mark, `${l.text}${l.sep}${p.detail} -> ${l.detail}`, ""], i); }
       else if (p.text !== l.text || p.detail !== l.detail) {
         const r = ddChange(p, l);
-        for (const x of Array.isArray(r[0]) ? r : [r]) add(l.block, x);
+        for (const x of Array.isArray(r[0]) ? r : [r]) add(l.block, x, i);
       }
     }
-    for (const [k, p] of (o ? o.lines : [])) if (!n || !n.lines.has(k)) add(p.block, ddUndone(p));
+    // lines only the old changelog has go before the first line of their colour with a
+    // later stat, or after the last one
+    for (const [k, p] of (o ? o.lines : [])) {
+      if (n && n.lines.has(k)) continue;
+      const u = p.sep ? ["⚪", `Undone: ${p.text}${p.sep}${p.detail}`, ""] : ddUndone(p), ls = blocks.get(p.block) || [], r = ddRank(u[1]);
+      const same = ls.filter((x) => !x.undone && ddGroup(x[0]) === ddGroup(u[0]));
+      const after = same.filter((x) => ddRank(x[1]) > r).map((x) => x[3]);
+      add(p.block, u, after.length ? Math.min(...after) - 0.5 : Math.max(0, ...same.map((x) => x[3])) + 0.5);
+      blocks.get(p.block)[blocks.get(p.block).length - 1].undone = true;
+    }
     for (const [block, ls] of blocks) {
-      ls.sort((x, y) => ddGroup(x[0]) - ddGroup(y[0]) || ddRank(x[1]) - ddRank(y[1]));
-      if (block) out.push(`⇒⇒⇒ 🔵 ${block}`);
+      ls.sort((x, y) => ddGroup(x[0]) - ddGroup(y[0]) || x[3] - y[3]);
+      // an attachment that's new in this update (not in the earlier changelog) keeps its tag
+      const B = block.toUpperCase(), fresh = n && n.newBlocks.has(B) && !(o && o.blocks.has(B));
+      if (block) out.push(`⇒⇒⇒ 🔵 ${block}${fresh ? "\t\t\t⭐NEW⭐" : ""}`);
       for (const [mark, text, detail] of ls) out.push(ddLine(mark, text, detail, block ? 1 : 0));
     }
     return out;
@@ -219,7 +247,7 @@ function diffDiffText(oldText, newText, opt) {
   for (const k of B.order) {
     const n = B.entries.get(k), o = oldBy.get(n.name.toUpperCase());
     const lines = entryLines(o, n);
-    put(n.section, n.name, lines);
+    put(n.section, n.name && n.isNew && !o ? `${n.name}\t\t\t⭐NEW⭐` : n.name, lines);
   }
   for (const k of A.order) {
     const o = A.entries.get(k);
