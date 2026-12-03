@@ -115,10 +115,17 @@ function parseChangelog(text, opt) {
     if (!m) { entry = getEntry(t.split("\t")[0].replace(/\s*⭐NEW⭐\s*$/u, "").trim()); if (t.includes("⭐NEW⭐")) entry.isNew = true; block = ""; continue; }
     if (!entry) entry = getEntry("");
     const mark = m[1].startsWith("(") ? "(ℹ️)" : m[1];
-    let rest = t.slice(m[0].length), detail = "", sep = "";
+    let rest = t.slice(m[0].length), detail = "", sep = "", kind = "";
+    const asIs = rest;
+    // a new gun's stat sheet row ("⚪ Fire rate:<tabs>800 RPM"), an unlock line, a list
+    // line: matched by what they're about, not by their numbers
     const sheet = mark === "⚪" && rest.match(/^([^:()\t]+:)(\t+)(.+)$/);
+    const kills = mark === "⚪" && rest.match(/^([\d,]+) kill requirement!$/);
+    const rank = mark === "⚪" && rest.match(/^Unlocks at rank (\d+)!$/);
     const listed = !sheet && rest.match(/^(.*?!)\s*(\[[^\]]*\])$/);  // "Updated animations! [a, b]"
-    if (sheet) { rest = sheet[1]; sep = sheet[2]; detail = sheet[3].trim(); }
+    if (sheet) { rest = sheet[1]; sep = sheet[2]; detail = sheet[3].trim(); kind = "sheet"; }
+    else if (kills) { rest = "kill requirement!"; detail = kills[1]; kind = "kills"; }
+    else if (rank) { rest = "rank unlock!"; detail = rank[1]; kind = "rank"; }
     else if (listed) { rest = listed[1]; detail = listed[2]; }
     else if (mark === "·") { const k = rest.indexOf(":"); if (k > 0) { detail = rest.slice(k + 1).trim(); rest = rest.slice(0, k).trim(); } }
     else { const d = rest.match(/^(.*?)\s*\(([^()]*)\)\s*$/); if (d && /->|%|\d/.test(d[2])) { rest = d[1].trim(); detail = d[2].trim(); } }
@@ -127,7 +134,7 @@ function parseChangelog(text, opt) {
     let key = `${block.toUpperCase()}\n${ddKey(mark, rest)}`, n = 1;
     while (entry.lines.has(key + (n > 1 ? `#${n}` : ""))) n++;
     if (n > 1) key += `#${n}`;
-    entry.lines.set(key, { mark, text: rest, detail, block, sep });
+    entry.lines.set(key, { mark, text: rest, detail, block, sep, kind, raw: asIs });
     out.lines++;
   }
   return out;
@@ -159,6 +166,44 @@ function ddProfileChanges(a, b) {
     if (r !== e) out.push([(e > r ? 1 : -1) * rangeGood(b, i) > 0 ? "🟢" : "🔴", `${e > r ? "Increased" : "Decreased"} range${i}!`, `${f(r)} -> ${f(e)}`]);
   });
   return out;
+}
+/* a stat sheet row, kill requirement or rank unlock that moved, as the changelog's own
+   change lines: 🟢 better / 🔴 worse / ⚪ neither, the damage split per point */
+const DD_SHEET = { "fire rate": 1, "reload time": -1, "penetration": 1, "suppression": 1, "muzzle velocity": 1,
+  "spread": -1, "center spread": -1, "pellet count": 1, "walkspeed": 1, "aiming speed": 1, "unaiming speed": 1,
+  "equip speed": 1, "unequip speed": 1, "sprint transition speed": 1, "unsprint transition speed": 1 };
+function ddMove(label, a, b, better, x, y) {
+  if (x === null || y === null || x === y || !better) return ["⚪", `Changed ${label}!`, `${a} -> ${b}`];
+  const up = y > x;
+  return [(up ? better : -better) > 0 ? "🟢" : "🔴", `${up ? "Increased" : "Decreased"} ${label}!`, `${a} -> ${b}`];
+}
+function ddKindChanges(l, a, b) {
+  if (l.kind === "kills") return [ddMove("kill requirement", a, b, -1, ddNum(a), ddNum(b))];
+  if (l.kind === "rank") return [ddMove("rank unlock", a, b, -1, ddNum(a), ddNum(b))];
+  const label = l.text.replace(/:$/, "").trim().toLowerCase();
+  if (label === "damage") {
+    const pa = ddProfile(a), pb = ddProfile(b);
+    if (pa && pb && pa.length === pb.length) return ddProfileChanges(pa, pb);
+    return [["⚪", "Changed damage profile!", `${a} -> ${b}`]];
+  }
+  if (label === "multipliers") {
+    const parts = (s) => Object.fromEntries([...s.matchAll(/(\w+) x([\d.]+)/g)].map((m) => [m[1], m[2]]));
+    const A = parts(a), B = parts(b), keys = Object.keys(B);
+    if (keys.length && keys.every((k) => k in A)) {
+      return keys.filter((k) => A[k] !== B[k]).map((k) => ddMove(`${k} multi`, `x${A[k]}`, `x${B[k]}`, 1, +A[k], +B[k]));
+    }
+  }
+  if (label === "ammo") {
+    const ma = a.match(/^(.*?),\s*(\d+)\s*\+\s*(\d+)$/), mb = b.match(/^(.*?),\s*(\d+)\s*\+\s*(\d+)$/);
+    if (ma && mb) {
+      const out = [];
+      if (ma[1] !== mb[1]) out.push(["⚪", "Changed ammo type!", `${ma[1]} -> ${mb[1]}`]);
+      if (ma[2] !== mb[2]) out.push(ddMove("magazine size", ma[2], mb[2], 1, +ma[2], +mb[2]));
+      if (ma[3] !== mb[3]) out.push(ddMove("ammo reserve", ma[3], mb[3], 1, +ma[3], +mb[3]));
+      return out;
+    }
+  }
+  return [ddMove(label, a, b, DD_SHEET[label] || 0, ddNum(a), ddNum(b))];
 }
 /* one stat's change from the old update's value to the new one's (a list of lines when
    a damage profile moved: each point that changed, not the whole profile again) */
@@ -218,8 +263,12 @@ function diffDiffText(oldText, newText, opt) {
     for (const [k, l] of (n ? n.lines : [])) {
       const p = o && o.lines.get(k);
       i++;
-      if (!p) add(l.block, l.sep ? [l.mark, l.text + l.sep + l.detail, ""] : [l.mark, l.text, l.detail], i);
-      else if (l.sep && p.sep) { if (p.detail !== l.detail) add(l.block, [l.mark, `${l.text}${l.sep}${p.detail} -> ${l.detail}`, ""], i); }
+      if (!p) add(l.block, l.kind ? [l.mark, l.raw, ""] : [l.mark, l.text, l.detail], i);
+      else if (l.kind && p.kind === l.kind) {
+        // the gun / attachment was already new in the earlier changelog: its sheet
+        // values that moved are ordinary changes now
+        if (p.detail !== l.detail) for (const x of ddKindChanges(l, p.detail, l.detail)) add(l.block, x, i);
+      }
       else if (p.text !== l.text || p.detail !== l.detail) {
         const r = ddChange(p, l);
         for (const x of Array.isArray(r[0]) ? r : [r]) add(l.block, x, i);
@@ -229,7 +278,7 @@ function diffDiffText(oldText, newText, opt) {
     // later stat, or after the last one
     for (const [k, p] of (o ? o.lines : [])) {
       if (n && n.lines.has(k)) continue;
-      const u = p.sep ? ["⚪", `Undone: ${p.text}${p.sep}${p.detail}`, ""] : ddUndone(p), ls = blocks.get(p.block) || [], r = ddRank(u[1]);
+      const u = p.kind ? ["⚪", `Undone: ${p.raw}`, ""] : ddUndone(p), ls = blocks.get(p.block) || [], r = ddRank(u[1]);
       const same = ls.filter((x) => !x.undone && ddGroup(x[0]) === ddGroup(u[0]));
       const after = same.filter((x) => ddRank(x[1]) > r).map((x) => x[3]);
       add(p.block, u, after.length ? Math.min(...after) - 0.5 : Math.max(0, ...same.map((x) => x[3])) + 0.5);
