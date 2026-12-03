@@ -24,8 +24,9 @@
   (*Skip restricted*, shared by the finder and the export; *Restricted attachment pairs* in Kill ranges).
 - **Diff diff** (Diff window): paste an older test place changelog to see what this test place update changed
   compared with that one (`web/diff.js`).
-- Updater: places decompiled by the Velocity decompiler are refused (it scrambles the gun data), and an export with
-  far fewer guns than the current data is never saved.
+- Updater: an export with far fewer guns than the current data is never saved. **Save checker**
+  (`tools/CheckSave.lua`): run it in Studio's Command Bar on a saved test place to see whether its gun, attachment
+  and set scripts were decompiled well enough to update from (lists every script that passed or failed, and why).
 - Fixed: the range's view snapped to the centre while the recoil was still recovering (3 s after letting go, 0.7 s
   after a Fire mag), then jumped back on the next shot; it also froze while the button was held after a semi shot.
   Past the recorded track the view now follows the springs themselves until they're at rest. Display only.

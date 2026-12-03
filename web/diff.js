@@ -126,10 +126,36 @@ const ddArrow = (d) => { const p = d.split(/\s*->\s*/); return p.length === 2 ? 
 const ddFlipMark = (m) => (m === "🟢" ? "🔴" : m === "🔴" ? "🟢" : m);
 const ddFlipText = (t) => t.replace(/\b(Increase|Decrease)(d|s)\b/g, (w, a, b) => (a === "Increase" ? "Decrease" : "Increase") + b)
   .replace(/\b(increase|decrease)(d|s)\b/g, (w, a, b) => (a === "increase" ? "decrease" : "increase") + b);
-/* one stat's change from the old update's value to the new one's */
+/* "72-55 dmg @ 40-180 studs" -> [[72, 40], [55, 180]] */
+function ddProfile(s) {
+  const m = String(s || "").match(/^([\d.]+(?:-[\d.]+)*) dmg @ ([\d.]+(?:-[\d.]+)*) studs$/);
+  if (!m) return null;
+  const d = m[1].split("-").map(Number), r = m[2].split("-").map(Number);
+  return d.length === r.length ? d.map((v, i) => [v, r[i]]) : null;
+}
+/* the points that moved between two damage profiles with the same number of points,
+   worded like the changelog's own damage lines (diff.py damage_changes) */
+function ddProfileChanges(a, b) {
+  const out = [], f = (v) => String(+v.toFixed(4));
+  const rangeGood = (p, i) => {
+    if (i + 1 < p.length && p[i + 1][0] !== p[i][0]) return p[i + 1][0] < p[i][0] ? 1 : -1;
+    if (i > 0 && p[i - 1][0] !== p[i][0]) return p[i][0] < p[i - 1][0] ? 1 : -1;
+    return 1;
+  };
+  a.forEach(([d], i) => { const e = b[i][0]; if (d !== e) out.push([e > d ? "🟢" : "🔴", `${e > d ? "Increased" : "Decreased"} damage${i}!`, `${f(d)} -> ${f(e)}`]); });
+  a.forEach(([, r], i) => {
+    const e = b[i][1];
+    if (r !== e) out.push([(e > r ? 1 : -1) * rangeGood(b, i) > 0 ? "🟢" : "🔴", `${e > r ? "Increased" : "Decreased"} range${i}!`, `${f(r)} -> ${f(e)}`]);
+  });
+  return out;
+}
+/* one stat's change from the old update's value to the new one's (a list of lines when
+   a damage profile moved: each point that changed, not the whole profile again) */
 function ddChange(o, n) {
   const ao = ddArrow(o.detail), an = ddArrow(n.detail);
   if (ao && an && ao[0] === an[0]) {
+    const pa = ddProfile(ao[1]), pb = ddProfile(an[1]);
+    if (pa && pb && pa.length === pb.length) { const ls = ddProfileChanges(pa, pb); if (ls.length) return ls; }
     const x = ddNum(ao[1]), y = ddNum(an[1]), lx = ddNum(an[0]);
     if (x !== null && y !== null && lx !== null && x !== y) {
       const same = (y > x) === (y > lx);  // still moving the way the line says (vs prod)
@@ -149,6 +175,21 @@ function ddUndone(o) {
   if (a && ddNum(a[0]) !== null && ddNum(a[1]) !== null) return [ddFlipMark(o.mark), ddFlipText(o.text), `${a[1]} -> ${a[0]}, back to prod`];
   return ["⚪", `Undone: ${o.text}`, a ? `${a[1]} -> ${a[0]}, back to prod` : o.detail];
 }
+/* the changelog's own order (diff.py ordered()): neutral, better, worse, the stats in
+   the community's usual order within each, then the raw recoil numbers */
+const ddGroup = (mark) => (mark === "🟢" ? 1 : mark === "🔴" ? 2 : mark === "·" ? 3 : 0);
+const DD_RANK = [[/recoil/, 0], [/minimum damage range|range\d|\branges\b/, 2], [/damage/, 1], [/head multi/, 3],
+  [/torso multi/, 4], [/limb multi/, 5], [/pellet count/, 6], [/minimum fire rate/, 8], [/fire rate ramp/, 9],
+  [/fire ?rate cap/, 10], [/burst fire rate/, 11], [/aimed fire rate/, 12], [/fire rate/, 7], [/penetration/, 13],
+  [/muzzle velocity/, 14], [/reload/, 15], [/magazine size/, 16], [/ammo reserve/, 17], [/suppression/, 18],
+  [/center spread/, 20], [/spread/, 19], [/aiming walkspeed/, 22], [/walkspeed/, 21], [/unequip speed/, 24],
+  [/equip speed/, 23], [/unequip time/, 26], [/equip time/, 25], [/unaiming speed/, 28], [/aiming speed/, 27],
+  [/unsprint/, 30], [/sprint transition/, 29]];
+function ddRank(text) {
+  const t = text.toLowerCase();
+  for (const [re, r] of DD_RANK) if (re.test(t)) return r;
+  return 99;
+}
 function diffDiffText(oldText, newText, opt) {
   const A = parseChangelog(oldText, opt), B = parseChangelog(newText, opt);
   if (!A.lines) throw new Error("No changelog lines found in that text. Paste a whole changelog, from its sections (====== ASSAULT RIFLES ======) on.");
@@ -162,10 +203,14 @@ function diffDiffText(oldText, newText, opt) {
     for (const [k, l] of (n ? n.lines : [])) {
       const p = o && o.lines.get(k);
       if (!p) add(l.block, [l.mark, l.text, l.detail]);
-      else if (p.text !== l.text || p.detail !== l.detail) add(l.block, ddChange(p, l));
+      else if (p.text !== l.text || p.detail !== l.detail) {
+        const r = ddChange(p, l);
+        for (const x of Array.isArray(r[0]) ? r : [r]) add(l.block, x);
+      }
     }
     for (const [k, p] of (o ? o.lines : [])) if (!n || !n.lines.has(k)) add(p.block, ddUndone(p));
     for (const [block, ls] of blocks) {
+      ls.sort((x, y) => ddGroup(x[0]) - ddGroup(y[0]) || ddRank(x[1]) - ddRank(y[1]));
       if (block) out.push(`⇒⇒⇒ 🔵 ${block}`);
       for (const [mark, text, detail] of ls) out.push(ddLine(mark, text, detail, block ? 1 : 0));
     }
