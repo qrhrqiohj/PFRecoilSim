@@ -28,6 +28,7 @@
   new changelog's over the old one's, and left out when the raw recoil numbers are the same (the % moved with fire
   rate etc.); raw recoil lines show only the numbers that moved; a line that changed colour goes where its stat
   goes; lists show what's new in them.
+- Fixed: Diff listed an attachment that goes in several slots (Rangefinder, lasers) once per slot.
 - Updater: an export with far fewer guns than the current data is never saved. **Save checker**
   (`tools/CheckSave.lua`): run it in Studio's Command Bar on a saved test place to see whether its gun, attachment
   and set scripts were decompiled well enough to update from (lists every script that passed or failed, and why).

@@ -536,6 +536,7 @@ class Diff:
             looks.append("Updated description!")
         # attachments
         added, removed, mounts, kills = [], [], [], {}
+        seen = set()  # one attachment in several slots (a rangefinder, a laser) is listed once
         for slot in SLOTS:
             x, y = A["attachments"].get(slot) or {}, B["attachments"].get(slot) or {}
             plus, minus = [n for n in y if n not in x], [n for n in x if n not in y]
@@ -543,14 +544,18 @@ class Diff:
                 say(f"Replaced {self.att_name(self.a, w, minus[0])} with {self.att_name(self.b, w, plus[0])}!")
                 plus, minus = [], []
             for n in plus:
+                if ("new", n) in seen:
+                    continue
+                seen.add(("new", n))
                 if n not in self.a._raw_attachments and self.own(n):
                     blocks += self.new_attachment(w, slot, n)
                 else:
                     added.append(self.att_name(self.b, w, n))
             removed += [self.att_name(self.a, w, n) for n in minus]
             for n in y:
-                if n not in x:
+                if n not in x or ("kept", n) in seen:
                     continue
+                seen.add(("kept", n))
                 g0, g1 = self.a._raw_attachments.get(n) or {}, self.b._raw_attachments.get(n) or {}
                 e0, e1 = x[n], y[n]
                 name = self.att_name(self.b, w, n)
@@ -565,6 +570,7 @@ class Diff:
                     blocks += [["", f"{CONV} {name.upper()}"]] + body
                 elif e0 != e1 or (own and g0 != g1):
                     mounts.append(name)
+        added, removed, mounts = (list(dict.fromkeys(v)) for v in (added, removed, mounts))
         for n in added:
             changes.append(Change("added", 1, f"Added {n} attachment!"))
         if len(removed) > 6:
