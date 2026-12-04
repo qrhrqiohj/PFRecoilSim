@@ -18,7 +18,7 @@ import numpy as np
 from .gamedata import CLASS_ORDER, SLOTS, GameData
 from .recoil_edit import canonical
 from .simulate import SimSettings, firemode_label, simulate
-from .statdefs import ANIMS, NOT_STATS, STATS, anim_seconds
+from .statdefs import ANIMS, NOT_STATS, SIGHT, STATS, anim_seconds
 
 UP, DOWN, SAME, STAR, CONV = "🟢", "🔴", "⚪", "⭐", "⇒⇒⇒ 🔵"
 SUPER = "🔒SUPERTESTER ONLY🔒"  # in the test place only super testers get it (the supertest flag)
@@ -250,19 +250,40 @@ def visual_keys(a, b):
 
 
 # ------------------------------------------------------------------ animations
-def anim_changes(a, b):
-    """Reload and cycling times -> (changes, names of other changed animations)."""
-    out, other = [], []
-    ra, rb = ([anim_seconds(s.get(n)) for n in ("tacticalreload", "reload")] for s in (a, b))
+def reload_times(an, stats=None):
+    """[tactical, empty] reload seconds; an alternate reload ("drum") plays its own animations."""
+    stats = stats or {}
+    pick = lambda alt, n: an.get(f"{alt}{n}") if alt and f"{alt}{n}" in an else an.get(n)
+    return [anim_seconds(pick(stats.get("altreload") or "", "tacticalreload")),
+            anim_seconds(pick(stats.get("altreloadlong") or "", "reload"))]
 
+
+def reload_change(ra, rb, now=False):
     def two(r):
         return "/".join(dict.fromkeys(sec(x) for x in r if x is not None)) or "none"
-    if two(ra) != two(rb) and any(x is not None for x in ra) and any(x is not None for x in rb):
-        d = [y - x for x, y in zip(ra, rb) if x is not None and y is not None]
-        mixed = any(v > 0.004 for v in d) and any(v < -0.004 for v in d)
-        big = max(d, key=abs) if d else 0
-        out.append(Change("tacticalreload", 0 if mixed else -1 if big > 0 else 1,
-                          f"{'Changed' if mixed else verb(big > 0)} reload time!", f"{two(ra)} -> {two(rb)}"))
+    if two(ra) == two(rb) or not any(x is not None for x in ra) or not any(x is not None for x in rb):
+        return []
+    d = [y - x for x, y in zip(ra, rb) if x is not None and y is not None]
+    mixed = any(v > 0.004 for v in d) and any(v < -0.004 for v in d)
+    big = max(d, key=abs) if d else 0
+    word = ("Changes" if now else "Changed") if mixed else verb(big > 0, now)
+    return [Change("tacticalreload", 0 if mixed else -1 if big > 0 else 1, f"{word} reload time!", f"{two(ra)} -> {two(rb)}")]
+
+
+def cfg_changes(x, y, now=False):
+    """stat_changes between two compiled setups, plus the reload time an alternate reload (a drum) changes."""
+    out = stat_changes(x.stats, y.stats, now)
+    alt = lambda c: (c.stats.get("altreload"), c.stats.get("altreloadlong"))
+    if alt(x) != alt(y):  # the same reload animations otherwise: anim_changes says what they did
+        r = reload_change(reload_times(x.anims or {}, x.stats), reload_times(y.anims or {}, y.stats), now)
+        if r:  # the times say it ("drum": 1.97s/2.39s -> 3.94s/4.48s); one as long just says it's another animation
+            out = [c for c in out if c.key not in ("altreload", "altreloadlong")] + r
+    return out
+
+
+def anim_changes(a, b):
+    """Reload and cycling times -> (changes, names of other changed animations)."""
+    out, other = reload_change(reload_times(a), reload_times(b)), []
     for n in sorted(set(a) | set(b)):
         x, y = a.get(n), b.get(n)
         if n in ("tacticalreload", "reload") or x == y:
@@ -548,7 +569,7 @@ class Diff:
     def new_attachment(self, w, slot, n):
         """What an attachment that's new in the game does on the new gun."""
         c0, c1 = self.b.compile(w, {}), self.b.compile(w, {slot: n})
-        ch = stat_changes(c0.stats, c1.stats, now=True) + recoil_changes(c0, c1, now=True)
+        ch = cfg_changes(c0, c1, now=True) + recoil_changes(c0, c1, now=True)
         info = one_line((self.b._raw_attachments.get(n) or {}).get("info"))
         out = [["", tags(f"{CONV} {self.att_name(self.b, w, n).upper()}", True, self.b.is_test_attachment(w, slot, n))]]
         if info:
@@ -562,11 +583,11 @@ class Diff:
         b0, lb, lh = self.b.compile(w, {}), self.b.compile(w, {slot: n}), (self.h if self.own(n) else self.h2).compile(w, {slot: n})
         # what the attachment itself changes (rather than the gun under it), and what it changed / changes at all
         fam = lambda c: "damage" if c.key == "ranges" else c.key
-        mine = {fam(c) for c in stat_changes(lh.stats, lb.stats)}
-        was, does = ({fam(c) for c in stat_changes(x.stats, y.stats)} for x, y in ((a0, la), (b0, lb)))
+        mine = {fam(c) for c in cfg_changes(lh, lb)}
+        was, does = ({fam(c) for c in cfg_changes(x, y)} for x, y in ((a0, la), (b0, lb)))
         said = set()
         ch = []
-        for c in stat_changes(la.stats, lb.stats):
+        for c in cfg_changes(la, lb):
             if fam(c) not in mine:
                 continue
             said.add(fam(c))
@@ -578,7 +599,7 @@ class Diff:
                     c.text = f"No longer changes {rest}"
             ch.append(c)
         # it makes up for a change of the gun's, so the result is the same as before
-        for c in stat_changes(b0.stats, lb.stats, now=True):
+        for c in cfg_changes(b0, lb, now=True):
             if fam(c) in mine - said - was:
                 c.text = f"Now {c.text[0].lower()}{c.text[1:]}"
                 ch.append(c)
@@ -605,7 +626,7 @@ class Diff:
             changes.append(Change("rank", 1 if rb < ra else -1, f"{verb(rb > ra)} rank unlock!", f"{ra} -> {rb}"))
         elif ra != rb:
             say("Changed rank unlock!", f"{num(ra)} -> {num(rb)}")
-        changes += stat_changes(ca.stats, cb.stats)
+        changes += cfg_changes(ca, cb)
         an, other = anim_changes(A.get("anims") or {}, B.get("anims") or {})
         changes += an + recoil_changes(ca, cb)
         if A["data"].get("description") != B["data"].get("description"):
@@ -700,11 +721,52 @@ class Diff:
             if v:
                 t = f"{SAME} {k}:"
                 out.append(["", t + "\t" * max(1, math.ceil((32 - width(t)) / 8)) + v])
+        seen = set()
         for slot in SLOTS:
-            for n in d["attachments"].get(slot) or {}:
+            es, tuned = d["attachments"].get(slot) or {}, {}
+            for n, e in es.items():
+                if n in seen:
+                    continue
+                seen.add(n)
                 if n not in self.a._raw_attachments and self.own(n):
                     out += self.new_attachment(w, slot, n)
+                elif isinstance(e, dict) and e.get("mods"):
+                    body = self.tuned_attachment(w, slot, n)
+                    if body:
+                        tuned.setdefault(tuple(map(tuple, body)), []).append(n)
+            # many doing the same (every optic takes the MK18 MJOLNIR's hip spread away): one block
+            for body, ns in tuned.items():
+                body = [list(l) for l in body]
+                if len(ns) > 3:
+                    what = {"Optics": "optic"}.get(slot, f"{slot.lower()} attachment")
+                    head = f"ANY {what}" if len(ns) == len(es) else f"{len(ns)} {what}s"
+                    out += [["", f"{CONV} {head.upper()}"]] + body
+                else:
+                    for n in ns:
+                        out += [["", tags(f"{CONV} {self.att_name(self.b, w, n).upper()}", sup=self.b.is_test_attachment(w, slot, n))]] + body
         return out
+
+    def tuned_attachment(self, w, slot, n):
+        """A shared attachment the new gun sets up for itself (a drum for its extended magazine): what that does on it."""
+        # only the stats the gun's own settings for it touch (not how sights look, nor what the
+        # attachment does on every gun)
+        mods = self.b._raw_weapons[w]["attachments"][slot][n].get("mods") or {}
+        keys = {m["indexPath"][0] for ms in mods.values() for m in ms if m.get("indexPath")}
+        sight = {k for k, v in STATS.items() if v[3] == SIGHT}
+        want = {k for k in keys if k in STATS and k not in sight}
+        if keys & {"altreload", "altreloadlong"}:
+            want.add("tacticalreload")
+        if "onfireanim" in keys:
+            want.add("firerate")
+        if keys & {"damageGraph", "ranges"}:
+            want |= {"damage", "ranges"}
+        c0, c1 = self.b.compile(w, {}), self.b.compile(w, {slot: n})
+        ch = [c for c in cfg_changes(c0, c1, now=True) if c.key in want]
+        raw = []
+        if "recoil" in keys and canonical(c0.recoil) != canonical(c1.recoil):
+            ch += recoil_changes(c0, c1, now=True)
+            raw = recoil_lines(c0, c1, 2)
+        return [c.render(1) for c in ordered(ch)] + raw if ch else []
 
     # -------------------------------------------------------------- everything
     def touched(self, w):
