@@ -230,7 +230,7 @@ function ddDamageBlock(o, n, B) {
    place: the changelogs give each vs prod, so the new one over the old one. When both
    changelogs list the raw recoil numbers and they're the same, the recoil didn't change
    (the % moved with other stats, like fire rate) */
-const DD_REC = /^(?:(?:Slightly|Significantly) )?(increased|decreased|increases|decreases) (hipfire )?recoil(?: (climb|spread))?!$/i;
+const DD_REC = /^(?:(?:Slightly|Significantly|Now|No longer) )?(increased|decreased|increases|decreases) (hipfire )?recoil(?: (climb|spread))?(?: (?:slightly |a lot )?(?:more|less))?!$/i;
 const DD_RECADJ = /^(Adjusted|Adjusts) (hipfire |visual )?recoil( effects)?!$/i;  // "recoil effects": older changelogs' shared attachments
 function ddRecoilBlock(o, n, B, dots) {
   const test = (t) => DD_REC.test(t) || DD_RECADJ.test(t), a = ddBlockLines(o, B, test), b = ddBlockLines(n, B, test);
@@ -289,7 +289,7 @@ function ddRecoilBlock(o, n, B, dots) {
    shared_recoil: the mean (3) is the climb, the variance (4) the spread, smaller is less */
 function ddSharedRecoil(moved, ra, rb, B) {
   const pct = (v) => (v === "none" ? 0 : /^[+-]?[\d.]+%$/.test(v) ? parseFloat(v) / 100 : null);
-  const ups = {}, groups = moved.flatMap((k) => k.split(".")[0].split("+"));
+  const ms = [], groups = moved.flatMap((k) => k.split(".")[0].split("+"));
   const visual = (g) => /Translation|CameraHead/.test(g);
   if (groups.every(visual)) return ["⚪", "Adjusts visual recoil!", ""];
   const pre = groups.some((g) => g.startsWith("aim") && !visual(g)) ? "" : "hipfire ";
@@ -299,14 +299,28 @@ function ddSharedRecoil(moved, ra, rb, B) {
     const a = ddArrow(ra.get(`${B}\n${k}`) || ""), b = ddArrow(rb.get(`${B}\n${k}`) || "");
     const x = pct(a ? a[1] : b ? b[0] : "none"), y = pct(b ? b[1] : a ? a[0] : "none");
     if (x === null || y === null || segs.length < 4 || gs.some((g) => g.endsWith("Recovery")) || cols.some((c) => c !== "3" && c !== "4")) return ["⚪", `Adjusts ${pre}recoil!`, ""];
-    for (const c of cols) (ups[c === "3" ? "climb" : "spread"] ||= []).push((1 + y) / (1 + x) - 1);
+    if (1 + x <= 0) return ["⚪", `Adjusts ${pre}recoil!`, ""];
+    for (const c of cols) if (Math.abs(y - x) > 1e-9) ms.push([c === "3" ? "climb" : "spread", 1 + x, 1 + y]);
   }
-  const all = Object.values(ups).flat().filter((v) => Math.abs(v) > 1e-9);
-  if (!all.length || (all.some((v) => v > 0) && all.some((v) => v < 0))) return ["⚪", `Adjusts ${pre}recoil!`, ""];
-  const up = all[0] > 0, kinds = Object.keys(ups).filter((k) => ups[k].some((v) => Math.abs(v) > 1e-9));
-  const big = Math.max(...all.map(Math.abs)), size = big < 0.12 ? "Slightly " : big >= 0.35 ? "Significantly " : "";
-  const v = up ? "Increases" : "Decreases";
-  return [up ? "🔴" : "🟢", `${size}${size ? v.toLowerCase() : v} ${pre}${kinds.length > 1 ? "recoil" : `recoil ${kinds[0]}`}!`, ""];
+  return ddRecoilWording(ms, pre);
+}
+/* diff.py recoil_wording: [climb / spread, before, now] multipliers (1 = none) -> a line said
+   against what the attachment did before */
+function ddRecoilWording(ms, pre) {
+  const ups = ms.map(([, p, q]) => q / p - 1), V = (u) => (u ? "Increases" : "Decreases");
+  if (!ups.length || (ups.some((v) => v > 0) && ups.some((v) => v < 0))) return ["⚪", `Adjusts ${pre}recoil!`, ""];
+  const up = ups[0] > 0, kinds = [...new Set(ms.map(([k]) => k))], big = Math.max(...ups.map(Math.abs));
+  const what = kinds.length > 1 ? `${pre}recoil` : `${pre}recoil ${kinds[0]}`, mark = up ? "🔴" : "🟢", one = (v) => Math.abs(v - 1) < 1e-9;
+  if (ms.every(([, p]) => one(p))) return [mark, `Now ${V(up).toLowerCase()} ${what}!`, ""];
+  if (ms.every(([, , q]) => one(q))) return [mark, `No longer ${V(!up).toLowerCase()} ${what}!`, ""];
+  const sides = new Set(ms.map(([, p]) => p > 1));
+  if (sides.size === 1 && ms.every(([, p, q]) => (p > 1) === (q > 1) && !one(p) && !one(q))) {
+    const more = ms.every(([, p, q]) => Math.abs(q - 1) > Math.abs(p - 1)), less = ms.every(([, p, q]) => Math.abs(q - 1) < Math.abs(p - 1));
+    const size = big < 0.12 ? "slightly " : big >= 0.35 ? "a lot " : "";
+    if (more || less) return [mark, `${V([...sides][0])} ${what} ${size}${more ? "more" : "less"}!`, ""];
+  }
+  const size = big < 0.12 ? "Slightly " : big >= 0.35 ? "Significantly " : "";
+  return [mark, `${size}${size ? V(up).toLowerCase() : V(up)} ${what}!`, ""];
 }
 /* the raw recoil numbers of a "·" line: "speed 28 -> 35, variance 1.05 -> 0.75" */
 function ddFields(d) {

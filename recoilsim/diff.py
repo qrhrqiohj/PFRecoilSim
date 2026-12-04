@@ -386,33 +386,60 @@ def shared_recoil(rec):
         return Change("recoil", 0, "Adjusts visual recoil!")
     aimed = any(g.startswith("aim") and not visual(g) for g in groups)
     pre = "" if aimed else "hipfire "
-    moved, unknown = {}, False
+    moved, unknown = [], False  # (climb / spread, before, now): multipliers (1 = none), or set values
     for path, x, y, mul in rec:
         gs = [g for g in tup(path[0]) if not visual(g) and g.startswith("aim" if aimed else "hip")]
         if not gs:
             continue
         cols = tup(path[-1]) if len(path) >= 4 else ()
         if mul:
-            r = (1 if y is None else y) / (1 if x is None else x) if (1 if x is None else x) else None
+            p, q, setter = 1 if x is None else x, 1 if y is None else y, False
         elif is_num(x) and is_num(y) and x:
-            r = abs(y) / abs(x)
+            p, q, setter = abs(x), abs(y), True
         else:
-            r = None
-        if r is None or any(g.endswith("Recovery") for g in gs) or not cols or any(c not in (3, 4) for c in cols):
+            p = None
+        if p is None or p <= 0 or q < 0 or any(g.endswith("Recovery") for g in gs) or not cols or any(c not in (3, 4) for c in cols):
             unknown = True
             continue
-        for c in cols:
-            moved.setdefault("climb" if c == 3 else "spread", []).append(r - 1)
-    ups = [v for vs in moved.values() for v in vs if abs(v) > 1e-9]
-    if unknown or not ups or (any(v > 0 for v in ups) and any(v < 0 for v in ups)):
+        moved += [("climb" if c == 3 else "spread", p, q, setter) for c in cols if abs(q - p) > 1e-9]
+    if unknown:
         return Change("recoil", 0, f"Adjusts {pre}recoil!")
+    good, text = recoil_wording([(k, p, q) for k, p, q, _s in moved], pre, any(s for *_x, s in moved))
+    return Change("recoil", good, text)
+
+
+def recoil_wording(moved, pre="", plain=False):
+    """[(climb / spread, before, now)] of an attachment's recoil multipliers (1 = none) ->
+    (good, text), said against what it did before: "Now decreases recoil climb!",
+    "Decreases recoil climb slightly more!", "No longer decreases recoil spread!".
+    plain: set values, not multipliers (just which way the recoil went)."""
+    ups = [q / p - 1 for _k, p, q in moved]
+    if not ups or (any(v > 0 for v in ups) and any(v < 0 for v in ups)):
+        return 0, f"Adjusts {pre}recoil!"
     up = ups[0] > 0
-    kinds = [k for k, vs in moved.items() if any(abs(v) > 1e-9 for v in vs)]
-    what = "recoil" if len(kinds) > 1 else f"recoil {kinds[0]}"
+    kinds = list(dict.fromkeys(k for k, _p, _q in moved))
+    what = f"{pre}recoil" if len(kinds) > 1 else f"{pre}recoil {kinds[0]}"
     big = max(abs(v) for v in ups)
+    good = -1 if up else 1
+    if plain:
+        size = "Slightly " if big < 0.12 else "Significantly " if big >= 0.35 else ""
+        v = verb(up, True)
+        return good, f"{size}{v.lower() if size else v} {what}!"
+    if all(abs(p - 1) < 1e-9 for _k, p, _q in moved):
+        return good, f"Now {verb(up, True).lower()} {what}!"
+    if all(abs(q - 1) < 1e-9 for _k, _p, q in moved):
+        return good, f"No longer {verb(not up, True).lower()} {what}!"
+    same = [(p > 1) == (q > 1) and abs(p - 1) > 1e-9 and abs(q - 1) > 1e-9 for _k, p, q in moved]
+    sides = {p > 1 for _k, p, _q in moved}
+    if all(same) and len(sides) == 1:
+        more = all(abs(q - 1) > abs(p - 1) for _k, p, q in moved)
+        less = all(abs(q - 1) < abs(p - 1) for _k, p, q in moved)
+        if more or less:
+            size = "slightly " if big < 0.12 else "a lot " if big >= 0.35 else ""
+            return good, f"{verb(sides.pop(), True)} {what} {size}{'more' if more else 'less'}!"
     size = "Slightly " if big < 0.12 else "Significantly " if big >= 0.35 else ""
     v = verb(up, True)
-    return Change("recoil", -1 if up else 1, f"{size}{v.lower() if size else v} {pre}{what}!")
+    return good, f"{size}{v.lower() if size else v} {what}!"
 
 
 def shared_lines(old, new):
