@@ -293,23 +293,36 @@ class GameData:
         return [p for p in c if isinstance(p, list) and len(p) == 2 and have.issuperset(p)] if isinstance(c, list) else []
 
     # --------------------------------------------------------------- compile
+    def edited_base(self, weapon):
+        """(data, animations) of a gun before attachments: the game's, with the Recoil and
+        Gun stats tabs' edits put in."""
+        entry = self.weapon_entry(weapon)
+        base, anims = entry["data"], entry["anims"]
+        if weapon in self.recoil_overrides:
+            # the edited recoil replaces the gun's own; attachments apply on top as usual
+            from .recoil_edit import to_raw
+            base = dict(base)
+            base["recoil"] = from_json(to_raw(self.recoil_overrides[weapon]))
+        if weapon in self.stat_overrides:
+            from .stat_edit import apply
+            base, anims = apply(base, anims, self.stat_overrides[weapon], from_json)
+        return base, anims
+
+    def edits_json(self):
+        """Every edited gun as {weapon: [data in the exporter's JSON form, animations]}: what
+        the Rust engine needs to compile them as this engine does."""
+        from .lua import to_json
+        return {w: [to_json(b), a] for w in sorted(set(self.recoil_overrides) | set(self.stat_overrides))
+                for b, a in [self.edited_base(w)]}
+
     def compile(self, weapon, attachments=None) -> WeaponConfig:
         attachments = {s: a for s, a in (attachments or {}).items() if a}
         key = (weapon, tuple(sorted(attachments.items())))
         if key in self._compile_cache:
             return self._compile_cache[key]
         entry = self.weapon_entry(weapon)
-        base = entry["data"]
         att_set = entry["attachments"]
-        if weapon in self.recoil_overrides:
-            # the edited recoil replaces the gun's own; attachments apply on top as usual
-            from .recoil_edit import to_raw
-            base = dict(base)
-            base["recoil"] = from_json(to_raw(self.recoil_overrides[weapon]))
-        anims = entry["anims"]
-        if weapon in self.stat_overrides:
-            from .stat_edit import apply
-            base, anims = apply(base, anims, self.stat_overrides[weapon], from_json)
+        base, anims = self.edited_base(weapon)
 
         mods = {}
         # 1) global attachment modifiers, in slot order

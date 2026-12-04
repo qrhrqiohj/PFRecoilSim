@@ -1,5 +1,5 @@
 /* Hosted build: there's no server, so requests to /api/... are answered by the
-   Python engine running in web workers (engine-worker.js). The rest of the page is
+   engines running in web workers (engine-worker.js: Rust where it can, else Python). The rest of the page is
    exactly the local app's. Loaded before every other script; HOSTED_CFG is written by
    tools/build_site.py. Nothing a visitor does leaves their browser
    (visitors.js counts visits and live users with a random ID, and sends nothing else). */
@@ -11,8 +11,11 @@
   const asked = new URLSearchParams(location.search).get("data");
   const pick = [asked, store.get(SRC_KEY), "prod"].find((s) => s && C.sources[s] && C.sources[s].available);
   const abs = (p) => new URL(p, document.baseURI).href;
-  const cfgFor = () => ({ pyodide: C.pyodide, engine: abs(C.engine), source: pick, sources: C.sources, data: { game: abs(C.data[pick].game), models: abs(C.data[pick].models) } });
+  const cfgFor = (role) => ({ role, pyodide: C.pyodide, engine: abs(C.engine), source: pick, sources: C.sources, data: { game: abs(C.data[pick].game), models: abs(C.data[pick].models) },
+    rust: C.rust && !noRust ? { js: abs(C.rust.js), wasm: abs(C.rust.wasm) } : null });
   const workerUrl = abs(C.worker);
+  // ?rust=0: everything by the Python engine (to compare the two)
+  const noRust = new URLSearchParams(location.search).get("rust") === "0";
   let seq = 0, failed = null;
   const open = new Map(), jobs = new Map();
   let readyRes, readyRej;
@@ -20,17 +23,17 @@
   ready.catch(() => {});
   window.HOSTED = { ready, source: pick, asked: !!asked, jobs, timeoutScale: 5, info: {}, version: C.version };
 
-  function spawn(onmsg) {
+  function spawn(onmsg, role = "main") {
     const w = new Worker(workerUrl);
     w.onmessage = (e) => onmsg(e.data);
     w.onerror = (e) => onmsg({ t: "fail", what: "boot", error: e.message || "the engine couldn't start" });
-    w.postMessage({ t: "boot", cfg: cfgFor() });
+    w.postMessage({ t: "boot", cfg: cfgFor(role) });
     return w;
   }
   const t0 = performance.now();
   const main = spawn((m) => {
     if (m.t === "boot") { const b = document.getElementById("bootMsg"); if (b) b.textContent = m.msg; }
-    else if (m.t === "ready") { window.HOSTED.info.bootMs = Math.round(performance.now() - t0); readyRes(); }
+    else if (m.t === "ready") { Object.assign(window.HOSTED.info, { bootMs: Math.round(performance.now() - t0), rust: m.rust }); readyRes(); }
     else if (m.t === "res") { const r = open.get(m.id); open.delete(m.id); if (r) r.res(m); next(); }
     else if (m.t === "fail" && /\(404\)|importScripts|NetworkError/.test(m.error) && window.heal && window.heal()) return;
     else if (m.t === "fail") { failed = new Error(`The simulator engine couldn't start: ${m.error}`); readyRej(failed); open.forEach((r) => r.rej(failed)); open.clear(); }
@@ -63,7 +66,8 @@
   /* ---------------------------------------------------------------- searches and every-gun exports */
   const cores = navigator.hardwareConcurrency || 4;
   const mem = navigator.deviceMemory || 4;
-  // extra workers need the browser to let Python wait for them (JSPI); ?workers=0 turns them off
+  // extra workers need the browser to let Python wait for them (JSPI); ?workers=0 turns them off.
+  // With the Rust engine they run only Rust (light: no Python in them)
   const wanted = new URLSearchParams(location.search).get("workers");
   const EVALS = "Suspending" in WebAssembly ? (wanted !== null ? Math.max(0, Math.min(12, +wanted || 0)) : Math.max(0, Math.min(6, cores - 2, mem - 1))) : 0;
   function stop(j) { j.workers.forEach((w) => w.terminate()); j.workers = []; }
@@ -90,16 +94,16 @@
           if (m.t === "ready") w.postMessage({ t: "port", port: ch.port2 }, [ch.port2]);
           else if (m.t === "evalready") ok(true);
           else if (m.t === "fail") fail(m.error);
-        });
+        }, "eval");
         j.workers.push(w);
       }));
     }
     const w = spawn((m) => {
-      if (m.t === "ready") Promise.all(evalReady).then(() => { if (!j.status.done) w.postMessage({ t: "job", id, kind, body, ports }, ports); });
+      if (m.t === "ready") Promise.all(evalReady).then(() => { if (!j.status.done) w.postMessage({ t: "job", id, kind, body, ports, rustEvals: !!(C.rust && !noRust) }, ports); });
       else if (m.t === "jobmode") j.mode = m;
       else if (m.t === "status" && !(j.status.done && j.status.error === "cancelled")) { j.status = JSON.parse(m.status); if (j.status.done) stop(j); }
       else if (m.t === "fail") fail(m.error);
-    });
+    }, "job");
     j.workers.push(w);
     return json({ id });
   }

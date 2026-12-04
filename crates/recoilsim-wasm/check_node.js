@@ -23,4 +23,69 @@ for (const c of golden.cases) {
   }
 }
 console.log(`engine ${w.engine_version()}: ${checked} numbers checked, ${bad} different`);
-process.exit(bad ? 1 : 0);
+
+/* the engine itself, through the .wasm: the page's requests and search evaluations against the
+   Python engine's own answers (crates/golden/, from tools/golden.py) */
+const zlib = require("zlib");
+const root = path.join(__dirname, "..", "..");
+const gz = (p) => (fs.existsSync(p) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(p)).toString("utf8")) : null);
+const close = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b), 1);
+function same(a, b, at, errs) {
+  if (a === "nan" && b === null) return;
+  if (typeof a === "number" && typeof b === "number") { if (!close(a, b)) errs.push(`${at}: ${a} vs ${b}`); return; }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) { errs.push(`${at}: length ${a.length} vs ${b.length}`); return; }
+    a.forEach((x, i) => same(x, b[i], `${at}[${i}]`, errs)); return;
+  }
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      if (k === "elapsed") continue;
+      if (a[k] == null && b[k] == null) continue;
+      if (!(k in a) || !(k in b)) { errs.push(`${at}.${k}: missing`); continue; }
+      same(a[k], b[k], `${at}.${k}`, errs);
+    }
+    return;
+  }
+  if (a !== b) errs.push(`${at}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
+}
+let engineBad = 0;
+if (w.RustEngine) {
+  for (const [src, dir] of [["prod", "data"], ["test", "data/test"]]) {
+    const gamePath = path.join(root, dir, "game_data.json.gz");
+    const api = gz(path.join(root, "crates", "golden", `api_${src}.json.gz`));
+    const ev = gz(path.join(root, "crates", "golden", `eval_${src}.json.gz`));
+    if (!fs.existsSync(gamePath) || !api) continue;
+    const t0 = Date.now();
+    const models = path.join(root, dir, "models.json.gz");
+    const eng = new w.RustEngine(zlib.gunzipSync(fs.readFileSync(gamePath)), fs.existsSync(models) ? zlib.gunzipSync(fs.readFileSync(models)) : new Uint8Array());
+    const loadMs = Date.now() - t0;
+    let n = 0;
+    const t1 = Date.now();
+    for (const c of api.cases) {
+      const got = JSON.parse(eng.handle("POST", c.path, JSON.stringify(c.body)));
+      const errs = [];
+      if (eng.code !== c.code) errs.push(`code ${eng.code} vs ${c.code}`);
+      else same(got, c.result, "", errs);
+      n++;
+      if (errs.length) { engineBad++; console.log(`${src} ${c.path} ${c.body.weapon}:\n    ${errs.slice(0, 6).join("\n    ")}`); }
+    }
+    for (const c of (ev && ev.cases) || []) {
+      eng.set_edits(JSON.stringify(c.edits || {}));
+      const got = JSON.parse(eng.eval(JSON.stringify([c.weapon, c.attachments, c.settings, c.metric, c.runs, c.seed, c.want_summary])));
+      const k = eng.take_k();
+      const errs = [];
+      for (const key of ["score", "stderr", "third", "summary", "per_run", "parts"]) same(got[key], c.result[key], key, errs);
+      if (!!k !== !!c.result.K) errs.push("K present differs");
+      else if (k) {
+        const ones = k.reduce((s, x) => s + x, 0);
+        if (ones !== c.result.K.ones || got.K.n !== c.result.K.shape[0]) errs.push(`K ${got.K.n}x${got.K.g} ${ones} vs ${c.result.K.shape} ${c.result.K.ones}`);
+      }
+      n++;
+      if (errs.length) { engineBad++; console.log(`${src} eval ${c.weapon} ${c.metric}:\n    ${errs.slice(0, 6).join("\n    ")}`); }
+    }
+    eng.set_edits("{}");
+    console.log(`${src}: engine loaded in ${loadMs} ms; ${n} requests and evaluations in ${Date.now() - t1} ms, ${engineBad} different`);
+    eng.free();
+  }
+}
+process.exit(bad || engineBad ? 1 : 0);

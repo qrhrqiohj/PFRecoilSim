@@ -47,6 +47,16 @@
   in the browser); `tools/golden.py` writes what the Python engine gives (numpy's numbers; every gun through the
   simulator) for the Rust tests to match; `tools/build_wasm.py` builds and checks the WebAssembly module. The site
   doesn't use it yet.
+- **Rust engine, phase 1: live on the site** (`docs/RUST_PLAN.md`). The whole simulator is ported to Rust
+  (`crates/recoilsim-core`: data, compile, attachment modifiers, models and poses, shot plans, springs, the
+  simulation, kill / First STK analysis, search scoring, the page's simulate / stats / one-shot requests) and gives
+  the Python engine's answers: every gun bare and in 7 variations, every gun with every attachment, 17 search
+  evaluations (edited guns included) and the page's requests, checked against `tools/golden.py` natively and as
+  WebAssembly. On the site, the pattern view, gun stats and every search's scoring run on it: the AK12 "thorough"
+  search takes 10 s (was 45 s) with the same results, a 500-mag pattern 16 ms (was ~300 ms). Edited guns' patterns
+  and everything else still go to Python, which also takes over if Rust can't start; `?rust=0` turns Rust off.
+  `tools/build_site.py` builds and checks the module and won't ship it if the Python engine changed since the golden
+  files were made. `GameData.edited_base()` / `edits_json()` and `lua.to_json()` (Python) hand edited guns to it.
 - Diff: an attachment several guns share says what its recoil change does, coloured like a gun's, against what it
   did before ("🟢 Decreases recoil climb slightly more!", "Now increases recoil spread!", "No longer decreases recoil
   climb!"), from its raw numbers (the mean is the climb, the variance the spread), not "Adjusted recoil effects!

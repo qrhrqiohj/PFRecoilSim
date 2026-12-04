@@ -13,7 +13,9 @@ import hashlib
 import io
 import json
 import re
+import os
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -47,7 +49,7 @@ HEAL_JS = r"""window.heal = window.heal || function () {
   window.healing = true;
   var again = function (u) { return fetch(u, { cache: "reload" }); };
   again(location.href.split("#")[0]).then(function (r) { return r.text(); }).then(function (h) {
-    var fs = h.match(/f\/[\w.-]+\.(?:js|css|zip|bin|json)/g) || [], seen = {};
+    var fs = h.match(/f\/[\w.-]+\.(?:js|css|zip|bin|json|wasm)/g) || [], seen = {};
     return Promise.all(fs.filter(function (f) { return !seen[f] && (seen[f] = 1); }).map(function (f) { return again(new URL(f, document.baseURI)).catch(function () {}); }));
   }).catch(function () {}).then(function () { location.reload(); });
   return true;
@@ -107,6 +109,10 @@ def main():
     from recoilsim.version import version
     cfg["version"] = version()
 
+    rust = rust_engine()
+    if rust:
+        cfg["rust"] = {"js": put("recoilsim_wasm.js", rust["js"]), "wasm": put("recoilsim_wasm_bg.wasm", rust["wasm"])}
+
     js = {}
     for f in sorted((ROOT / "web").glob("*.js")) + sorted((ROOT / "web").glob("*.css")) + sorted((ROOT / "web" / "hosted").glob("*.js")):
         js[f.name] = put(f.name, f.read_bytes())
@@ -131,6 +137,31 @@ def main():
     (OUT / ".nojekyll").write_text("")
     total = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
     print(f"built {OUT} ({total / 1e6:.1f} MB): " + ", ".join(f"{s} data {cfg['sources'][s].get('exportedAt', '-')[:10]}" for s in cfg["data"]))
+
+
+def rust_engine():
+    """The Rust engine for the site's workers (WebAssembly, tools/build_wasm.py), built now and
+    checked against the Python engine's own answers. None (Python does everything) when the Rust
+    toolchain isn't on this computer or RECOILSIM_NO_RUST=1; an error when it doesn't agree."""
+    if os.environ.get("RECOILSIM_NO_RUST") == "1":
+        print("RECOILSIM_NO_RUST=1: the site's Python engine does everything")
+        return None
+    cargo = Path.home() / ".cargo" / "bin"
+    if not (shutil.which("cargo") or (cargo / "cargo.exe").exists() or (cargo / "cargo").exists()):
+        print("warning: no Rust toolchain (docs/RUST_PLAN.md): the site's Python engine does everything")
+        return None
+    import golden
+    have = (ROOT / "crates" / "golden" / "engine_hash.txt")
+    if not have.exists() or have.read_text(encoding="utf-8").strip() != golden.engine_hash():
+        sys.exit("The Python engine changed since the golden files were made: run `python tools/golden.py sim`, "
+                 "`cargo test --release -p recoilsim-core` (fix the Rust engine until they pass), then build again.\n"
+                 "(RECOILSIM_NO_RUST=1 builds the site without the Rust engine.)")
+    pkg = ROOT / "target" / "wasm-pkg"
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "build_wasm.py"), str(pkg)], cwd=ROOT)
+    if r.returncode:
+        sys.exit("The Rust engine didn't build or doesn't give the Python engine's answers (above).")
+    d = pkg / "worker"
+    return {"js": (d / "recoilsim_wasm.js").read_bytes(), "wasm": (d / "recoilsim_wasm_bg.wasm").read_bytes()}
 
 
 def without_place(raw: bytes) -> bytes:

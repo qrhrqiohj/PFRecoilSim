@@ -124,6 +124,117 @@ def run_case(gd, case, SimSettings):
     }
 
 
+def compile_cases(gd):
+    """Every gun with every single attachment: the stats that differ from the bare gun."""
+    from recoilsim.gamedata import SLOTS
+    out = []
+    for w in gd.weapon_names():
+        bare = _plain(gd.compile(w, {}).stats)
+        for slot in SLOTS:
+            for a in (gd.weapon_entry(w)["attachments"].get(slot) or {}):
+                try:
+                    st = _plain(gd.compile(w, {slot: a}).stats)
+                except Exception as e:  # noqa: BLE001
+                    out.append({"weapon": w, "slot": slot, "att": a, "error": str(e)})
+                    continue
+                diff = {k: v for k, v in st.items() if bare.get(k) != v}
+                gone = [k for k in bare if k not in st]
+                out.append({"weapon": w, "slot": slot, "att": a, "diff": diff, "gone": gone})
+    return out
+
+
+# (weapon, attachments, settings, metric, runs, seed, want_summary): every goal, recoil
+# control, pellets, hip fire, a forced magazine, the First STK goals and their bootstrap
+EVAL_CASES = [
+    ("AK12", {}, {}, "accuracy", 200, 11, False),
+    ("AK12", {"Barrel": "Compensator"}, {"compensation": 60}, "accuracy", 200, 11, True),
+    ("AK12", {}, {"aiming": False, "distance": 30}, "ttk", 150, 12, True),
+    ("M4A1", {}, {"health": 100}, "damage", 120, 13, True),
+    ("M4A1", {}, {}, "dps", 120, 13, False),
+    ("M4A1", {}, {"aim_point": "head"}, "headshots", 120, 14, True),
+    ("MP5K", {}, {"distance": 80, "drop": True}, "hits", 120, 15, False),
+    ("REMINGTON 870", {}, {"distance": 10}, "stk_torso", 300, 16, True),
+    ("REMINGTON 870", {}, {}, "stk_auto", 300, 16, False),
+    ("INTERVENTION", {}, {}, "stk_torso", 300, 17, True),
+    ("INTERVENTION", {}, {}, "stk_head", 300, 17, False),
+    ("AK12", {}, {}, "stk_head", 200, 18, True),
+    ("M16A3", {}, {"firemode_index": 1}, "accuracy", 150, 19, True),
+    ("AK47", {"Ammo": "Armor Piercing"}, {"shots": 10}, "ttk", 150, 20, True),
+]
+
+
+def edit_cases(gd):
+    """Searches on guns edited in the Recoil and Gun stats tabs."""
+    import copy
+    if "AK12" not in gd._raw_weapons:
+        return []
+    rec = copy.deepcopy(gd.base_recoil("AK12"))
+    for g in rec.values():  # every kick layer 30 % stronger
+        for ax in g.values():
+            if isinstance(ax, list):
+                for row in ax:
+                    row[2:] = [x * 1.3 for x in row[2:]]
+    stats = {"firerate": 750, "magsize": 40, "hipfirespread": 0.05}
+    return [
+        ("AK12", {}, {"recoil_overrides": {"AK12": rec}}, "accuracy", 150, 21, True),
+        ("AK12", {"Barrel": "Compensator"}, {"stat_overrides": {"AK12": stats}}, "ttk", 150, 22, True),
+        ("AK12", {}, {"recoil_overrides": {"AK12": rec}, "stat_overrides": {"AK12": stats}, "aiming": False}, "accuracy", 150, 23, False),
+    ]
+
+
+def eval_cases(gd):
+    from recoilsim.optimizer import evaluate
+    out = []
+    for w, atts, settings, metric, runs, seed, ws in EVAL_CASES + edit_cases(gd):
+        if w not in gd._raw_weapons:
+            continue
+        atts = {s: a for s, a in atts.items() if a in (gd.weapon_entry(w)["attachments"].get(s) or {})}
+        score, se, third, summ, per_run, parts = evaluate(gd, w, atts, settings, metric, runs, seed, ws)
+        k = None
+        if per_run is not None and getattr(per_run, "dtype", None) == bool:
+            k, per_run = per_run, None
+        edits = gd.edits_json()
+        gd.set_edits({})
+        out.append({"weapon": w, "attachments": atts, "settings": settings, "metric": metric, "runs": runs,
+                    "seed": seed, "want_summary": ws, "edits": edits,
+                    "result": {"score": score, "stderr": se, "third": third, "summary": _plain(summ),
+                               "per_run": _plain(per_run),
+                               "K": None if k is None else {"shape": list(k.shape), "ones": int(k.sum()),
+                                                            "rows": [int(x) for x in k.sum(axis=1)]},
+                               "parts": _plain(parts)}})
+    return out
+
+
+# the page's own requests (webapi), through the Python engine
+API_CASES = [
+    ("/api/stats", {"weapon": "AK12", "attachments": {}, "distance": 50, "health": 100, "aiming": True}),
+    ("/api/stats", {"weapon": "REMINGTON 870", "attachments": {}, "distance": 20, "health": 100, "aiming": False}),
+    ("/api/stats", {"weapon": "INTERVENTION", "attachments": {}, "distance": 120, "health": 100, "aiming": True}),
+    ("/api/simulate", {"weapon": "AK12", "attachments": {}, "runs": 300, "return_runs": 1,
+                       "settings": {"distance": 50, "seed": 5, "aiming": True}}),
+    ("/api/simulate", {"weapon": "AK12", "attachments": {"Barrel": "Compensator"}, "runs": 200, "return_runs": 2,
+                       "settings": {"distance": 60, "seed": 6, "aiming": False, "compensation": 50}}),
+    ("/api/simulate", {"weapon": "M4A1", "attachments": {}, "runs": 1, "track": True,
+                       "settings": {"distance": 50, "seed": 7, "compensation": 40}}),
+    ("/api/simulate", {"weapon": "REMINGTON 870", "attachments": {}, "runs": 100,
+                       "settings": {"distance": 15, "seed": 8}}),
+    ("/api/simulate", {"weapon": "M16A3", "attachments": {}, "runs": 1, "track": True,
+                       "settings": {"distance": 50, "seed": 9, "trigger_holds": [[0, 0.3], [0.5, None]], "track_end": 2}}),
+    ("/api/oneshot_info", {"weapon": "REMINGTON 870", "attachments": {}}),
+]
+
+
+def api_cases(app):
+    from recoilsim import webapi
+    out = []
+    for path, body in API_CASES:
+        if body["weapon"] not in app.gd._raw_weapons:
+            continue
+        code, payload = webapi.handle(app, "POST", path, {}, json.dumps(body).encode())[:2]
+        out.append({"path": path, "body": body, "code": code, "result": payload})
+    return out
+
+
 def write_sim(sources=("prod", "test")):
     from recoilsim.gamedata import GameData, source_paths
     from recoilsim.models import ModelLibrary
@@ -145,9 +256,37 @@ def write_sim(sources=("prod", "test")):
         path = SIM_OUT / f"sim_{src}.json.gz"
         with gzip.open(path, "wt", encoding="utf-8") as f:
             json.dump({"source": src, "cases": out}, f, separators=(",", ":"))
+        comp = compile_cases(gd)
+        with gzip.open(SIM_OUT / f"compile_{src}.json.gz", "wt", encoding="utf-8") as f:
+            json.dump({"source": src, "cases": comp}, f, separators=(",", ":"))
+        print(f"wrote crates/golden/compile_{src}.json.gz ({len(comp)} gun + attachment pairs)")
+        ev = eval_cases(gd)
+        with gzip.open(SIM_OUT / f"eval_{src}.json.gz", "wt", encoding="utf-8") as f:
+            json.dump({"source": src, "cases": ev}, f, separators=(",", ":"))
+        print(f"wrote crates/golden/eval_{src}.json.gz ({len(ev)} search evaluations)")
+        from recoilsim import webapi
+        webapi.read_source = lambda: src
+        app = webapi.App()
+        if app.source == src:
+            ap = api_cases(app)
+            with gzip.open(SIM_OUT / f"api_{src}.json.gz", "wt", encoding="utf-8") as f:
+                json.dump({"source": src, "cases": ap}, f, separators=(",", ":"))
+            print(f"wrote crates/golden/api_{src}.json.gz ({len(ap)} page requests)")
         print(f"wrote {path.relative_to(ROOT)} ({len(out)} cases{', ' + str(len(failed)) + ' failed' if failed else ''})")
         for x in failed[:10]:
             print("  failed:", x)
+    (SIM_OUT / "engine_hash.txt").write_text(engine_hash() + "\n", encoding="utf-8", newline="\n")
+
+
+def engine_hash():
+    """A hash of the Python engine's code: the golden files are its answers, so tools/build_site.py
+    only ships the Rust engine if they were made from the code it ships (else they could agree with
+    each other and both differ from what the site's Python does)."""
+    import hashlib
+    h = hashlib.sha1()
+    for f in sorted((ROOT / "recoilsim").glob("*.py")):
+        h.update(f.name.encode() + b"\0" + f.read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return h.hexdigest()
 
 
 if __name__ == "__main__":

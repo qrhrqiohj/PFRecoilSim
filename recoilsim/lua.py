@@ -92,6 +92,24 @@ def to_plain(t):
     return t
 
 
+def to_json(t):
+    """A Lua-style table back in the exporter's JSON form: from_json(to_json(t)) == t, keys in the
+    same order (the Rust engine reads guns edited here in this form)."""
+    if isinstance(t, dict):
+        if not t:
+            return {}
+        if all(type(k) is int for k in t) and list(t) == list(range(1, len(t) + 1)):
+            return [to_json(v) for v in t.values()]
+        return {(f"#{k}" if type(k) is int else str(k)): to_json(v) for k, v in t.items()}
+    if isinstance(t, CF):
+        return {"__cf": list(t)}
+    if isinstance(t, Vec):
+        return {"__v3" if len(t) == 3 else "__v2": list(t)}
+    if t is None:
+        return "__nil"
+    return t
+
+
 def length(t) -> int:
     """Lua ``#t`` (border of the array part)."""
     if not isinstance(t, dict):

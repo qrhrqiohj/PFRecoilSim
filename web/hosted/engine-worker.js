@@ -1,19 +1,62 @@
-/* RecoilSim's Python engine inside a web worker (hosted build only).
+/* RecoilSim's engines inside a web worker (hosted build only).
    Roles:  main  answers API requests        (handle)
            job   runs one search / export    (runJob), reporting its status as it goes
-           eval  scores setups for a job     (evalTask)
-   The Python code is the same as the local app's: recoilsim/webapi.py answers requests. */
+           eval  scores setups for a job     (port): the Rust engine only, no Python
+   The Python code is the same as the local app's: recoilsim/webapi.py answers requests.
+   The Rust engine (crates/, compiled to WebAssembly) gives the same answers far faster: it takes
+   the requests it has (RUST_PATHS) and every search's scoring; whatever it can't do (code 501:
+   edited guns, the other pages' requests), or if it couldn't start, goes to Python. */
 "use strict";
-let py = null, cfg = null, posted = 0;
+let py = null, cfg = null, rust = null;
 const say = (m, t) => postMessage(m, t || []);
 const getBytes = async (url, what) => {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`couldn't load ${what} (${r.status})`);
   return new Uint8Array(await r.arrayBuffer());
 };
+const gunzip = async (u8) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+const RUST_PATHS = new Set(["/api/simulate", "/api/stats", "/api/oneshot_info"]);
+const rustInfo = { ok: false, ms: 0, error: null };
+
+/* the Rust engine from the downloaded (gzipped) data; null if it can't start (Python does it all) */
+async function bootRust(c, gd, models) {
+  if (!c.rust) return null;
+  const t0 = performance.now();
+  try {
+    importScripts(c.rust.js);
+    await wasm_bindgen({ module_or_path: c.rust.wasm });
+    const [g, m] = await Promise.all([gunzip(gd), gunzip(models)]);
+    const e = new wasm_bindgen.RustEngine(g, m);
+    const r = crypto.getRandomValues(new Uint32Array(2));
+    e.stir(r[0], r[1]);
+    Object.assign(rustInfo, { ok: true, ms: Math.round(performance.now() - t0) });
+    return e;
+  } catch (err) {
+    rustInfo.error = String((err && err.message) || err);
+    console.warn("RecoilSim: the Rust engine couldn't start, Python does everything:", err);
+    return null;
+  }
+}
+/* a call into Rust; if it fails (a bug: it stops) Python takes over for good */
+function rustCall(f) {
+  if (!rust) return null;
+  try { return f(rust); } catch (err) {
+    console.warn("RecoilSim: the Rust engine failed, Python takes over:", err);
+    rustInfo.ok = false; rustInfo.error = String((err && err.message) || err);
+    rust = null;
+    return null;
+  }
+}
 
 async function boot(c) {
   cfg = c;
+  if (c.role === "eval" && c.rust) {
+    // a search's helper: only the Rust engine
+    say({ t: "boot", msg: "Starting the search engine…" });
+    const [gd, models] = await Promise.all([getBytes(c.data.game, "the gun data"), getBytes(c.data.models, "the gun models")]);
+    rust = await bootRust(c, gd, models);
+    return;
+  }
   importScripts(`${c.pyodide}pyodide.js`);
   say({ t: "boot", msg: "Starting the simulator engine…" });
   // everything downloads side by side
@@ -23,6 +66,7 @@ async function boot(c) {
     getBytes(c.data.game, "the gun data"),
     getBytes(c.data.models, "the gun models"),
   ]);
+  const rs = bootRust(c, gd, models);
   py = p;
   say({ t: "boot", msg: "Loading guns and attachments…" });
   const dir = c.source === "test" ? "/app/data/test" : "/app/data";
@@ -48,40 +92,84 @@ def handle(method, path, q_json, raw):
     code, data, ctype, extra = r
     return [code, data, ctype, json.dumps(extra)]
 `);
+  rust = await rs;
 }
 
 /* a job's view of the worker pool: same calls as the local app's process pool */
 const POOL_PY = `
 import json, pickle, time
+import numpy as np
 from recoilsim import optimizer, webapi
 from recoilsim.export import BatchJob
 from recoilsim.optimizer import OptimizeJob
 from recoilsim.webapi import _clean
 
+_EDIT_KEYS = ("recoil_overrides", "stat_overrides")
+
+def _rust_args(a):
+    """optimizer._eval_task's args as JSON for the Rust engine (the edits go to it separately)."""
+    w, atts, settings, metric, runs, seed, ws = a
+    s = {k: v for k, v in (settings or {}).items() if k not in _EDIT_KEYS}
+    if isinstance(seed, (int, np.integer)) and not isinstance(seed, bool):
+        seed = str(int(seed))  # exactly, however big
+    return json.dumps([w, atts, s, metric, int(runs), seed, bool(ws)], separators=(",", ":"), allow_nan=False)
+
+def _num(x):
+    return float(x) if isinstance(x, str) else x  # "nan" / "inf" / "-inf"
+
+def _rust_result(r):
+    """The Rust engine's answer -> what optimizer.evaluate() returns; None if it couldn't."""
+    if r is None or r.code != 200:
+        return None
+    j = json.loads(r.data)
+    parts = {k: _num(v) for k, v in j["parts"].items() if k != "batches"}
+    if j["parts"].get("batches") is not None:
+        parts["batches"] = np.array([[_num(x) for x in row] for row in j["parts"]["batches"]], dtype=np.float64)
+    if j.get("K"):
+        fifth = np.frombuffer(bytes(r.k.to_py()), dtype=np.uint8).astype(bool).reshape(j["K"]["n"], j["K"]["g"])
+    elif j.get("per_run") is not None:
+        fifth = np.array([_num(x) for x in j["per_run"]], dtype=np.float64)
+    else:
+        fifth = None
+    return (_num(j["score"]), _num(j["stderr"]), _num(j["third"]), j["summary"], fifth, parts)
+
 class _Future:
-    """One setup to score: on another worker if there are any, else right here."""
+    """One setup to score: by the Rust engine (on another worker if there are any, else right
+    here), else by Python right here."""
     def __init__(self, pool, fn, args):
         self.pool, self.fn, self.args, self.p, self.v, self.got = pool, fn, args, None, None, False
-        if pool.parallel:
-            self.p = pool.send(pickle.dumps(args))
+        self.rs = pool.rust and fn is optimizer._eval_task
+        if self.rs:
+            try:
+                self.js = _rust_args(args[0])
+            except (TypeError, ValueError):
+                self.rs = False
+        if pool.parallel and self.rs:
+            self.p = pool.send(self.js)
+        elif pool.parallel and not pool.rust:
+            self.p = pool.send(to_js_bytes(pickle.dumps(args)))
     def result(self, timeout=None):
         if not self.got:
+            v = None
             if self.p is not None:
                 from pyodide.ffi import run_sync
-                self.v = pickle.loads(run_sync(self.p).to_bytes())
-            else:
-                self.v = self.fn(*self.args)
-            self.got, self.p = True, None
+                r = run_sync(self.p)
+                v = _rust_result(r) if self.rs else pickle.loads(r.to_bytes())
+            elif self.rs:
+                v = _rust_result(js_eval(self.js))
+            if v is None:
+                v = self.fn(*self.args)
+            self.v, self.got, self.p = v, True, None
             self.pool.tick()
         return self.v
     def cancel(self):
         return True
 
 class _Pool:
-    def __init__(self, parallel):
-        self.parallel, self.job, self.last = parallel, None, 0.0
+    def __init__(self, parallel, rust):
+        self.parallel, self.rust, self.job, self.last = parallel, rust, None, 0.0
     def send(self, data):
-        return js_send(to_js_bytes(data))
+        return js_send(data)
     def submit(self, fn, *args):
         return _Future(self, fn, args)
     def map(self, fn, *its, **kw):
@@ -97,11 +185,13 @@ def to_js_bytes(b):
     from pyodide.ffi import to_js
     return to_js(b)
 
-def run_job(kind, body_json, jid, parallel):
+def run_job(kind, body_json, jid, parallel, rust):
     body = json.loads(body_json)
     if isinstance(body.get("settings"), dict):
         app.gd.set_edits(body["settings"])
-    pool = _Pool(parallel)
+    if rust:
+        js_edits(json.dumps(app.gd.edits_json(), separators=(",", ":")))
+    pool = _Pool(parallel, rust)
     job = BatchJob(app.gd, body) if kind == "batch" else OptimizeJob(app.gd, body)
     job.id, job.kind, job.pool, pool.job = jid, kind, pool, job
     pool.tick(True)
@@ -119,7 +209,8 @@ function pump() {
   }
 }
 async function runJob(m) {
-  // scoring on several workers needs Python to wait for them (JSPI); without it the job scores one by one
+  // scoring on several workers needs Python to wait for them (JSPI); without it the job scores one
+  // by one, right here (by the Rust engine if it's running, which is fast anyway)
   let parallel = false;
   await py.runPythonAsync("from pyodide.ffi import can_run_sync\n_can = can_run_sync()");
   if (m.ports && m.ports.length && py.globals.get("_can")) {
@@ -128,41 +219,76 @@ async function runJob(m) {
       const w = { port, load: 0 };
       port.onmessage = (e) => {
         const p = pending.get(e.data.id); pending.delete(e.data.id); w.load--;
-        if (e.data.err) p.rej(new Error(e.data.err)); else p.res(e.data.data);
+        if (e.data.err) p.rej(new Error(e.data.err)); else p.res(e.data);
         pump();
       };
       return w;
     });
   }
+  // the eval workers run Rust only: without it here (it failed to start) they can't help
+  const useRust = !!rust && (!parallel || !!m.rustEvals);
+  if (parallel && !!m.rustEvals !== !!rust) parallel = false;
   py.globals.set("js_status", (s) => say({ t: "status", id: m.id, status: s }));
-  py.globals.set("js_send", (u8) => new Promise((res, rej) => { waiting.push({ id: ++seq, data: u8.slice ? u8.slice() : u8, res, rej }); pump(); }));
-  py.globals.set("_job", py.toPy([m.kind, m.body, m.id, parallel]));
-  say({ t: "jobmode", id: m.id, parallel, workers: evals.length });
+  py.globals.set("js_send", (d) => {
+    const p = new Promise((res, rej) => {
+      waiting.push({ id: ++seq, data: typeof d === "string" ? d : d.slice(), res: useRust ? res : (r) => res(r.data), rej }); pump();
+    });
+    // a Rust helper that couldn't score it: Python does it here instead
+    return useRust ? p.catch((err) => ({ code: 500, data: JSON.stringify({ error: String(err) }) })) : p;
+  });
+  py.globals.set("js_eval", (s) => rustCall((e) => { const data = e.eval(s); return { code: e.code, data, k: e.take_k() }; }));
+  py.globals.set("js_edits", (s) => {
+    rustCall((e) => e.set_edits(s));
+    for (const w of evals) w.port.postMessage({ t: "edits", data: s });
+  });
+  py.globals.set("_job", py.toPy([m.kind, m.body, m.id, parallel, useRust]));
+  say({ t: "jobmode", id: m.id, parallel, workers: parallel ? evals.length : 0, rust: useRust });
   await py.runPythonAsync(POOL_PY + "\nrun_job(*_job)\n");
+}
+
+/* a page request: the Rust engine's answer if it has one, else Python's */
+function request(m) {
+  if (m.method === "POST" && RUST_PATHS.has(m.path)) {
+    const body = m.raw ? new TextDecoder().decode(new Uint8Array(m.raw)) : "{}";
+    const r = rustCall((e) => { const data = e.handle(m.method, m.path, body); return { code: e.code, data }; });
+    if (r && r.code !== 501) return { code: r.code, data: r.data, ctype: "application/json", extra: JSON.stringify({ "X-Engine": "rust" }) };
+  }
+  const h = py.globals.get("handle");
+  const r = h(m.method, m.path, JSON.stringify(m.q || {}), m.raw ? new Uint8Array(m.raw) : undefined);
+  const [code, data, ctype, extra] = [r.get(0), r.get(1), r.get(2), r.get(3)];
+  const out = typeof data === "string" ? data : data.toJs().slice();
+  r.destroy(); h.destroy();
+  return { code, data: out, ctype, extra };
+}
+
+/* an eval worker's end of a job's channel */
+function serveEvals(port) {
+  if (cfg.rust) {
+    port.onmessage = (x) => {
+      const d = x.data;
+      if (d.t === "edits") { rustCall((e) => e.set_edits(d.data)); return; }
+      const r = rustCall((e) => { const data = e.eval(d.data); return { code: e.code, data, k: e.take_k() }; });
+      if (!r) port.postMessage({ id: d.id, err: "the Rust engine isn't running" });
+      else port.postMessage({ id: d.id, code: r.code, data: r.data, k: r.k }, r.k ? [r.k.buffer] : []);
+    };
+    return;
+  }
+  // a site built without the Rust engine: Python scores here as well
+  py.runPython("import pickle\nfrom recoilsim import optimizer\ndef ev(b):\n    from pyodide.ffi import to_js\n    return to_js(pickle.dumps(optimizer._eval_task(*pickle.loads(b.to_bytes()))))\n");
+  const ev = py.globals.get("ev");
+  port.onmessage = (x) => {
+    try { const u = ev(x.data.data); port.postMessage({ id: x.data.id, data: u }, [u.buffer]); }
+    catch (err) { port.postMessage({ id: x.data.id, err: String(err) }); }
+  };
 }
 
 self.onmessage = async (e) => {
   const m = e.data;
   try {
-    if (m.t === "boot") { await boot(m.cfg); say({ t: "ready" }); }
-    else if (m.t === "req") {
-      const h = py.globals.get("handle");
-      const r = h(m.method, m.path, JSON.stringify(m.q || {}), m.raw ? new Uint8Array(m.raw) : undefined);
-      const [code, data, ctype, extra] = [r.get(0), r.get(1), r.get(2), r.get(3)];
-      const out = typeof data === "string" ? data : data.toJs().slice();
-      r.destroy(); h.destroy();
-      say({ t: "res", id: m.id, code, data: out, ctype, extra });
-    } else if (m.t === "job") await runJob(m);
-    else if (m.t === "port") {
-      const port = m.port;
-      py.runPython("import pickle\nfrom recoilsim import optimizer\ndef ev(b):\n    from pyodide.ffi import to_js\n    return to_js(pickle.dumps(optimizer._eval_task(*pickle.loads(b.to_bytes()))))\n");
-      const ev = py.globals.get("ev");
-      port.onmessage = (x) => {
-        try { const u = ev(x.data.data); port.postMessage({ id: x.data.id, data: u }, [u.buffer]); }
-        catch (err) { port.postMessage({ id: x.data.id, err: String(err) }); }
-      };
-      say({ t: "evalready" });
-    }
+    if (m.t === "boot") { await boot(m.cfg); say({ t: "ready", rust: { ...rustInfo } }); }
+    else if (m.t === "req") say({ t: "res", id: m.id, ...request(m) });
+    else if (m.t === "job") await runJob(m);
+    else if (m.t === "port") { serveEvals(m.port); say({ t: "evalready", rust: !!rust }); }
   } catch (err) {
     const msg = String((err && err.message) || err);
     if (m.t === "req") say({ t: "res", id: m.id, code: 500, data: JSON.stringify({ error: msg.split("\n").filter(Boolean).pop() }), ctype: "application/json", extra: "{}" });

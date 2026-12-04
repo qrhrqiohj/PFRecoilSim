@@ -11,4 +11,5 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 recoilsim-core = { path = "../recoilsim-core" }
+serde_json = "1"
 wasm-bindgen = "=0.2.130"  # must match the wasm-bindgen CLI exactly (cargo install wasm-bindgen-cli --version 0.2.130)

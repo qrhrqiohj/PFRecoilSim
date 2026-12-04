@@ -5,40 +5,95 @@ the simulation hot loop (`docs/rust-prototype/`).*
 
 ## Status
 
-**Phase 0 is done (4 December 2026).**
+**Phase 1 is done and live (4 December 2026).** The site's pattern view, gun stats and every search's
+scoring run on the Rust engine. Python still runs the searches' logic, the other requests, the editors
+and anything edited in the Recoil / Gun stats tabs.
 
-- **Toolchain:** Rust 1.100.1 (MSVC, using the Build Tools 2022 already on this PC), the
-  `wasm32-unknown-unknown` target, and `wasm-bindgen-cli` 0.2.130.
-- **Workspace:** `Cargo.toml` at the root, with two crates:
-  - `crates/recoilsim-core`: the engine, no browser code;
-  - `crates/recoilsim-wasm`: the browser wrapper.
-- **numpy's random numbers in Rust** (`crates/recoilsim-core/src/rng.rs`): PCG64 and SeedSequence,
-  `random()`, and `integers()`. They're identical to numpy **bit for bit** for 12 seeds (seeds over
-  2^64 included) in:
-  - native Rust: `cargo test`;
-  - the WebAssembly build in Node: `crates/recoilsim-wasm/check_node.js`;
-  - the browser: a local test page, 204 / 204 numbers the same; the module loads in 9 ms and draws
-    10 million numbers in about 105 ms.
-- **Golden data:** `python tools/golden.py` writes:
-  - numpy's numbers, kept in git;
-  - every gun (bare, aimed, 50 studs) plus 7 variations (hip fire, crouch + controller, drop at 300
-    studs, attachments, burst, shotgun from the hip, replay track), run through the Python engine:
-    compiled stats, recoil, animations, pose, shot plan, and exact impacts, hit parts, damage and
-    travel times. That's 309 prod and 314 test cases in `crates/golden/`, which isn't in git
-    because it depends on the data.
-- **Build:** `python tools/build_wasm.py` builds the WebAssembly module, generates its JS
-  bindings, and checks the build against numpy.
+### What phase 1 ported (`crates/recoilsim-core/src/`, ~5,400 lines)
+
+| Module | Python it matches | What it does |
+|---|---|---|
+| `value.rs` | `lua.py` | Lua-style tables: insertion order, `pairs()` order (array part, then numbers, then the rest), `#t`, `table.insert/remove` |
+| `modifiers.rs` | `modifiers.py` | attachment modifiers: setters, adders, inserters, removers, relative and true multipliers, by path |
+| `gamedata.rs` | `gamedata.py` | data loading, compile (cached), fire-rate animation cap, damage graph sorting, fire pose, edited guns (`set_edits`) |
+| `models.rs` | `models.py` | gun models, sight / barrel positions, aim and fire poses |
+| `recoil.rs`, `springs.rs` | `simulate.py` | recoil tables, springs (dt rounded to 12 places as Python does) |
+| `plan.rs` | `simulate.plan_shots` | fire modes, bursts, trigger holds, click rate, chambering and the other special cases |
+| `simulate.rs` | `simulate.simulate` | the simulation: recoil, spread, pellets, drop, hitboxes, damage, travel time, replay track |
+| `np.rs`, `pyround.rs` | numpy / Python | numpy's pairwise sum, mean, std, nanmean, nanmedian, interp, arange; Python's `round` |
+| `analysis.rs` | `analysis.py`, parts of `optimizer.py` | kill stats, one-shot / First STK profiles, heatmap, summaries, handling score |
+| `evaluate.rs` | `optimizer.evaluate` | scoring one search candidate (every goal) |
+| `api.rs` | `webapi.py` | `/api/simulate`, `/api/stats`, `/api/oneshot_info`, answered exactly as Python does |
+
+### How it's checked
+
+`python tools/golden.py sim` runs the Python engine and writes its answers to `crates/golden/`;
+`cargo test --release -p recoilsim-core` must give the same:
+
+- **every gun, bare and in 7 variations** (309 prod + 314 test cases): stats, recoil and animations
+  identical, pose to 1e-12, shot plans identical, impacts / damage / travel times to 1e-9, hit parts:
+  0 different of 29,238 + 29,649 bullets;
+- **every gun with every single attachment** compiled (41,135 + 41,941 pairs): identical;
+- **search evaluations** (17 + 17, every goal, edited guns included): to 1e-9;
+- **the page's requests** (9 + 9): to 1e-9.
+
+`python tools/build_wasm.py` then builds the WebAssembly module and runs the request and evaluation
+cases again through it in Node (the browser's floating-point maths: same answers). In practice the
+scores come out bit for bit the same; climb / spread / aim sometimes differ in the last bit (numpy's
+summation order), which never changed a search's choices in the tests below.
+
+**The site won't ship a Rust engine that wasn't checked.** `tools/build_site.py` builds it with
+`build_wasm.py` (and its checks), and refuses if the Python engine's code changed since the golden
+files were made (`crates/golden/engine_hash.txt`). Without the Rust toolchain, or with
+`RECOILSIM_NO_RUST=1`, it builds the site without Rust (Python does everything, as before).
+
+### How the site uses it
+
+- `web/hosted/engine-worker.js` loads the module (`recoilsim_wasm.<hash>.js` / `.wasm`) next to
+  Python. Page requests the Rust engine has go to it; it answers **501** for anything it can't do
+  (edited guns, other endpoints) and Python answers instead. If Rust fails to start or crashes, Python
+  does everything from then on.
+- **Searches and exports:** the Python job still drives the search, but every candidate is scored by
+  Rust: on the helper workers (Rust only, no Python in them) when the browser has JSPI, else right in
+  the job's worker. Edited guns go to Rust as their edited data (`GameData.edits_json()`).
+- `?rust=0` in the address makes the page use Python for everything (to compare).
+- Deviation from the plan below: phase 1 is on by default, not behind `?engine=rust`, because it
+  falls back to Python for anything it doesn't do and matched Python on everything tested.
+
+### Measured (this PC, Chrome, local build of the site)
+
+| | Python (before) | Rust |
+|---|---|---|
+| AK12 "thorough" accuracy search, 6 helpers | 44.7 s | **10.2 s** (same top 10, same scores to the last digit, 3,806 setups both) |
+| REMINGTON 870 "quick" First STK torso search, 6 helpers | 30.4 s | **15.4 s** (same top 10, 927 setups both) |
+| same, no helpers (browsers without JSPI) | – | 19.1 s |
+| edited AK12 (recoil x1.3, 750 RPM, 40 rounds), "quick", no helpers | native Python, 603 setups | 9.9 s, same 603 setups and top 10 |
+| pattern, AK12, 500 mags | ~300 ms | 16 ms |
+| pattern, AK12, 3,000 mags (request, heatmap and cloud included) | – | 42–70 ms |
+| Rust engine start in the page (download, compile, data) | – | ~1.7 s, alongside Python's start |
+
+Native Rust (`cargo run --release --example bench`): AK12 3,000 mags 14.5 ms (Python 169 ms), one
+search candidate 1.2 ms (Python ~30 ms), First STK R870 candidate 7.8 ms.
+
+What's left of a search's time is mostly Python: starting Pyodide in the job's worker (~4 s), the
+search logic and compiling each candidate in Python. That's phase 2.
+
+- **Memory:** a Rust engine holds ~240 MB (the parsed data, ~16x its JSON). Python helpers held more.
+  Loading grows the WebAssembly memory in one step: grown bit by bit as the data was parsed, loading
+  took ~4 s in Node (see `RustEngine::new`).
 
 **Commands**
 
 ```
-cargo test -p recoilsim-core        Rust tests (numpy numbers, golden files)
-python tools/golden.py              refresh the golden data (after a data update or an engine change)
-python tools/build_wasm.py          build target/wasm-pkg/web (+ node) and check it
+cargo test --release -p recoilsim-core     Rust tests (numpy numbers, golden files)
+python tools/golden.py sim                  refresh the golden files (after a data update or ANY engine change)
+python tools/build_wasm.py                  build target/wasm-pkg/{web,worker,node} and check it in Node
+python tools/build_site.py                  the site (builds and checks the Rust engine first)
 ```
 
-**Next: phase 1** (load the data and compile setups, `plan_shots`, springs, `simulate`), checked
-case by case against `crates/golden/`.
+**Phase 0 (4 December 2026):** toolchain (Rust 1.100.1 MSVC, `wasm32-unknown-unknown`,
+`wasm-bindgen-cli` 0.2.130), the workspace, numpy's PCG64 / SeedSequence bit for bit (native, Node,
+browser), the golden exporter and `build_wasm.py`.
 
 ## Short answer
 

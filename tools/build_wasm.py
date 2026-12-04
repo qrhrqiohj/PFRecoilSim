@@ -4,8 +4,10 @@
 
 Needs the Rust toolchain (rustup, the wasm32-unknown-unknown target) and wasm-bindgen-cli at the
 exact version crates/recoilsim-wasm pins (cargo install wasm-bindgen-cli --version <it>).
-Writes <out>/web (for pages: ES module + .wasm) and <out>/node (for checks), then runs
-crates/recoilsim-wasm/check_node.js on the build.
+Writes <out>/web (for pages: ES module + .wasm), <out>/worker (a classic script for web
+workers: tools/build_site.py puts it on the site) and <out>/node (for checks), then runs
+crates/recoilsim-wasm/check_node.js on the build: numpy's random numbers, and the page's
+requests and search evaluations against the Python engine's (crates/golden/).
 """
 from __future__ import annotations
 
@@ -42,10 +44,12 @@ def main():
     os.environ["PATH"] = f"{CARGO_BIN}{os.pathsep}{os.environ.get('PATH', '')}"
     run(tool("cargo"), "build", "-p", "recoilsim-wasm", "--target", "wasm32-unknown-unknown", "--release")
     wasm = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "recoilsim_wasm.wasm"
-    for target in ("web", "node"):
+    # web: ES module for pages; worker: a classic script for importScripts() (the site's workers);
+    # node: for the checks
+    for target, flag in (("web", "web"), ("worker", "no-modules"), ("node", "nodejs")):
         d = out / target
         shutil.rmtree(d, ignore_errors=True)
-        run(wb, wasm, "--target", "nodejs" if target == "node" else "web", "--out-dir", d)
+        run(wb, wasm, "--target", flag, "--out-dir", d)
     run("node", ROOT / "crates" / "recoilsim-wasm" / "check_node.js", out / "node")
     size = (out / "web" / "recoilsim_wasm_bg.wasm").stat().st_size
     print(f"built {out / 'web'} ({size / 1024:.0f} KB of wasm)")
