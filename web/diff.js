@@ -89,6 +89,23 @@ function ddKey(mark, text) {
     .replace(/\b(slightly|significantly|increased|decreased|increases|decreases|changed|changes|adjusted|adjusts|now|no longer)\b/g, " ")
     .replace(/\s+/g, " ").trim();
 }
+/* raw recoil, as diff.py names it: "aimCameraBodyRecovery" -> "aim camera recovery"; the
+   numbers of a spring: damping, speed, mean (the climb), variance (the spread) */
+const DD_COLS = ["damping", "speed", "mean", "variance"];
+const DD_PARTS = { CameraBody: "camera", Rotation: "rotation", Translation: "translation", CameraHead: "head camera" };
+function ddRecoilPart(g) {
+  const rec = g.endsWith("Recovery"), base = rec ? g.slice(0, -8) : g, part = DD_PARTS[base.slice(3)];
+  return /^(aim|hip)/.test(base) && part ? `${base.slice(0, 3)} ${part}${rec ? " recovery" : ""}` : null;
+}
+/* "aimCameraBody+hipCameraBody.x.1.3" (how changelogs before 4 December wrote an attachment's
+   raw recoil) -> [["aim camera x1", "mean"], ["hip camera x1", "mean"]], or null */
+function ddOldRecoilPath(t) {
+  const segs = t.split(".");
+  if (segs.length !== 4) return null;
+  const [gs, axs, ls, cs] = segs.map((x) => x.split("+"));
+  if (!gs.every(ddRecoilPart) || !axs.every((a) => /^[xyz]$/.test(a)) || !ls.every((l) => /^\d+$/.test(l)) || !cs.every((c) => DD_COLS[c - 1])) return null;
+  return gs.flatMap((g) => axs.flatMap((a) => ls.flatMap((l) => cs.map((c) => [`${ddRecoilPart(g)} ${a}${l}`, DD_COLS[c - 1]]))));
+}
 function parseChangelog(text, opt) {
   const all = text.replace(/^﻿/, "").replace(/\r\n?/g, "\n").split("\n");
   const head = all.slice(0, 12).join("\n").match(/UPDATE\s*\n\s*\((\d{1,2}\/\d{1,2}\/\d{2,4})\)/);
@@ -98,7 +115,7 @@ function parseChangelog(text, opt) {
   let section = "", entry = null, block = "";
   const getEntry = (name) => {
     const k = `${section}\n${name}`.toUpperCase();
-    if (!out.entries.has(k)) { out.entries.set(k, { section, name, lines: new Map(), dots: new Map(), blocks: new Set(), newBlocks: new Set(), superBlocks: new Set(), isNew: false, isSuper: false }); out.order.push(k); }
+    if (!out.entries.has(k)) { out.entries.set(k, { section, name, lines: new Map(), dots: new Map(), dotParts: new Map(), blocks: new Set(), newBlocks: new Set(), superBlocks: new Set(), isNew: false, isSuper: false }); out.order.push(k); }
     return out.entries.get(k);
   };
   for (const raw of all.slice(Math.max(0, i + 1))) {
@@ -141,8 +158,25 @@ function parseChangelog(text, opt) {
     else { const d = rest.match(/^(.*?)\s*\(([^()]*)\)\s*$/); if (d && (/->|%|\d/.test(d[2]) || /attachment!$/.test(d[1]))) { rest = d[1].trim(); detail = d[2].trim(); } }
     // the raw recoil numbers, kept even when they're not shown: they tell whether the
     // recoil itself changed
-    if (mark === "·") { entry.dots.set(`${block.toUpperCase()}
-${rest}`, detail); out.dots = true; }
+    if (mark === "·") {
+      const old = ddOldRecoilPath(rest);
+      if (old) {
+        for (const [k, col] of old) {
+          const dk = `${block.toUpperCase()}\n${k}`, parts = entry.dotParts.get(dk) || new Map();
+          parts.set(col, detail);
+          entry.dotParts.set(dk, parts);
+          const det = DD_COLS.filter((c) => parts.has(c)).map((c) => `${c} ${parts.get(c)}`).join(", ");
+          entry.dots.set(dk, det);
+          out.dots = true;
+          if (!opt.recoil) continue;
+          const lk = `${block.toUpperCase()}\n${ddKey("·", k)}`, ex = entry.lines.get(lk);
+          if (ex) { ex.detail = det; ex.raw = `${k}: ${det}`; } else { entry.lines.set(lk, { mark, text: k, detail: det, block, sep: "", kind: "", raw: `${k}: ${det}` }); out.lines++; }
+        }
+        continue;
+      }
+      entry.dots.set(`${block.toUpperCase()}\n${rest}`, detail);
+      out.dots = true;
+    }
     if (mark === "·" && !opt.recoil) continue;
     if (!opt.looks && DD_LOOKS.test(`${mark} ${rest}`)) continue;
     let key = `${block.toUpperCase()}\n${ddKey(mark, rest)}`, n = 1;
@@ -273,7 +307,8 @@ function ddRecoilBlock(o, n, B, dots) {
       // the spray didn't move: only the look of it (translation, head camera), or nothing
       // anyone would notice
       const txt = (ls) => ls.map(([, l]) => l.text).sort().join("\n");
-      const shared = moved && moved.length && moved.every((k) => /^(aim|hip)[A-Z]\w*(\+\w+)*\./.test(k)) && ddSharedRecoil(moved, ra, rb, B);
+      const pctOf = (k) => /%/.test(`${ra.get(`${B}\n${k}`) || ""} ${rb.get(`${B}\n${k}`) || ""}`);
+      const shared = moved && moved.length && moved.every(pctOf) && ddSharedRecoil(moved, ra, rb, B);
       if (shared) lines.push(shared);
       else if (moved && moved.every((k) => / (translation|head camera) |^(aim|hip)(Translation|CameraHead)/.test(k))) lines.push(["⚪", `${now ? "Adjusts" : "Adjusted"} visual recoil!`, ""]);
       else if (txt(la) !== txt(lb) || (!la.length && !lb.length && moved)) lines.push(["⚪", `${now ? "Adjusts" : "Adjusted"} ${[...la, ...lb].every(([, l]) => /visual/i.test(l.text)) ? "visual " : pre}recoil!`, ""]);
@@ -293,22 +328,26 @@ function ddRecoilBlock(o, n, B, dots) {
   return { keys: [...a, ...b].map(([k]) => k), lines };
 }
 /* an attachment several guns share: which way its raw recoil multipliers moved from test
-   place to test place ("aimCameraBody.x.1.3: -10.7% -> -16.7%"), worded like diff.py
+   place to test place ("aim camera x1: mean -10.7% -> -16.7%"), worded like diff.py
    shared_recoil: the mean (3) is the climb, the variance (4) the spread, smaller is less */
 function ddSharedRecoil(moved, ra, rb, B) {
   const pct = (v) => (v === "none" ? 0 : /^[+-]?[\d.]+%$/.test(v) ? parseFloat(v) / 100 : null);
-  const ms = [], groups = moved.flatMap((k) => k.split(".")[0].split("+"));
-  const visual = (g) => /Translation|CameraHead/.test(g);
-  if (groups.every(visual)) return ["⚪", "Adjusts visual recoil!", ""];
-  const pre = groups.some((g) => g.startsWith("aim") && !visual(g)) ? "" : "hipfire ";
+  const ms = [], visual = (k) => / (translation|head camera) /.test(k);
+  if (moved.every(visual)) return ["⚪", "Adjusts visual recoil!", ""];
+  const pre = moved.some((k) => k.startsWith("aim") && !visual(k)) ? "" : "hipfire ";
+  const adjusts = ["⚪", `Adjusts ${pre}recoil!`, ""];
   for (const k of moved) {
-    const segs = k.split("."), gs = segs[0].split("+").filter((g) => !visual(g)), cols = segs[segs.length - 1].split("+");
-    if (!gs.length) continue;
-    const a = ddArrow(ra.get(`${B}\n${k}`) || ""), b = ddArrow(rb.get(`${B}\n${k}`) || "");
-    const x = pct(a ? a[1] : b ? b[0] : "none"), y = pct(b ? b[1] : a ? a[0] : "none");
-    if (x === null || y === null || segs.length < 4 || gs.some((g) => g.endsWith("Recovery")) || cols.some((c) => c !== "3" && c !== "4")) return ["⚪", `Adjusts ${pre}recoil!`, ""];
-    if (1 + x <= 0) return ["⚪", `Adjusts ${pre}recoil!`, ""];
-    for (const c of cols) if (Math.abs(y - x) > 1e-9) ms.push([c === "3" ? "climb" : "spread", 1 + x, 1 + y]);
+    if (visual(k)) continue;
+    const A = ddFields(ra.get(`${B}\n${k}`)), Bf = ddFields(rb.get(`${B}\n${k}`));
+    for (const c of new Set([...A.keys(), ...Bf.keys()])) {
+      const a = A.get(c), b = Bf.get(c);
+      const x = pct(a ? a[1] : b ? b[0] : "none"), y = pct(b ? b[1] : a ? a[0] : "none");
+      if (x === null || y === null || 1 + x <= 0) return adjusts;
+      if (Math.abs(y - x) < 1e-9) continue;
+      // the climb (mean) and the spread (variance) of the spring; recovery and the rest: no way to tell
+      if (/recovery/.test(k) || (c !== "mean" && c !== "variance")) return adjusts;
+      ms.push([c === "mean" ? "climb" : "spread", 1 + x, 1 + y]);
+    }
   }
   return ddRecoilWording(ms, pre);
 }

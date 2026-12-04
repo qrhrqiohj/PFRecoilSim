@@ -482,9 +482,6 @@ def shared_lines(old, new):
         mul = "ultipliers" in t
         keys = path[0] if isinstance(path[0], tuple) else (path[0],)
         if "recoil" in keys:
-            where = ".".join("+".join(map(str, p)) if isinstance(p, tuple) else str(p) for p in path[1:])
-            f = pct if mul else (lambda v: "none" if v is None else json.dumps(v)[:60])
-            raw.append(["recoil", f"\t· {where}: {f(x)} -> {f(y)}"])
             rec.append((path[1:], x, y, mul))
             continue
         for key in keys:
@@ -519,10 +516,55 @@ def shared_lines(old, new):
                 out.append(Change(key, 0, f"Changed {label}!", f"{sh(x)} -> {sh(y)}"))
     if rec:
         out.append(shared_recoil(rec))
+        raw = shared_recoil_lines(rec)
     lines = [c.render() for c in ordered(out)]
     if vis:
         lines.append(["visual", line(SAME, f"Updated looks / sight! [{', '.join(dict.fromkeys(vis))}]")])
     return lines + raw
+
+
+def recoil_part(g):
+    """"aimCameraBodyRecovery" -> "aim camera recovery", as recoil_lines names them."""
+    rec = g.endswith("Recovery")
+    base = g[:-8] if rec else g
+    part = PARTS.get(base[3:]) if base[:3] in ("aim", "hip") else None
+    return f"{base[:3]} {part}{' recovery' if rec else ''}" if part else g
+
+
+def shared_recoil_lines(rec):
+    """An attachment's raw recoil multipliers, one line per spring like a gun's
+    ("· aim camera x1: mean -10.7% -> -16.7%, variance none -> +5%")."""
+    import itertools
+    cells = {}
+    for path, x, y, mul in rec:
+        parts = [p if isinstance(p, tuple) else (p,) for p in path]
+        for g, ax, i, c in itertools.product(*parts) if len(parts) == 4 else ():
+            cells.setdefault((g, ax, i), {}).setdefault(c, []).append((x, y, mul))
+        if len(parts) != 4:  # not one number of one spring: as the game has it
+            where = ".".join("+".join(map(str, p)) for p in parts)
+            cells.setdefault((where, None, None), {}).setdefault(None, []).append((x, y, mul))
+    from .recoil_edit import GROUPS
+    order = {g: n for n, g in enumerate(x for g in GROUPS for x in (g, g + "Recovery"))}
+    out = []
+    for (g, ax, i), cols in sorted(cells.items(), key=lambda kv: (order.get(kv[0][0], 99), str(kv[0][1]), kv[0][2] or 0)):
+        said = []
+        for c in sorted(cols, key=lambda c: (not isinstance(c, int), str(c) if not isinstance(c, int) else "", c if isinstance(c, int) else 0)):
+            vs = cols[c]
+            if all(m for *_, m in vs):  # multipliers on one number multiply
+                net = lambda k: None if all(v[k] is None for v in vs) else math.prod(1 if v[k] is None else v[k] for v in vs)
+                a, b = net(0), net(1)
+                if a == b or (a is not None and b is not None and abs(a - b) < 1e-9):
+                    continue
+                f = pct
+            else:
+                a, b = vs[-1][0], vs[-1][1]
+                f = lambda v: "none" if v is None else json.dumps(v)[:60]
+            name = COLS[c - 1] if isinstance(c, int) and 1 <= c <= len(COLS) else "" if c is None else str(c)
+            said.append(f"{name + ' ' if name else ''}{f(a)} -> {f(b)}")
+        if said:
+            where = g if ax is None else f"{recoil_part(g)} {ax}{i}"
+            out.append(["recoil", f"\t· {where}: {', '.join(said)}"])
+    return out
 
 
 def one_line(t):
