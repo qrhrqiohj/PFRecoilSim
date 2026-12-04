@@ -1,5 +1,8 @@
 /* RecoilSim's engines inside a web worker (hosted build only).
-   Roles:  main  answers API requests        (handle)
+   Roles:  main  answers API requests        (request): the Rust engine only; what it can't answer
+                 comes back marked "py" and hosted.js asks the py worker (Python only when the
+                 site has no Rust engine or it couldn't start)
+           py    the Python engine for those requests (editors, 3D model, edited guns...)
            job   runs one search / export    (runJob), reporting its status as it goes: a search
                  on the Rust engine alone (runRustSearch), exports and edited guns in Python
                  (started only then)
@@ -17,7 +20,7 @@ const getBytes = async (url, what) => {
   return new Uint8Array(await r.arrayBuffer());
 };
 const gunzip = async (u8) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
-const RUST_PATHS = new Set(["/api/simulate", "/api/stats", "/api/oneshot_info"]);
+const RUST_PATHS = new Set(["/api/simulate", "/api/stats", "/api/oneshot_info", "/api/weapon", "/api/attachment_groups"]);
 const rustInfo = { ok: false, ms: 0, error: null };
 
 /* the Rust engine from the downloaded (gzipped) data; null if it can't start (Python does it all) */
@@ -55,14 +58,16 @@ const getData = (c) => data || (data = Promise.all([getBytes(c.data.game, "the g
 
 async function boot(c) {
   cfg = c;
-  if ((c.role === "eval" || c.role === "job") && c.rust) {
-    // a search's helper, or a job (which only starts Python if it needs it): the Rust engine first
-    say({ t: "boot", msg: "Starting the search engine…" });
+  if (c.role === "py") return bootPython(c, false);
+  if (c.rust) {
+    // the page's engine, a search's helper, or a job (which only starts Python if it needs it):
+    // the Rust engine first
+    say({ t: "boot", msg: c.role === "main" ? "Starting the simulator engine…" : "Starting the search engine…" });
     const [gd, models] = await getData(c);
     rust = await bootRust(c, gd, models);
     if (rust || c.role === "eval") return;
   }
-  await bootPython(c, !rust);
+  await bootPython(c, false);
 }
 
 /* the Python engine (and the Rust one alongside when `withRust`) */
@@ -316,6 +321,8 @@ function request(m) {
     const r = rustCall((e) => { const data = e.handle(m.method, m.path, body); return { code: e.code, data }; });
     if (r && r.code !== 501) return { code: r.code, data: r.data, ctype: "application/json", extra: JSON.stringify({ "X-Engine": "rust" }) };
   }
+  // no Python here: the page asks the py worker
+  if (!py) return { py: true };
   const h = py.globals.get("handle");
   const r = h(m.method, m.path, JSON.stringify(m.q || {}), m.raw ? new Uint8Array(m.raw) : undefined);
   const [code, data, ctype, extra] = [r.get(0), r.get(1), r.get(2), r.get(3)];
@@ -348,7 +355,7 @@ function serveEvals(port) {
 self.onmessage = async (e) => {
   const m = e.data;
   try {
-    if (m.t === "boot") { await boot(m.cfg); say({ t: "ready", rust: { ...rustInfo } }); }
+    if (m.t === "boot") { await boot(m.cfg); say({ t: "ready", rust: { ...rustInfo }, python: !!py }); }
     else if (m.t === "req") say({ t: "res", id: m.id, ...request(m) });
     else if (m.t === "job") await runJob(m);
     else if (m.t === "port") { serveEvals(m.port); say({ t: "evalready", rust: !!rust }); }

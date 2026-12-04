@@ -284,6 +284,39 @@ impl GameData {
         opts.into_iter().map(|x| x.1).collect()
     }
 
+    /// Every slot's options as the page lists them (gamedata.attachment_options): name, shown
+    /// name, category, description, kills to unlock, test-only; in the game's loadout order.
+    pub fn attachment_options(&self, weapon: &str) -> Map<String, Value> {
+        let mut out = Map::new();
+        for slot in SLOTS {
+            let set = self.raw_weapons.get(weapon).and_then(|w| w.get("attachments")).and_then(|a| a.get(slot));
+            let mut opts: Vec<((bool, i64, String), Value)> = vec![];
+            if let Some(Value::Object(m)) = set {
+                for (name, set_entry) in m {
+                    let a = self.raw_attachments.get(name);
+                    let field = |k: &str| a.and_then(|a| a.get(k)).filter(|v| jtruthy(v)).cloned();
+                    let nonempty = |v: Option<&Value>| v.filter(|v| jtruthy(v)).cloned();
+                    let disp = nonempty(set_entry.as_object().and_then(|o| o.get("displayname")))
+                        .or_else(|| field("displayname"))
+                        .unwrap_or_else(|| Value::String(name.clone()));
+                    let (test, kills) = (self.is_test_attachment(weapon, slot, name), self.kill_req(weapon, slot, name));
+                    let mut o = Map::new();
+                    o.insert("name".into(), Value::String(name.clone()));
+                    o.insert("displayname".into(), disp.clone());
+                    o.insert("category".into(), field("category").unwrap_or_else(|| "Unlisted".into()));
+                    o.insert("info".into(), field("info").unwrap_or_else(|| "".into()));
+                    o.insert("kills".into(), kills.into());
+                    o.insert("test".into(), test.into());
+                    let key = (test, kills, disp.as_str().map(str::to_string).unwrap_or_else(|| disp.to_string()));
+                    opts.push((key, Value::Object(o)));
+                }
+            }
+            opts.sort_by(|a, b| a.0.cmp(&b.0));
+            out.insert(slot.to_string(), Value::Array(opts.into_iter().map(|x| x.1).collect()));
+        }
+        out
+    }
+
     /// Pairs of attachments the game doesn't allow together on a gun (gamedata.conflicts).
     pub fn conflicts(&self, weapon: &str) -> Vec<[String; 2]> {
         let Some(w) = self.raw_weapons.get(weapon) else { return vec![] };

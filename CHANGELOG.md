@@ -65,6 +65,11 @@
   of setups tried. Exports and searches on guns edited in the Recoil / Gun stats tabs still run in Python (scored by Rust).
   The site's build and publish steps now check that no file names the publishing computer's folders (the Rust
   engine's file kept library source paths for its error messages).
+- **Rust engine, phase 3 (most of it): the site starts without Python.** A gun's info and the finder's option groups
+  are answered by the Rust engine (checked for every gun against the Python engine), and the gun list and the
+  every-attachment list are worked out when the site is built. So the page is ready as soon as the Rust engine is;
+  Python starts a moment later in a worker of its own, in the background, for the 3D view, the Recoil and Gun stats
+  tabs, edited guns and the every-gun export.
 - Diff: an attachment several guns share says what its recoil change does, coloured like a gun's, against what it
   did before ("🟢 Decreases recoil climb slightly more!", "Now increases recoil spread!", "No longer decreases recoil
   climb!"), from its raw numbers (the mean is the climb, the variance the spread), not "Adjusted recoil effects!

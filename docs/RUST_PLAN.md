@@ -5,10 +5,28 @@ the simulation hot loop (`docs/rust-prototype/`).*
 
 ## Status
 
-**Phases 1 and 2 are done and live (4 December 2026).** The site's pattern view, gun stats and the
-whole best-setup search run on the Rust engine: a search no longer starts Python at all. Python still
-answers the page's other requests (gun list, attachments, models, editors), runs the every-gun export
-(its candidates scored by Rust) and anything edited in the Recoil / Gun stats tabs.
+**Phases 1 and 2 are done and live, and most of phase 3 (4 December 2026).** The site's pattern view,
+gun stats, gun info, the finder's option groups and the whole best-setup search run on the Rust
+engine, and **the page starts without Python**: it's ready as soon as the Rust engine is. Python starts
+in a worker of its own a moment later, in the background, for what's left: the 3D view's model, the
+Recoil and Gun stats tabs (and anything edited in them), the every-gun export and sheet import.
+
+### Phase 3 so far: the page starts on Rust
+
+- `/api/weapon` (a gun's info: fire modes, attachments in loadout order with kills / test flags,
+  conflicts, one-shot damage, pellet conversions) and `/api/attachment_groups` (the finder's groups)
+  are in `api.rs`. Checked: **every gun's** `/api/weapon` (302 + 307) and 5 `attachment_groups`
+  requests (locks, empty locks, no locks) in the golden files.
+- `/api/catalog` and `/api/attachments_all` are the same for every visitor, so `tools/build_site.py`
+  works them out with the Python engine itself (`start_answers`: set up exactly as the site's Python
+  is) and the page reads them from files (`f/prod-catalog.<hash>.json`, 5 KB gzipped;
+  `attachments_all` 41 KB gzipped, only fetched by the export dialog).
+- `engine-worker.js`: the main worker starts only Rust. A request it can't answer comes back marked
+  `py`, and `hosted.js` sends it to the **py worker** (Python only), started 1.5 s after the page is
+  ready, or at once if something needs it sooner. Without the Rust engine (`?rust=0`, a site built
+  without it, or Rust failing to start) the main worker runs Python as before.
+- Left of phase 3: `/api/model` (the 3D view, `models.py`'s scene) and the every-gun export in Rust;
+  then Python would start only for the editors (phase 4).
 
 ### Phase 2: the search (`crates/recoilsim-core/src/search.rs`)
 
@@ -47,7 +65,8 @@ are all floats (14 groups vs 15: one more setup tried in Python, same result).
 | `np.rs`, `pyround.rs` | numpy / Python | numpy's pairwise sum, mean, std, nanmean, nanmedian, interp, arange; Python's `round` |
 | `analysis.rs` | `analysis.py`, parts of `optimizer.py` | kill stats, one-shot / First STK profiles, heatmap, summaries, handling score |
 | `evaluate.rs` | `optimizer.evaluate` | scoring one search candidate (every goal) |
-| `api.rs` | `webapi.py` | `/api/simulate`, `/api/stats`, `/api/oneshot_info`, answered exactly as Python does |
+| `api.rs` | `webapi.py` | `/api/simulate`, `/api/stats`, `/api/oneshot_info`, `/api/weapon`, `/api/attachment_groups` (phase 3), answered exactly as Python does |
+| `search.rs` | `optimizer.py` | the best-setup search (phase 2) |
 
 ### How it's checked
 
@@ -59,7 +78,8 @@ are all floats (14 groups vs 15: one more setup tried in Python, same result).
   0 different of 29,238 + 29,649 bullets;
 - **every gun with every single attachment** compiled (41,135 + 41,941 pairs): identical;
 - **search evaluations** (17 + 17, every goal, edited guns included): to 1e-9;
-- **the page's requests** (9 + 9): to 1e-9.
+- **the page's requests** (14 + 14, and every gun's `/api/weapon`): to 1e-9;
+- **whole searches** (9 + 9) and **every gun's option groups** (604 + 614): see phase 2.
 
 `python tools/build_wasm.py` then builds the WebAssembly module and runs the request and evaluation
 cases again through it in Node (the browser's floating-point maths: same answers). In practice the
@@ -99,6 +119,9 @@ files were made (`crates/golden/engine_hash.txt`). Without the Rust toolchain, o
 | pattern, AK12, 500 mags | ~300 ms | 16 ms |
 | pattern, AK12, 3,000 mags (request, heatmap and cloud included) | – | 42–70 ms |
 | Rust engine start in the page (download, compile, data) | – | ~1.7 s, alongside Python's start |
+| **page ready to use** (engine started; files from the browser's cache) | 3.3 s (`?rust=0`), ~4.5 s on the live site | **phase 3: 0.35 s** (Python ready in its own worker ~3.4 s later, in the background) |
+| a gun's info (`/api/weapon`) | – | 50–80 ms the first time (every attachment compiled to find pellet conversions), ~1.5 ms after |
+| the finder's option groups (`/api/attachment_groups`) | – | ~30 ms |
 
 Native Rust (`cargo run --release --example bench`): AK12 3,000 mags 14.5 ms (Python 169 ms), one
 search candidate 1.2 ms (Python ~30 ms), First STK R870 candidate 7.8 ms.

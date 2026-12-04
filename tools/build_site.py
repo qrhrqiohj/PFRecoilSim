@@ -112,6 +112,12 @@ def main():
     rust = rust_engine()
     if rust:
         cfg["rust"] = {"js": put("recoilsim_wasm.js", rust["js"]), "wasm": put("recoilsim_wasm_bg.wasm", rust["wasm"])}
+        # with the Rust engine the page starts without Python: the two answers it can't give are
+        # the same for every visitor, so they're worked out here
+        cfg["start"] = {}
+        for src in cfg["data"]:
+            ans = start_answers(src, cfg["sources"])
+            cfg["start"][src] = {k: put(f"{src}-{k}.json", v) for k, v in ans.items()}
 
     js = {}
     for f in sorted((ROOT / "web").glob("*.js")) + sorted((ROOT / "web").glob("*.css")) + sorted((ROOT / "web" / "hosted").glob("*.js")):
@@ -162,6 +168,34 @@ def rust_engine():
         sys.exit("The Rust engine didn't build or doesn't give the Python engine's answers (above).")
     d = pkg / "worker"
     return {"js": (d / "recoilsim_wasm.js").read_bytes(), "wasm": (d / "recoilsim_wasm_bg.wasm").read_bytes()}
+
+
+def start_answers(src, infos):
+    """/api/catalog and /api/attachments_all as the site's Python engine answers them (its data
+    without the place name, its game-version list, no version number): {name: JSON bytes}."""
+    import tempfile
+    from recoilsim import webapi
+    from recoilsim.gamedata import source_paths
+    g, m = source_paths(src)
+    saved = webapi.source_paths, webapi.read_source, webapi.source_info
+    with tempfile.TemporaryDirectory() as tmp:
+        game = Path(tmp) / "game_data.json.gz"
+        game.write_bytes(without_place(g.read_bytes()))
+        webapi.source_paths = lambda s: (game, m)
+        webapi.read_source = lambda: src
+        webapi.source_info = lambda k: infos.get(k) or {"available": False}
+        try:
+            app = webapi.App()
+            app.version = None
+            out = {}
+            for name in ("catalog", "attachments_all"):
+                code, payload = webapi.handle(app, "GET", f"/api/{name}", {}, b"")[:2]
+                if code != 200 or app.source != src:
+                    sys.exit(f"couldn't work out /api/{name} for {src}: {payload}")
+                out[name] = json.dumps(payload, separators=(",", ":")).encode()
+            return out
+        finally:
+            webapi.source_paths, webapi.read_source, webapi.source_info = saved
 
 
 def without_place(raw: bytes) -> bytes:

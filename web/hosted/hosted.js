@@ -1,5 +1,8 @@
 /* Hosted build: there's no server, so requests to /api/... are answered by the
-   engines running in web workers (engine-worker.js: Rust where it can, else Python). The rest of the page is
+   engines running in web workers (engine-worker.js): the Rust engine in the main worker, and
+   Python in a worker of its own (started in the background) for what Rust can't answer. The gun
+   list and the every-attachment list never depend on the visitor: tools/build_site.py worked them
+   out with the Python engine, and they're read from those files. The rest of the page is
    exactly the local app's. Loaded before every other script; HOSTED_CFG is written by
    tools/build_site.py. Nothing a visitor does leaves their browser
    (visitors.js counts visits and live users with a random ID, and sends nothing else). */
@@ -16,6 +19,7 @@
   const workerUrl = abs(C.worker);
   // ?rust=0: everything by the Python engine (to compare the two)
   const noRust = new URLSearchParams(location.search).get("rust") === "0";
+  const START = C.start && C.start[pick] && C.rust && !noRust ? C.start[pick] : null;
   let seq = 0, failed = null;
   const open = new Map(), jobs = new Map();
   let readyRes, readyRej;
@@ -33,11 +37,50 @@
   const t0 = performance.now();
   const main = spawn((m) => {
     if (m.t === "boot") { const b = document.getElementById("bootMsg"); if (b) b.textContent = m.msg; }
-    else if (m.t === "ready") { Object.assign(window.HOSTED.info, { bootMs: Math.round(performance.now() - t0), rust: m.rust }); readyRes(); }
+    else if (m.t === "ready") {
+      Object.assign(window.HOSTED.info, { bootMs: Math.round(performance.now() - t0), rust: m.rust });
+      readyRes();
+      // Python for the editors, the 3D view and edited guns: started now, in its own worker, so
+      // it's there when it's needed without holding anything up
+      if (!m.python) setTimeout(() => python().catch(() => {}), 1500);
+    }
+    else if (m.t === "res" && m.py) {
+      const r = open.get(m.id);
+      if (!r) { next(); return; }
+      viaPython(r).then((x) => { open.delete(r.id); r.res(x); next(); }, (e) => { open.delete(r.id); r.rej(e); next(); });
+    }
     else if (m.t === "res") { const r = open.get(m.id); open.delete(m.id); if (r) r.res(m); next(); }
     else if (m.t === "fail" && /\(404\)|importScripts|NetworkError/.test(m.error) && window.heal && window.heal()) return;
     else if (m.t === "fail") { failed = new Error(`The simulator engine couldn't start: ${m.error}`); readyRej(failed); open.forEach((r) => r.rej(failed)); open.clear(); }
   });
+
+  /* the Python engine's worker: what the Rust engine can't answer */
+  let pyW = null, pyReady = null;
+  const pyOpen = new Map();
+  function python() {
+    if (!pyReady) {
+      const t1 = performance.now();
+      pyReady = new Promise((ok, bad) => {
+        pyW = spawn((m) => {
+          if (m.t === "ready") { window.HOSTED.info.pythonMs = Math.round(performance.now() - t1); ok(); }
+          else if (m.t === "res") { const f = pyOpen.get(m.id); pyOpen.delete(m.id); if (f) f(m); }
+          else if (m.t === "fail" && /\(404\)|importScripts|NetworkError/.test(m.error) && window.heal && window.heal()) return;
+          else if (m.t === "fail") { const e = new Error(`The simulator engine couldn't start: ${m.error}`); bad(e); pyOpen.forEach((f, id) => f({ id, code: 500, data: JSON.stringify({ error: e.message }), ctype: "application/json", extra: "{}" })); pyOpen.clear(); }
+        }, "py");
+      });
+    }
+    return pyReady;
+  }
+  async function viaPython(r) {
+    await python();
+    return new Promise((res) => { pyOpen.set(r.id, res); pyW.postMessage({ t: "req", id: r.id, method: r.method, path: r.path, q: r.q, raw: r.raw }); });
+  }
+  /* an answer tools/build_site.py worked out (the same for every visitor) */
+  async function prebuilt(f, signal) {
+    const r = await realFetch(f, { signal });
+    if (!r.ok) { if (window.heal) window.heal(); return json({ error: `couldn't load ${f} (${r.status})` }, 502); }
+    return new Response(await r.text(), { status: 200, headers: { "Content-Type": "application/json", "X-Engine": "prebuilt" } });
+  }
 
   /* one request at a time; ones the page has given up on before their turn are skipped */
   const queue = [];
@@ -141,6 +184,8 @@
       if (!r.ok && window.heal) window.heal();
       return r.ok ? r : json({ error: `couldn't load the changelog (${r.status})` }, 502);
     }
+    if (START && u.pathname === "/api/catalog") return prebuilt(START.catalog, opt.signal);
+    if (START && u.pathname === "/api/attachments_all") return prebuilt(START.attachments_all, opt.signal);
     if (u.pathname === "/api/optimize") return launch("search", opt.body || "{}");
     if (u.pathname === "/api/batch") return launch("batch", opt.body || "{}");
     if (u.pathname === "/api/optimize/cancel") { cancel((JSON.parse(opt.body || "{}") || {}).id); return json({ ok: true }); }

@@ -361,7 +361,9 @@ impl Engine {
         if method != "POST" {
             return Err(err(501, "not in the Rust engine"));
         }
-        let weapon = body.get("weapon").and_then(Value::as_str).unwrap_or("");
+        // /api/weapon names its gun "name"
+        let key = if path == "/api/weapon" { "name" } else { "weapon" };
+        let weapon = body.get(key).and_then(Value::as_str).unwrap_or("");
         if !weapon.is_empty() && has_edits(body, weapon) {
             return Err(err(501, "edited gun: the Python engine"));
         }
@@ -378,8 +380,74 @@ impl Engine {
                 Ok(clean(json!({"oneshot_damage": one_shot_damage_json(&cfg.stats),
                                 "pellets": jget_or(&cfg.stats, "pelletcount", 1.0).trunc()})))
             }
+            "/api/weapon" if !weapon.is_empty() => self.weapon_info(weapon),
+            "/api/attachment_groups" if !weapon.is_empty() => self.attachment_groups(weapon, body),
             _ => Err(err(501, "not in the Rust engine")),
         }
+    }
+
+    /// webapi.App.weapon_info: what the page shows and offers for a gun.
+    pub fn weapon_info(&mut self, name: &str) -> Result<Value, ApiError> {
+        let cfg = self.compile(name, &Atts::new())?;
+        let stats = &cfg.stats;
+        let pellets = jget_or(stats, "pelletcount", 1.0).trunc();
+        let options = self.gd.attachment_options(name);
+        // attachments that make a single-bullet gun fire pellets (buckshot conversions)
+        let mut pellet_atts = vec![];
+        if pellets <= 1.0 {
+            for (slot, opts) in &options {
+                for o in opts.as_array().into_iter().flatten() {
+                    let att = o["name"].as_str().unwrap_or("").to_string();
+                    if let Some(c) = self.gd.compile(name, &vec![(slot.clone(), att.clone())]) {
+                        if jget_or(&c.stats, "pelletcount", 1.0).trunc() > 1.0 {
+                            pellet_atts.push(json!({"slot": slot, "name": att}));
+                        }
+                    }
+                }
+            }
+        }
+        let description = stats.get("description").filter(|v| jtruthy(v)).cloned().unwrap_or_else(|| json!(""));
+        Ok(clean(json!({
+            "name": name,
+            "displayname": cfg.displayname,
+            "class": cfg.weapon_class,
+            "rank": self.gd.unlock_rank(name),
+            "test": self.gd.is_test_weapon(name),
+            "description": description,
+            "firemodes": firemodes(stats).iter().map(firemode_label).collect::<Vec<_>>(),
+            "attachments": options,
+            "conflicts": self.gd.conflicts(name),
+            "oneshot_damage": one_shot_damage_json(stats),
+            "pellets": pellets,
+            "pellet_atts": pellet_atts,
+        })))
+    }
+
+    /// webapi.App.attachment_groups: per free slot, the options that shoot the same (handling
+    /// counts as a difference), and which change nothing.
+    pub fn attachment_groups(&mut self, weapon: &str, body: &Value) -> Result<Value, ApiError> {
+        use crate::gamedata::SLOTS;
+        use crate::search::{Setup, slot_groups_gd};
+        let empty = Map::new();
+        let locked = body.get("locked").and_then(Value::as_object).unwrap_or(&empty);
+        let base = Setup(
+            locked
+                .iter()
+                .filter(|(k, v)| jtruthy(v) && SLOTS.contains(&k.as_str()))
+                .map(|(k, v)| (k.clone(), v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string())))
+                .collect(),
+        );
+        let free: Vec<&str> = SLOTS.iter().copied().filter(|s| !locked.contains_key(*s)).collect();
+        let groups = slot_groups_gd(&mut self.gd, weapon, &base, &free, None, true).map_err(|e| err(500, e))?;
+        let mut out = Map::new();
+        for s in &free {
+            let lst: Vec<Value> = groups[*s]
+                .iter()
+                .map(|g| json!({"rep": g.rep, "members": g.members.iter().flatten().collect::<Vec<_>>(), "no_effect": g.no_effect}))
+                .collect();
+            out.insert(s.to_string(), Value::Array(lst));
+        }
+        Ok(clean(Value::Object(out)))
     }
 }
 

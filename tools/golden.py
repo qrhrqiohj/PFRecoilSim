@@ -267,14 +267,21 @@ API_CASES = [
     ("/api/simulate", {"weapon": "M16A3", "attachments": {}, "runs": 1, "track": True,
                        "settings": {"distance": 50, "seed": 9, "trigger_holds": [[0, 0.3], [0.5, None]], "track_end": 2}}),
     ("/api/oneshot_info", {"weapon": "REMINGTON 870", "attachments": {}}),
+    # the finder's option groups (handling counts), with and without locked slots
+    ("/api/attachment_groups", {"weapon": "AK12"}),
+    ("/api/attachment_groups", {"weapon": "AK12", "locked": {"Barrel": "Compensator", "Optics": ""}}),
+    ("/api/attachment_groups", {"weapon": "REMINGTON 870", "locked": {"Other": None}}),
+    ("/api/attachment_groups", {"weapon": "MP5K", "locked": {"Underbarrel": "Vertical Grip", "Ammo": ""}}),
+    ("/api/attachment_groups", {"weapon": "NTW-20", "locked": {}}),
 ]
 
 
 def api_cases(app):
     from recoilsim import webapi
     out = []
-    for path, body in API_CASES:
-        if body["weapon"] not in app.gd._raw_weapons:
+    # and every gun's info (/api/weapon: name, fire modes, attachments, conflicts, one-shot damage...)
+    for path, body in API_CASES + [("/api/weapon", {"name": w}) for w in app.gd.weapon_names()]:
+        if (body.get("weapon") or body.get("name")) not in app.gd._raw_weapons:
             continue
         code, payload = webapi.handle(app, "POST", path, {}, json.dumps(body).encode())[:2]
         out.append({"path": path, "body": body, "code": code, "result": payload})

@@ -312,8 +312,18 @@ pub fn slot_groups_for(
     exclude: Option<&Map<String, Value>>,
     handling: bool,
 ) -> Result<HashMap<String, Vec<Group>>, String> {
-    let mut e = eng.borrow_mut();
-    let gd = &mut e.gd;
+    slot_groups_gd(&mut eng.borrow_mut().gd, weapon, base_lock, slots, exclude, handling)
+}
+
+/// slot_groups_for on the game data itself (the page's /api/attachment_groups).
+pub fn slot_groups_gd(
+    gd: &mut crate::gamedata::GameData,
+    weapon: &str,
+    base_lock: &Setup,
+    slots: &[&str],
+    exclude: Option<&Map<String, Value>>,
+    handling: bool,
+) -> Result<HashMap<String, Vec<Group>>, String> {
     let compile_sig = |gd: &mut crate::gamedata::GameData, s: &Setup| -> Result<String, String> {
         let cfg = gd.compile(weapon, &s.atts()).ok_or_else(|| format!("KeyError: '{weapon}'"))?;
         Ok(signature(&cfg.stats, handling))

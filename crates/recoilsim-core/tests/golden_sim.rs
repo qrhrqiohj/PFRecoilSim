@@ -308,7 +308,8 @@ fn search_evaluations_match_python() {
     }
 }
 
-/// The page's requests (/api/simulate, /api/stats, /api/oneshot_info) answered like webapi.py.
+/// The page's requests (/api/simulate, /api/stats, /api/oneshot_info, /api/weapon for every gun,
+/// /api/attachment_groups) answered like webapi.py.
 #[test]
 fn page_requests_match_python() {
     use recoilsim_core::api::Engine;
@@ -317,13 +318,13 @@ fn page_requests_match_python() {
         let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
         let models = gz_json(&root().join(dir).join("models.json.gz"));
         let mut eng = Engine::new(GameData::from_json(raw, models).unwrap());
-        let mut bad = vec![];
+        let (mut bad, mut known) = (vec![], vec![]);
         for c in g["cases"].as_array().unwrap() {
             let path = c["path"].as_str().unwrap();
             let got = match eng.handle("POST", path, &c["body"]) {
                 Ok(v) => v,
                 Err(e) => {
-                    bad.push(format!("{path} {}: {} {}", c["body"]["weapon"], e.code, e.msg));
+                    bad.push(format!("{path} {}: {} {}", c["body"].get("weapon").or(c["body"].get("name")).unwrap_or(&Value::Null), e.code, e.msg));
                     continue;
                 }
             };
@@ -336,12 +337,54 @@ fn page_requests_match_python() {
             }
             let mut errs = vec![];
             same(&got, &want, 1e-9, "", &mut errs);
+            if !errs.is_empty() && path == "/api/attachment_groups" && only_merged(&got, &want) {
+                // the known int/float difference (see attachment_groups_match_python): Python splits
+                // options that differ only by 1 vs 1.0, the Rust engine keeps them together
+                known.push(format!("{path} {}", c["body"]["weapon"]));
+                continue;
+            }
             if !errs.is_empty() {
-                bad.push(format!("{path} {}:\n    {}", c["body"]["weapon"], errs.iter().take(8).cloned().collect::<Vec<_>>().join("\n    ")));
+                bad.push(format!("{path} {}:\n    {}", c["body"].get("weapon").or(c["body"].get("name")).unwrap_or(&Value::Null), errs.iter().take(8).cloned().collect::<Vec<_>>().join("\n    ")));
             }
         }
         assert!(bad.is_empty(), "{source}:\n{}", bad.join("\n"));
+        assert!(known.len() <= 1, "{source}: more int/float grouping differences than expected: {known:?}");
+        if !known.is_empty() {
+            eprintln!("{source}: known int/float grouping differences: {known:?}");
+        }
     }
+}
+
+/// /api/attachment_groups answers that differ only by Rust having merged some of Python's groups:
+/// every Rust group's members are exactly a union of whole Python groups, and every Python group
+/// is used.
+fn only_merged(got: &Value, want: &Value) -> bool {
+    let (Some(g), Some(w)) = (got.as_object(), want.as_object()) else { return false };
+    if g.len() != w.len() {
+        return false;
+    }
+    let members = |x: &Value| -> Vec<String> { x["members"].as_array().into_iter().flatten().map(|m| m.to_string()).collect() };
+    g.iter().all(|(slot, groups)| {
+        let Some(py) = w.get(slot).and_then(Value::as_array) else { return false };
+        let py_sets: Vec<Vec<String>> = py.iter().map(members).collect();
+        let mut used = 0;
+        for rg in groups.as_array().into_iter().flatten() {
+            let mut mine = members(rg);
+            mine.sort();
+            let touched: Vec<&Vec<String>> = py_sets.iter().filter(|ps| ps.iter().any(|m| mine.contains(m))).collect();
+            let mut union: Vec<String> = touched.iter().flat_map(|ps| ps.iter().cloned()).collect();
+            union.sort();
+            if union != mine {
+                return false;
+            }
+            used += touched.len();
+        }
+        // a slot with no options: one group with no members (the empty slot) on both sides
+        let empty = |n: usize| n == 0;
+        let py_empty = py_sets.iter().filter(|p| empty(p.len())).count();
+        let rs_empty = groups.as_array().into_iter().flatten().filter(|g| empty(members(g).len())).count();
+        used == py_sets.len() - py_empty && py_empty == rs_empty
+    })
 }
 
 /// Every gun's attachments grouped by identical shooting, as the search groups them.
