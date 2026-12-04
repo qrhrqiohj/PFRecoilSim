@@ -29,6 +29,9 @@
   rate etc.); raw recoil lines show only the numbers that moved; a line that changed colour goes where its stat
   goes; lists show what's new in them.
 - Fixed: Diff listed an attachment that goes in several slots (Rangefinder, lasers) once per slot.
+- Diff: an attachment several guns share says what its recoil change does, coloured like a gun's ("🟢 Slightly
+  decreases recoil climb!", from its raw numbers: the mean is the climb, the variance the spread), not "Adjusted
+  recoil effects! (2 values)". Diff diff reads both wordings.
 - Updater: an export with far fewer guns than the current data is never saved. **Save checker**
   (`tools/CheckSave.lua`): run it in Studio's Command Bar on a saved test place to see whether its gun, attachment
   and set scripts were decompiled well enough to update from (lists every script that passed or failed, and why).

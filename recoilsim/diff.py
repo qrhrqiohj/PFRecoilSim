@@ -374,10 +374,51 @@ def pct(m):
     return "none" if m is None else f"{(m - 1) * 100:+.3g}%"
 
 
+def shared_recoil(rec):
+    """What an attachment several guns share does to their recoil, worded like a gun's
+    recoil line. Read from its raw numbers ([damping, speed, mean, variance] per spring):
+    the mean is the kick that makes the climb, the variance the spread; a smaller
+    multiplier on them is less recoil. Damping, speed and recovery can go either way."""
+    tup = lambda v: v if isinstance(v, tuple) else (v,)
+    visual = lambda g: re.search("Translation|CameraHead", g)
+    groups = [g for path, *_ in rec for g in tup(path[0])]
+    if all(visual(g) for g in groups):
+        return Change("recoil", 0, "Adjusts visual recoil!")
+    aimed = any(g.startswith("aim") and not visual(g) for g in groups)
+    pre = "" if aimed else "hipfire "
+    moved, unknown = {}, False
+    for path, x, y, mul in rec:
+        gs = [g for g in tup(path[0]) if not visual(g) and g.startswith("aim" if aimed else "hip")]
+        if not gs:
+            continue
+        cols = tup(path[-1]) if len(path) >= 4 else ()
+        if mul:
+            r = (1 if y is None else y) / (1 if x is None else x) if (1 if x is None else x) else None
+        elif is_num(x) and is_num(y) and x:
+            r = abs(y) / abs(x)
+        else:
+            r = None
+        if r is None or any(g.endswith("Recovery") for g in gs) or not cols or any(c not in (3, 4) for c in cols):
+            unknown = True
+            continue
+        for c in cols:
+            moved.setdefault("climb" if c == 3 else "spread", []).append(r - 1)
+    ups = [v for vs in moved.values() for v in vs if abs(v) > 1e-9]
+    if unknown or not ups or (any(v > 0 for v in ups) and any(v < 0 for v in ups)):
+        return Change("recoil", 0, f"Adjusts {pre}recoil!")
+    up = ups[0] > 0
+    kinds = [k for k, vs in moved.items() if any(abs(v) > 1e-9 for v in vs)]
+    what = "recoil" if len(kinds) > 1 else f"recoil {kinds[0]}"
+    big = max(abs(v) for v in ups)
+    size = "Slightly " if big < 0.12 else "Significantly " if big >= 0.35 else ""
+    v = verb(up, True)
+    return Change("recoil", -1 if up else 1, f"{size}{v.lower() if size else v} {pre}{what}!")
+
+
 def shared_lines(old, new):
     """Changes to an attachment several guns use: by what it does, not by gun."""
     a, b = mod_items((old or {}).get("mods")), mod_items((new or {}).get("mods"))
-    out, raw, vis = [], [], []
+    out, raw, vis, rec = [], [], [], []
     for k in dict.fromkeys(list(a) + list(b)):
         x, y = a.get(k), b.get(k)
         if x == y or (is_num(x) and is_num(y) and abs(x - y) < 1e-9):
@@ -389,6 +430,7 @@ def shared_lines(old, new):
             where = ".".join("+".join(map(str, p)) if isinstance(p, tuple) else str(p) for p in path[1:])
             f = pct if mul else (lambda v: "none" if v is None else json.dumps(v)[:60])
             raw.append(["recoil", f"\t· {where}: {f(x)} -> {f(y)}"])
+            rec.append((path[1:], x, y, mul))
             continue
         for key in keys:
             if key == "damageGraph":
@@ -420,9 +462,9 @@ def shared_lines(old, new):
             else:
                 sh = lambda v: num(v) if not isinstance(v, (dict, list)) else json.dumps(v)[:60]
                 out.append(Change(key, 0, f"Changed {label}!", f"{sh(x)} -> {sh(y)}"))
+    if rec:
+        out.append(shared_recoil(rec))
     lines = [c.render() for c in ordered(out)]
-    if raw:
-        lines.append(["", line(SAME, "Adjusted recoil effects!", f"{len(raw)} value{'s' if len(raw) > 1 else ''}")])
     if vis:
         lines.append(["visual", line(SAME, f"Updated looks / sight! [{', '.join(dict.fromkeys(vis))}]")])
     return lines + raw

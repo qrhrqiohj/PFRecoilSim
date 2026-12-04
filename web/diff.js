@@ -231,7 +231,7 @@ function ddDamageBlock(o, n, B) {
    changelogs list the raw recoil numbers and they're the same, the recoil didn't change
    (the % moved with other stats, like fire rate) */
 const DD_REC = /^(?:(?:Slightly|Significantly) )?(increased|decreased|increases|decreases) (hipfire )?recoil(?: (climb|spread))?!$/i;
-const DD_RECADJ = /^(Adjusted|Adjusts) (hipfire )?recoil!$/i;
+const DD_RECADJ = /^(Adjusted|Adjusts) (hipfire |visual )?recoil( effects)?!$/i;  // "recoil effects": older changelogs' shared attachments
 function ddRecoilBlock(o, n, B, dots) {
   const test = (t) => DD_REC.test(t) || DD_RECADJ.test(t), a = ddBlockLines(o, B, test), b = ddBlockLines(n, B, test);
   if (!a.length && !b.length && !(dots && B === "")) return null;
@@ -247,9 +247,10 @@ function ddRecoilBlock(o, n, B, dots) {
       for (const [, l] of ls) for (const m of l.detail.matchAll(/(climb|spread) ([+-]?\d+(?:\.\d+)?)%/g)) v[m[1]] = +m[2] / 100;
       return v;
     };
-    let moved = null;  // the raw recoil numbers that changed (null: a changelog doesn't list them)
+    let moved = null, ra = new Map(), rb = new Map();  // the raw recoil numbers that changed (null: a changelog doesn't list them)
     if (dots) {
-      const raw = (e) => new Map(e ? [...e.dots].filter(([k]) => k.startsWith(`${B}\n${mode} `)) : []), ra = raw(o), rb = raw(n);
+      const raw = (e) => new Map(e ? [...e.dots].filter(([k]) => k.startsWith(`${B}\n${mode}`) && /[ A-Z]/.test(k.charAt(B.length + 1 + mode.length))) : []);
+      ra = raw(o); rb = raw(n);
       moved = [...new Set([...ra.keys(), ...rb.keys()])].filter((k) => ra.get(k) !== rb.get(k)).map((k) => k.split("\n")[1]);
       if (!moved.length) continue;
       if (mode === "aim") aimMoved = true;
@@ -264,8 +265,10 @@ function ddRecoilBlock(o, n, B, dots) {
       // the spray didn't move: only the look of it (translation, head camera), or nothing
       // anyone would notice
       const txt = (ls) => ls.map(([, l]) => l.text).sort().join("\n");
-      if (moved && moved.every((k) => / (translation|head camera) /.test(k))) lines.push(["⚪", `${now ? "Adjusts" : "Adjusted"} visual recoil!`, ""]);
-      else if (txt(la) !== txt(lb) || (!la.length && !lb.length && moved)) lines.push(["⚪", `${now ? "Adjusts" : "Adjusted"} ${pre}recoil!`, ""]);
+      const shared = moved && moved.length && moved.every((k) => /^(aim|hip)[A-Z]\w*(\+\w+)*\./.test(k)) && ddSharedRecoil(moved, ra, rb, B);
+      if (shared) lines.push(shared);
+      else if (moved && moved.every((k) => / (translation|head camera) |^(aim|hip)(Translation|CameraHead)/.test(k))) lines.push(["⚪", `${now ? "Adjusts" : "Adjusted"} visual recoil!`, ""]);
+      else if (txt(la) !== txt(lb) || (!la.length && !lb.length && moved)) lines.push(["⚪", `${now ? "Adjusts" : "Adjusted"} ${[...la, ...lb].every(([, l]) => /visual/i.test(l.text)) ? "visual " : pre}recoil!`, ""]);
       continue;
     }
     const say = (what, r) => {
@@ -280,6 +283,30 @@ function ddRecoilBlock(o, n, B, dots) {
     else for (const k of ["climb", "spread"]) if (rel[k]) lines.push(say(`recoil ${k}`, rel[k]));
   }
   return { keys: [...a, ...b].map(([k]) => k), lines };
+}
+/* an attachment several guns share: which way its raw recoil multipliers moved from test
+   place to test place ("aimCameraBody.x.1.3: -10.7% -> -16.7%"), worded like diff.py
+   shared_recoil: the mean (3) is the climb, the variance (4) the spread, smaller is less */
+function ddSharedRecoil(moved, ra, rb, B) {
+  const pct = (v) => (v === "none" ? 0 : /^[+-]?[\d.]+%$/.test(v) ? parseFloat(v) / 100 : null);
+  const ups = {}, groups = moved.flatMap((k) => k.split(".")[0].split("+"));
+  const visual = (g) => /Translation|CameraHead/.test(g);
+  if (groups.every(visual)) return ["⚪", "Adjusts visual recoil!", ""];
+  const pre = groups.some((g) => g.startsWith("aim") && !visual(g)) ? "" : "hipfire ";
+  for (const k of moved) {
+    const segs = k.split("."), gs = segs[0].split("+").filter((g) => !visual(g)), cols = segs[segs.length - 1].split("+");
+    if (!gs.length) continue;
+    const a = ddArrow(ra.get(`${B}\n${k}`) || ""), b = ddArrow(rb.get(`${B}\n${k}`) || "");
+    const x = pct(a ? a[1] : b ? b[0] : "none"), y = pct(b ? b[1] : a ? a[0] : "none");
+    if (x === null || y === null || segs.length < 4 || gs.some((g) => g.endsWith("Recovery")) || cols.some((c) => c !== "3" && c !== "4")) return ["⚪", `Adjusts ${pre}recoil!`, ""];
+    for (const c of cols) (ups[c === "3" ? "climb" : "spread"] ||= []).push((1 + y) / (1 + x) - 1);
+  }
+  const all = Object.values(ups).flat().filter((v) => Math.abs(v) > 1e-9);
+  if (!all.length || (all.some((v) => v > 0) && all.some((v) => v < 0))) return ["⚪", `Adjusts ${pre}recoil!`, ""];
+  const up = all[0] > 0, kinds = Object.keys(ups).filter((k) => ups[k].some((v) => Math.abs(v) > 1e-9));
+  const big = Math.max(...all.map(Math.abs)), size = big < 0.12 ? "Slightly " : big >= 0.35 ? "Significantly " : "";
+  const v = up ? "Increases" : "Decreases";
+  return [up ? "🔴" : "🟢", `${size}${size ? v.toLowerCase() : v} ${pre}${kinds.length > 1 ? "recoil" : `recoil ${kinds[0]}`}!`, ""];
 }
 /* the raw recoil numbers of a "·" line: "speed 28 -> 35, variance 1.05 -> 0.75" */
 function ddFields(d) {
