@@ -1,0 +1,14 @@
+[package]
+name = "recoilsim-wasm"
+version = "0.1.0"
+description = "RecoilSim's Rust engine for the browser (WebAssembly)"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+recoilsim-core = { path = "../recoilsim-core" }
+wasm-bindgen = "=0.2.130"  # must match the wasm-bindgen CLI exactly (cargo install wasm-bindgen-cli --version 0.2.130)

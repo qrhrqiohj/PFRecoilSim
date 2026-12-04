@@ -1,0 +1,15 @@
+# RecoilSim's engine in Rust (see docs/RUST_PLAN.md). The Python engine in recoilsim/ stays the
+# reference: tools/golden.py writes what it gives, and the Rust tests must give the same.
+[workspace]
+members = ["crates/recoilsim-core", "crates/recoilsim-wasm"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+publish = false
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

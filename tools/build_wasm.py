@@ -1,0 +1,55 @@
+"""Build the Rust engine for the browser and check it against numpy.
+
+    python tools/build_wasm.py [out dir]      (default: target/wasm-pkg)
+
+Needs the Rust toolchain (rustup, the wasm32-unknown-unknown target) and wasm-bindgen-cli at the
+exact version crates/recoilsim-wasm pins (cargo install wasm-bindgen-cli --version <it>).
+Writes <out>/web (for pages: ES module + .wasm) and <out>/node (for checks), then runs
+crates/recoilsim-wasm/check_node.js on the build.
+"""
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CARGO_BIN = Path.home() / ".cargo" / "bin"
+
+
+def tool(name):
+    found = shutil.which(name) or (str(CARGO_BIN / f"{name}.exe") if (CARGO_BIN / f"{name}.exe").exists() else None)
+    if not found:
+        sys.exit(f"{name} isn't installed: see docs/RUST_PLAN.md (phase 0)")
+    return found
+
+
+def run(*cmd):
+    print("+", " ".join(str(c) for c in cmd))
+    subprocess.run([str(c) for c in cmd], cwd=ROOT, check=True)
+
+
+def main():
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "target" / "wasm-pkg"
+    pinned = re.search(r'wasm-bindgen = "=([\d.]+)"', (ROOT / "crates/recoilsim-wasm/Cargo.toml").read_text(encoding="utf-8"))[1]
+    wb = tool("wasm-bindgen")
+    have = subprocess.run([wb, "--version"], capture_output=True, text=True).stdout.split()[-1]
+    if have != pinned:
+        sys.exit(f"wasm-bindgen-cli is {have}, the crate needs {pinned}: cargo install wasm-bindgen-cli --version {pinned}")
+    os.environ["PATH"] = f"{CARGO_BIN}{os.pathsep}{os.environ.get('PATH', '')}"
+    run(tool("cargo"), "build", "-p", "recoilsim-wasm", "--target", "wasm32-unknown-unknown", "--release")
+    wasm = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "recoilsim_wasm.wasm"
+    for target in ("web", "node"):
+        d = out / target
+        shutil.rmtree(d, ignore_errors=True)
+        run(wb, wasm, "--target", "nodejs" if target == "node" else "web", "--out-dir", d)
+    run("node", ROOT / "crates" / "recoilsim-wasm" / "check_node.js", out / "node")
+    size = (out / "web" / "recoilsim_wasm_bg.wasm").stat().st_size
+    print(f"built {out / 'web'} ({size / 1024:.0f} KB of wasm)")
+
+
+if __name__ == "__main__":
+    main()

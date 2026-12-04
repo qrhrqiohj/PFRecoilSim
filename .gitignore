@@ -7,3 +7,6 @@ kill_profiles.*
 tools/_export_*.lua
 2 shot tierlist/
 tierlist-site/
+# Rust build output; golden cases (python tools/golden.py)
+/target/
+/crates/golden/

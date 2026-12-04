@@ -1,0 +1,13 @@
+[package]
+name = "recoilsim-core"
+version = "0.1.0"
+description = "RecoilSim's engine: the game's recoil and firing, as recoilsim/ (Python) does it"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+serde_json = "1"
+flate2 = "1"

@@ -42,6 +42,11 @@
   reload! (none -> drum)"; one as long as the normal reload still says it's another animation.
 - Diff: an attachment several guns share writes its raw recoil like a gun's, one line per spring with what moved
   ("· aim camera x1: mean -10.7% -> -16.7%", was "· aimCameraBody.x.1.3: -10.7% -> -16.7%"). Diff diff reads both.
+- **Rust engine, phase 0** (`docs/RUST_PLAN.md`): a Cargo workspace (`crates/recoilsim-core`, `crates/recoilsim-wasm`)
+  with numpy's PCG64 / SeedSequence random numbers ported exactly (same as numpy bit for bit, natively, in Node and
+  in the browser); `tools/golden.py` writes what the Python engine gives (numpy's numbers; every gun through the
+  simulator) for the Rust tests to match; `tools/build_wasm.py` builds and checks the WebAssembly module. The site
+  doesn't use it yet.
 - Diff: an attachment several guns share says what its recoil change does, coloured like a gun's, against what it
   did before ("🟢 Decreases recoil climb slightly more!", "Now increases recoil spread!", "No longer decreases recoil
   climb!"), from its raw numbers (the mean is the climb, the variance the spread), not "Adjusted recoil effects!
