@@ -616,7 +616,11 @@ class Diff:
         for slot in SLOTS:
             x, y = A["attachments"].get(slot) or {}, B["attachments"].get(slot) or {}
             plus, minus = [n for n in y if n not in x], [n for n in x if n not in y]
-            if len(plus) == len(minus) == 1 and slot != "Ammo":
+            # one swapped for another: the new one goes in only this slot and the old one leaves only it
+            # (a rangefinder added in Underbarrel and Other isn't a swap for the stock taken out of Other)
+            moved = lambda n, P, Q: [s for s in SLOTS if n in (P["attachments"].get(s) or {}) and n not in (Q["attachments"].get(s) or {})]
+            if (len(plus) == len(minus) == 1 and slot != "Ammo"
+                    and moved(plus[0], B, A) == [slot] and moved(minus[0], A, B) == [slot]):
                 say(f"Replaced {self.att_name(self.a, w, minus[0])} with {self.att_name(self.b, w, plus[0])}!")
                 plus, minus = [], []
             for n in plus:

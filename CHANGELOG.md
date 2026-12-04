@@ -31,6 +31,9 @@
 - Fixed: Diff listed an attachment that goes in several slots (Rangefinder, lasers) once per slot.
 - Diff: guns and attachments only super testers get in the test place are tagged 🔒SUPERTESTER ONLY🔒 (like
   ⭐NEW⭐); "Added X attachment!" says the slots it goes in ("Underbarrel, Other").
+- Fixed: Diff said "Replaced Remove Stock with Rangefinder!" on the Intervention, where Rangefinder was added (in
+  Underbarrel and Other) and Remove Stock removed separately. "Replaced" now needs the new attachment to go in only
+  the slot the old one left, and the old one to leave only that slot ("Replaced Carbine Barrel with Light Barrel!").
 - Diff: an attachment several guns share says what its recoil change does, coloured like a gun's, against what it
   did before ("🟢 Decreases recoil climb slightly more!", "Now increases recoil spread!", "No longer decreases recoil
   climb!"), from its raw numbers (the mean is the climb, the variance the spread), not "Adjusted recoil effects!
