@@ -21,6 +21,13 @@ from .simulate import SimSettings, firemode_label, simulate
 from .statdefs import ANIMS, NOT_STATS, STATS, anim_seconds
 
 UP, DOWN, SAME, STAR, CONV = "🟢", "🔴", "⚪", "⭐", "⇒⇒⇒ 🔵"
+SUPER = "🔒SUPERTESTER ONLY🔒"  # in the test place only super testers get it (the supertest flag)
+
+
+def tags(name, new=False, sup=False):
+    """A heading with its NEW / SUPERTESTER ONLY tags."""
+    t = [x for x, on in ((f"{STAR}NEW{STAR}", new), (SUPER, sup)) if on]
+    return f"{name}\t\t\t{' '.join(t)}" if t else name
 COLUMN = 56  # where the (old -> new) part starts, with 8-wide tabs
 SECTION_ORDER = ("ASSAULT RIFLE", "BATTLE RIFLE", "CARBINE", "DMR", "LMG", "PDW", "SHOTGUN", "SNIPER RIFLE",
                  "PISTOLS", "MACHINE PISTOLS", "REVOLVERS", "OTHER")
@@ -543,7 +550,7 @@ class Diff:
         c0, c1 = self.b.compile(w, {}), self.b.compile(w, {slot: n})
         ch = stat_changes(c0.stats, c1.stats, now=True) + recoil_changes(c0, c1, now=True)
         info = one_line((self.b._raw_attachments.get(n) or {}).get("info"))
-        out = [["", f"{CONV} {self.att_name(self.b, w, n).upper()}\t\t\t{STAR}NEW{STAR}"]]
+        out = [["", tags(f"{CONV} {self.att_name(self.b, w, n).upper()}", True, self.b.is_test_attachment(w, slot, n))]]
         if info:
             out.append(["", line(SAME, info, indent=1)])
         out.append(["", line(SAME, f"{self.b.kill_req(w, slot, n)} kill requirement!", indent=1)])
@@ -604,7 +611,7 @@ class Diff:
         if A["data"].get("description") != B["data"].get("description"):
             looks.append("Updated description!")
         # attachments
-        added, removed, mounts, kills = [], [], [], {}
+        added, removed, mounts, kills = {}, [], [], {}
         seen = set()  # one attachment in several slots (a rangefinder, a laser) is listed once
         for slot in SLOTS:
             x, y = A["attachments"].get(slot) or {}, B["attachments"].get(slot) or {}
@@ -619,7 +626,9 @@ class Diff:
                 if n not in self.a._raw_attachments and self.own(n):
                     blocks += self.new_attachment(w, slot, n)
                 else:
-                    added.append(self.att_name(self.b, w, n))
+                    # every slot it goes in now, and whether only super testers get it
+                    slots = [s for s in SLOTS if n in (B["attachments"].get(s) or {}) and n not in (A["attachments"].get(s) or {})]
+                    added[self.att_name(self.b, w, n)] = (slots, any(self.b.is_test_attachment(w, s, n) for s in slots))
             removed += [self.att_name(self.a, w, n) for n in minus]
             for n in y:
                 if n not in x or ("kept", n) in seen:
@@ -636,12 +645,12 @@ class Diff:
                 if e0.get("mods") != e1.get("mods") or (own and g0.get("mods") != g1.get("mods")):
                     body, vk = self.attachment(w, slot, n)
                 if body:
-                    blocks += [["", f"{CONV} {name.upper()}"]] + body
+                    blocks += [["", tags(f"{CONV} {name.upper()}", sup=self.b.is_test_attachment(w, slot, n))]] + body
                 elif e0 != e1 or (own and g0 != g1):
                     mounts.append(name)
-        added, removed, mounts = (list(dict.fromkeys(v)) for v in (added, removed, mounts))
-        for n in added:
-            changes.append(Change("added", 1, f"Added {n} attachment!"))
+        removed, mounts = (list(dict.fromkeys(v)) for v in (removed, mounts))
+        for n, (slots, sup) in added.items():
+            changes.append(Change("added", 1, f"Added {n} attachment!", ", ".join(slots) + ("; supertester only" if sup else "")))
         if len(removed) > 6:
             changes.append(Change("removed", -1, f"Removed {len(removed)} attachments: {', '.join(removed)}"))
         else:
@@ -712,12 +721,15 @@ class Diff:
         for w in sorted(set(self.a._raw_weapons) | set(self.b._raw_weapons)):
             gd = self.b if w in self.b._raw_weapons else self.a
             name = self.gun_name(gd, w).upper()
+            sup = w in self.b._raw_weapons and self.b.is_test_weapon(w)
             if w not in self.a._raw_weapons:
-                ls, name = self.new_gun(w), f"{name}\t\t\t{STAR}NEW{STAR}"
+                ls, name = self.new_gun(w), tags(name, True, sup)
             elif w not in self.b._raw_weapons:
                 ls = [["", line(DOWN, "Removed from the game!")]]
             else:
                 ls = self.gun(w) if self.touched(w) else []
+            if ls and w in self.a._raw_weapons:
+                name = tags(name, sup=sup)
             if ls:
                 by_class.setdefault(gd._raw_weapons[w]["class"], []).append((gd.rank_key(w), name, ls))
         order = list(SECTION_ORDER) + [c for c in CLASS_ORDER if c not in SECTION_ORDER]
@@ -741,8 +753,9 @@ class Diff:
         if y is None:
             return {"name": title, "lines": [["", line(DOWN, "Removed from the game!")]]}
         ls = []
+        f1 = (y or {}).get("fields") or {}
+        sup = bool(f1.get("supertest") or f1.get("admin"))
         if x is None:
-            title += f"\t\t\t{STAR}NEW{STAR}"
             ls.append(["", line(UP, "Added!")])
             x = {}
         else:
@@ -760,7 +773,7 @@ class Diff:
         raw = [l for l in ls if l[0] == "recoil"]
         ls = [l for l in ls if l[0] != "recoil"]
         ls.sort(key=lambda l: [SAME, UP, DOWN].index(l[1][0]))
-        return {"name": title, "lines": ls + raw} if ls else None
+        return {"name": tags(title, x == {}, sup), "lines": ls + raw} if ls else None
 
 
 def changelog(old: GameData, new: GameData):

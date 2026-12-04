@@ -61,6 +61,7 @@ function drawDiff() {
    written by hand in the same layout works too. Each change line is matched by its gun,
    its attachment heading and what it's about (the stat), whatever its numbers say. */
 const DD_MARKS = /^(🟢|🔴|⚪|⭐|\(ℹ️?\)|·)\s*/u;
+const DD_TAGS = /(\s*(⭐NEW⭐|🔒SUPERTESTER ONLY🔒))+\s*$/u;  // a heading's tags
 const DD_LOOKS = /^⚪ (Updated description|Updated model|Updated animations|Updated looks|Adjusted how|Adjusted model)/u;
 function ddWidth(s) {
   let w = 0;
@@ -97,7 +98,7 @@ function parseChangelog(text, opt) {
   let section = "", entry = null, block = "";
   const getEntry = (name) => {
     const k = `${section}\n${name}`.toUpperCase();
-    if (!out.entries.has(k)) { out.entries.set(k, { section, name, lines: new Map(), dots: new Map(), blocks: new Set(), newBlocks: new Set(), isNew: false }); out.order.push(k); }
+    if (!out.entries.has(k)) { out.entries.set(k, { section, name, lines: new Map(), dots: new Map(), blocks: new Set(), newBlocks: new Set(), superBlocks: new Set(), isNew: false, isSuper: false }); out.order.push(k); }
     return out.entries.get(k);
   };
   for (const raw of all.slice(Math.max(0, i + 1))) {
@@ -107,14 +108,21 @@ function parseChangelog(text, opt) {
     if (m) { section = m[1]; entry = null; block = ""; continue; }
     if (t.includes("MISC. CHANGES")) { section = "MISC"; entry = getEntry(""); block = ""; continue; }
     if (t.startsWith("⇒")) {
-      block = t.replace(/^⇒+\s*🔵?\s*/u, "").split("\t")[0].replace(/\s*⭐NEW⭐\s*$/u, "").trim();
+      block = t.replace(/^⇒+\s*🔵?\s*/u, "").split("\t")[0].replace(DD_TAGS, "").trim();
       if (!entry) entry = getEntry("");
       entry.blocks.add(block.toUpperCase());
       if (t.includes("⭐NEW⭐")) entry.newBlocks.add(block.toUpperCase());
+      if (t.includes("SUPERTESTER ONLY")) entry.superBlocks.add(block.toUpperCase());
       continue;
     }
     m = t.match(DD_MARKS);
-    if (!m) { entry = getEntry(t.split("\t")[0].replace(/\s*⭐NEW⭐\s*$/u, "").trim()); if (t.includes("⭐NEW⭐")) entry.isNew = true; block = ""; continue; }
+    if (!m) {
+      entry = getEntry(t.split("\t")[0].replace(DD_TAGS, "").trim());
+      if (t.includes("⭐NEW⭐")) entry.isNew = true;
+      if (t.includes("SUPERTESTER ONLY")) entry.isSuper = true;
+      block = "";
+      continue;
+    }
     if (!entry) entry = getEntry("");
     const mark = m[1].startsWith("(") ? "(ℹ️)" : m[1];
     let rest = t.slice(m[0].length), detail = "", sep = "", kind = "";
@@ -130,7 +138,7 @@ function parseChangelog(text, opt) {
     else if (rank) { rest = "rank unlock!"; detail = rank[1]; kind = "rank"; }
     else if (listed) { rest = listed[1]; detail = listed[2]; }
     else if (mark === "·") { const k = rest.indexOf(":"); if (k > 0) { detail = rest.slice(k + 1).trim(); rest = rest.slice(0, k).trim(); } }
-    else { const d = rest.match(/^(.*?)\s*\(([^()]*)\)\s*$/); if (d && /->|%|\d/.test(d[2])) { rest = d[1].trim(); detail = d[2].trim(); } }
+    else { const d = rest.match(/^(.*?)\s*\(([^()]*)\)\s*$/); if (d && (/->|%|\d/.test(d[2]) || /attachment!$/.test(d[1]))) { rest = d[1].trim(); detail = d[2].trim(); } }
     // the raw recoil numbers, kept even when they're not shown: they tell whether the
     // recoil itself changed
     if (mark === "·") { entry.dots.set(`${block.toUpperCase()}
@@ -407,6 +415,7 @@ function ddChange(o, n) {
     if (!added.length && !gone.length) return null;
     return [n.mark, n.text, `[${added.join(", ")}]${gone.length ? ` (no longer: ${gone.join(", ")})` : ""}`];
   }
+  if (/^Added .* attachment!$/.test(n.text) && (!o.detail || !n.detail)) return null;  // same thing, said with / without its slots
   if (o.text === n.text && !o.detail) return [n.mark, n.text, n.detail];
   if (o.text === n.text && !n.detail) return [n.mark, n.text, `was ${o.detail}`];
   if (o.text === n.text) return [n.mark, n.text, `was ${o.detail}, now ${n.detail}`];
@@ -441,6 +450,11 @@ function ddRank(text) {
   for (const [re, r] of DD_RANK) if (re.test(t)) return r + sub;
   return 99;
 }
+/* a heading with its tags, as the changelog writes them */
+const ddTags = (name, isNew, sup) => {
+  const t = [isNew && "⭐NEW⭐", sup && "🔒SUPERTESTER ONLY🔒"].filter(Boolean);
+  return t.length ? `${name}\t\t\t${t.join(" ")}` : name;
+};
 function diffDiffText(oldText, newText, opt) {
   const A = parseChangelog(oldText, opt), B = parseChangelog(newText, opt), dots = A.dots && B.dots;
   if (!A.lines) throw new Error("No changelog lines found in that text. Paste a whole changelog, from its sections (====== ASSAULT RIFLES ======) on.");
@@ -501,7 +515,7 @@ function diffDiffText(oldText, newText, opt) {
       ls.sort((x, y) => ddGroup(x[0]) - ddGroup(y[0]) || x[3] - y[3]);
       // an attachment that's new in this update (not in the earlier changelog) keeps its tag
       const B = block.toUpperCase(), fresh = n && n.newBlocks.has(B) && !(o && o.blocks.has(B));
-      if (block) out.push(`⇒⇒⇒ 🔵 ${block}${fresh ? "\t\t\t⭐NEW⭐" : ""}`);
+      if (block) out.push(ddTags(`⇒⇒⇒ 🔵 ${block}`, fresh, n && n.superBlocks.has(B)));
       for (const [mark, text, detail] of ls) out.push(ddLine(mark, text, detail, block ? 1 : 0));
     }
     return out;
@@ -509,7 +523,7 @@ function diffDiffText(oldText, newText, opt) {
   for (const k of B.order) {
     const n = B.entries.get(k), o = oldBy.get(n.name.toUpperCase());
     const lines = entryLines(o, n);
-    put(n.section, n.name && n.isNew && !o ? `${n.name}\t\t\t⭐NEW⭐` : n.name, lines);
+    put(n.section, n.name ? ddTags(n.name, n.isNew && !o, n.isSuper) : n.name, lines);
   }
   for (const k of A.order) {
     const o = A.entries.get(k);
