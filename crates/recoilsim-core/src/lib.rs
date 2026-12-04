@@ -13,6 +13,7 @@ pub mod plan;
 pub mod pyround;
 pub mod recoil;
 pub mod rng;
+pub mod search;
 pub mod simulate;
 pub mod springs;
 pub mod value;

@@ -49,6 +49,7 @@ function same(a, b, at, errs) {
   if (a !== b) errs.push(`${at}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
 }
 let engineBad = 0;
+(async () => {
 if (w.RustEngine) {
   for (const [src, dir] of [["prod", "data"], ["test", "data/test"]]) {
     const gamePath = path.join(root, dir, "game_data.json.gz");
@@ -85,7 +86,25 @@ if (w.RustEngine) {
     }
     eng.set_edits("{}");
     console.log(`${src}: engine loaded in ${loadMs} ms; ${n} requests and evaluations in ${Date.now() - t1} ms, ${engineBad} different`);
+    // two whole searches through SearchJob (scored here, as a browser without helper workers does)
+    const se = gz(path.join(root, "crates", "golden", `search_${src}.json.gz`));
+    for (const c of ((se && se.cases) || []).slice(0, 2)) {
+      if (c.error) continue;
+      const t2 = Date.now();
+      const job = new w.SearchJob(eng, JSON.stringify(c.request));
+      const batch = async (list) => list.map((s) => { const data = eng.eval(s); const r = { code: eng.code, data, k: eng.take_k() }; job.item_done(); return r; });
+      let got;
+      try { got = JSON.parse(await job.run(batch)); } catch (err) { engineBad++; console.log(`${src} search ${c.request.weapon}: ${err}`); continue; }
+      const errs = [];
+      same(got, c.result, "", errs);
+      const st = JSON.parse(job.status());
+      if (st.evaluated !== c.evaluated) errs.push(`evaluated ${st.evaluated} vs ${c.evaluated}`);
+      if (errs.length) { engineBad++; console.log(`${src} search ${c.request.weapon} ${c.request.metric}:\n    ${errs.slice(0, 6).join("\n    ")}`); }
+      console.log(`${src}: search ${c.request.weapon} ${c.request.metric} ${c.request.depth}: ${st.evaluated} setups in ${Date.now() - t2} ms, ${errs.length ? "DIFFERENT" : "same as Python"}`);
+      job.free();
+    }
     eng.free();
   }
 }
 process.exit(bad || engineBad ? 1 : 0);
+})();

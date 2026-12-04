@@ -1,6 +1,8 @@
 /* RecoilSim's engines inside a web worker (hosted build only).
    Roles:  main  answers API requests        (handle)
-           job   runs one search / export    (runJob), reporting its status as it goes
+           job   runs one search / export    (runJob), reporting its status as it goes: a search
+                 on the Rust engine alone (runRustSearch), exports and edited guns in Python
+                 (started only then)
            eval  scores setups for a job     (port): the Rust engine only, no Python
    The Python code is the same as the local app's: recoilsim/webapi.py answers requests.
    The Rust engine (crates/, compiled to WebAssembly) gives the same answers far faster: it takes
@@ -48,25 +50,32 @@ function rustCall(f) {
   }
 }
 
+let data = null;
+const getData = (c) => data || (data = Promise.all([getBytes(c.data.game, "the gun data"), getBytes(c.data.models, "the gun models")]));
+
 async function boot(c) {
   cfg = c;
-  if (c.role === "eval" && c.rust) {
-    // a search's helper: only the Rust engine
+  if ((c.role === "eval" || c.role === "job") && c.rust) {
+    // a search's helper, or a job (which only starts Python if it needs it): the Rust engine first
     say({ t: "boot", msg: "Starting the search engine…" });
-    const [gd, models] = await Promise.all([getBytes(c.data.game, "the gun data"), getBytes(c.data.models, "the gun models")]);
+    const [gd, models] = await getData(c);
     rust = await bootRust(c, gd, models);
-    return;
+    if (rust || c.role === "eval") return;
   }
+  await bootPython(c, !rust);
+}
+
+/* the Python engine (and the Rust one alongside when `withRust`) */
+async function bootPython(c, withRust) {
   importScripts(`${c.pyodide}pyodide.js`);
   say({ t: "boot", msg: "Starting the simulator engine…" });
   // everything downloads side by side
-  const [p, zip, gd, models] = await Promise.all([
+  const [p, zip, [gd, models]] = await Promise.all([
     loadPyodide({ indexURL: c.pyodide, packages: ["numpy"] }),
     getBytes(c.engine, "the engine"),
-    getBytes(c.data.game, "the gun data"),
-    getBytes(c.data.models, "the gun models"),
+    getData(c),
   ]);
-  const rs = bootRust(c, gd, models);
+  const rs = withRust ? bootRust(c, gd, models) : null;
   py = p;
   say({ t: "boot", msg: "Loading guns and attachments…" });
   const dir = c.source === "test" ? "/app/data/test" : "/app/data";
@@ -92,7 +101,16 @@ def handle(method, path, q_json, raw):
     code, data, ctype, extra = r
     return [code, data, ctype, json.dumps(extra)]
 `);
-  rust = await rs;
+  if (rs) rust = await rs;
+}
+
+/* does a request carry edits (Recoil / Gun stats tabs) for its gun? Those need Python */
+function edited(body) {
+  const s = (body && body.settings) || {};
+  return ["recoil_overrides", "stat_overrides"].some((k) => {
+    const v = s[k] && s[k][body.weapon];
+    return v && (typeof v !== "object" || Object.keys(v).length);
+  });
 }
 
 /* a job's view of the worker pool: same calls as the local app's process pool */
@@ -208,22 +226,67 @@ function pump() {
     w.port.postMessage({ t: "eval", id: t.id, data: t.data });
   }
 }
+function listen(ports) {
+  evals = ports.map((port) => {
+    const w = { port, load: 0 };
+    port.onmessage = (e) => {
+      const p = pending.get(e.data.id); pending.delete(e.data.id); w.load--;
+      if (e.data.err) p.rej(new Error(e.data.err)); else p.res(e.data);
+      pump();
+    };
+    return w;
+  });
+}
+
+/* a search on the Rust engine alone: its candidates scored on the helper workers, else here */
+async function runRustSearch(m) {
+  const t0 = performance.now();
+  const job = new wasm_bindgen.SearchJob(rust, m.body);
+  const parallel = !!(m.ports && m.ports.length && m.rustEvals);
+  if (parallel) listen(m.ports);
+  const here = (s) => rustCall((e) => { const data = e.eval(s); return { code: e.code, data, k: e.take_k() }; })
+    || { code: 500, data: JSON.stringify({ error: "the Rust engine stopped" }) };
+  const remote = (list) => Promise.all(list.map((s) => new Promise((res) => {
+    const done = (r) => { job.item_done(); res(r); };
+    waiting.push({ id: ++seq, data: s, res: done, rej: () => done(here(s)) });
+    pump();
+  })));
+  const local = async (list) => {
+    await Promise.resolve();
+    const out = [];
+    let t = performance.now();
+    for (const s of list) {
+      out.push(here(s));
+      job.item_done();
+      if (performance.now() - t > 100) { await new Promise((r) => setTimeout(r, 0)); t = performance.now(); }
+    }
+    return out;
+  };
+  const status = (extra) => JSON.stringify({ id: m.id, done: false, error: null, result: null, ...JSON.parse(job.status()),
+    elapsed: Math.round((performance.now() - t0) / 100) / 10, ...extra });
+  say({ t: "jobmode", id: m.id, parallel, workers: parallel ? evals.length : 0, rust: true, search: "rust" });
+  say({ t: "status", id: m.id, status: status() });
+  const timer = setInterval(() => say({ t: "status", id: m.id, status: status() }), 200);
+  try {
+    const result = await job.run(parallel ? remote : local);
+    clearInterval(timer);
+    say({ t: "status", id: m.id, status: status({ done: true, progress: 1, stage: "Done", result: JSON.parse(result) }) });
+  } catch (err) {
+    clearInterval(timer);
+    say({ t: "status", id: m.id, status: status({ done: true, progress: 1, error: String((err && err.message) || err) }) });
+  }
+}
+
 async function runJob(m) {
+  if (m.kind === "search" && rust && !edited(JSON.parse(m.body))) return runRustSearch(m);
+  if (!py) await bootPython(cfg, false);
   // scoring on several workers needs Python to wait for them (JSPI); without it the job scores one
   // by one, right here (by the Rust engine if it's running, which is fast anyway)
   let parallel = false;
   await py.runPythonAsync("from pyodide.ffi import can_run_sync\n_can = can_run_sync()");
   if (m.ports && m.ports.length && py.globals.get("_can")) {
     parallel = true;
-    evals = m.ports.map((port) => {
-      const w = { port, load: 0 };
-      port.onmessage = (e) => {
-        const p = pending.get(e.data.id); pending.delete(e.data.id); w.load--;
-        if (e.data.err) p.rej(new Error(e.data.err)); else p.res(e.data);
-        pump();
-      };
-      return w;
-    });
+    listen(m.ports);
   }
   // the eval workers run Rust only: without it here (it failed to start) they can't help
   const useRust = !!rust && (!parallel || !!m.rustEvals);

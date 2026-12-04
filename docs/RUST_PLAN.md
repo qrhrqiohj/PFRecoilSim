@@ -5,9 +5,33 @@ the simulation hot loop (`docs/rust-prototype/`).*
 
 ## Status
 
-**Phase 1 is done and live (4 December 2026).** The site's pattern view, gun stats and every search's
-scoring run on the Rust engine. Python still runs the searches' logic, the other requests, the editors
-and anything edited in the Recoil / Gun stats tabs.
+**Phases 1 and 2 are done and live (4 December 2026).** The site's pattern view, gun stats and the
+whole best-setup search run on the Rust engine: a search no longer starts Python at all. Python still
+answers the page's other requests (gun list, attachments, models, editors), runs the every-gun export
+(its candidates scored by Rust) and anything edited in the Recoil / Gun stats tabs.
+
+### Phase 2: the search (`crates/recoilsim-core/src/search.rs`)
+
+`optimizer.OptimizeJob` step for step: grouping options that shoot the same (`slot_groups_for`,
+`signature`), the game's attachment restrictions (`_Allowed`), singles, exhaustive or pooled
+combinations, refinement, the swap checks, stripping passengers, the diverse top lists, the final
+re-runs and the paired / bootstrapped "real difference" tests. Python's details that decide the
+results are kept: setups as insertion-ordered dicts, the scored-setup cache in first-scored order,
+stable sorts, rank keys of `round(x / resolution)` (half to even) compared as tuples.
+
+It's an `async fn`: scoring is handed out a batch at a time (`Evaluator`). Natively the batch is
+scored right there; in the browser (`SearchJob` in `crates/recoilsim-wasm`) the job's worker sends
+the batch to the helper workers and waits for them without blocking. **So searches are parallel in
+every browser now, JSPI or not.**
+
+Checked: `tools/golden.py` runs 9 whole searches per data set through Python (quick and standard
+depths; accuracy, TTK, damage, hits and First STK goals; custom tie-breaks, locks, restricted pairs
+on and off; one list only) and `searches_match_python` must give **the same setups, in the same
+order, with every number within 1e-9, and the same number of setups scored**: 18 / 18 do. Through
+the WebAssembly build in Node too (`check_node.js`), and in the browser (below). Also every gun's
+option grouping (604 + 614 gun / tie-break sets): identical but one, the NTW-20's optics when
+handling breaks ties, because Python's signature tells `1` from `1.0` and the Rust engine's numbers
+are all floats (14 groups vs 15: one more setup tried in Python, same result).
 
 ### What phase 1 ported (`crates/recoilsim-core/src/`, ~5,400 lines)
 
@@ -56,6 +80,8 @@ files were made (`crates/golden/engine_hash.txt`). Without the Rust toolchain, o
 - **Searches and exports:** the Python job still drives the search, but every candidate is scored by
   Rust: on the helper workers (Rust only, no Python in them) when the browser has JSPI, else right in
   the job's worker. Edited guns go to Rust as their edited data (`GameData.edits_json()`).
+- **Searches (phase 2):** the job's worker starts only Rust and runs the search itself
+  (`runRustSearch`); exports and searches of edited guns start Python in that worker on demand.
 - `?rust=0` in the address makes the page use Python for everything (to compare).
 - Deviation from the plan below: phase 1 is on by default, not behind `?engine=rust`, because it
   falls back to Python for anything it doesn't do and matched Python on everything tested.
@@ -64,10 +90,12 @@ files were made (`crates/golden/engine_hash.txt`). Without the Rust toolchain, o
 
 | | Python (before) | Rust |
 |---|---|---|
-| AK12 "thorough" accuracy search, 6 helpers | 44.7 s | **10.2 s** (same top 10, same scores to the last digit, 3,806 setups both) |
-| REMINGTON 870 "quick" First STK torso search, 6 helpers | 30.4 s | **15.4 s** (same top 10, 927 setups both) |
-| same, no helpers (browsers without JSPI) | – | 19.1 s |
-| edited AK12 (recoil x1.3, 750 RPM, 40 rounds), "quick", no helpers | native Python, 603 setups | 9.9 s, same 603 setups and top 10 |
+| AK12 "thorough" accuracy search, 6 helpers | 44.7 s | phase 1 (Python search, Rust scoring): 10.2 s; **phase 2: 4.4 s** (same top 10, same scores to the last digit, 3,806 setups every time) |
+| REMINGTON 870 "quick" First STK torso search, 6 helpers | 30.4 s | phase 1: 15.4 s; **phase 2: 2.8 s** (same top 10, 927 setups) |
+| same, no helpers (`?workers=0`, like a browser without JSPI before) | – | phase 1: 19.1 s; **phase 2: 5.3 s** |
+| edited AK12 (recoil x1.3, 750 RPM, 40 rounds), "quick", no helpers | native Python, 603 setups | 9.5 s (Python search, Rust scoring), same 603 setups and top 10 |
+| export, best setup of 2 guns, "quick", no helpers | – | 7.7 s (Python job started on demand, Rust scoring) |
+| native, single thread (`cargo test`): AK12 "quick" / R870 First STK "quick" / AK12 "standard" | 18.0 / 45.0 / 56.0 s | 1.0 / 3.9 / 3.8 s |
 | pattern, AK12, 500 mags | ~300 ms | 16 ms |
 | pattern, AK12, 3,000 mags (request, heatmap and cloud included) | – | 42–70 ms |
 | Rust engine start in the page (download, compile, data) | – | ~1.7 s, alongside Python's start |
@@ -75,8 +103,8 @@ files were made (`crates/golden/engine_hash.txt`). Without the Rust toolchain, o
 Native Rust (`cargo run --release --example bench`): AK12 3,000 mags 14.5 ms (Python 169 ms), one
 search candidate 1.2 ms (Python ~30 ms), First STK R870 candidate 7.8 ms.
 
-What's left of a search's time is mostly Python: starting Pyodide in the job's worker (~4 s), the
-search logic and compiling each candidate in Python. That's phase 2.
+What's left of a search's time is mostly starting its workers: each helper downloads (from cache) and
+parses the data, ~1–2 s. Keeping the helpers alive between searches would take most of that off.
 
 - **Memory:** a Rust engine holds ~240 MB (the parsed data, ~16x its JSON). Python helpers held more.
   Loading grows the WebAssembly memory in one step: grown bit by bit as the data was parsed, loading

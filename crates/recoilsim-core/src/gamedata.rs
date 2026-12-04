@@ -264,6 +264,47 @@ impl GameData {
         }
     }
 
+    /// A slot's options in the game's loadout order (gamedata.attachment_options): by kills
+    /// needed, then shown name; test-only ones last.
+    pub fn attachment_order(&self, weapon: &str, slot: &str) -> Vec<String> {
+        let Some(Value::Object(m)) = self.raw_weapons.get(weapon).and_then(|w| w.get("attachments")).and_then(|a| a.get(slot)) else {
+            return vec![];
+        };
+        let mut opts: Vec<((bool, i64, String), String)> = m
+            .iter()
+            .map(|(name, set_entry)| {
+                let nonempty = |v: Option<&Value>| v.and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string);
+                let disp = nonempty(set_entry.get("displayname"))
+                    .or_else(|| nonempty(self.raw_attachments.get(name).and_then(|a| a.get("displayname"))))
+                    .unwrap_or_else(|| name.clone());
+                ((self.is_test_attachment(weapon, slot, name), self.kill_req(weapon, slot, name), disp), name.clone())
+            })
+            .collect();
+        opts.sort_by(|a, b| a.0.cmp(&b.0));
+        opts.into_iter().map(|x| x.1).collect()
+    }
+
+    /// Pairs of attachments the game doesn't allow together on a gun (gamedata.conflicts).
+    pub fn conflicts(&self, weapon: &str) -> Vec<[String; 2]> {
+        let Some(w) = self.raw_weapons.get(weapon) else { return vec![] };
+        let have: std::collections::HashSet<&str> = SLOTS
+            .iter()
+            .filter_map(|s| w.get("attachments").and_then(|a| a.get(*s)).and_then(Value::as_object))
+            .flat_map(|m| m.keys().map(String::as_str))
+            .collect();
+        let Some(Value::Array(c)) = w.get("data").and_then(|d| d.get("attachmentConflict")) else { return vec![] };
+        c.iter()
+            .filter_map(|p| {
+                let a = p.as_array()?;
+                if a.len() != 2 {
+                    return None;
+                }
+                let (x, y) = (a[0].as_str()?, a[1].as_str()?);
+                (have.contains(x) && have.contains(y)).then(|| [x.to_string(), y.to_string()])
+            })
+            .collect()
+    }
+
     // ------------------------------------------------------------------ compile
     /// The bare gun's stats (optimizer._base_stats).
     pub fn base(&mut self, weapon: &str) -> Option<Rc<Config>> {

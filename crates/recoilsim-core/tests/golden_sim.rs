@@ -343,3 +343,102 @@ fn page_requests_match_python() {
         assert!(bad.is_empty(), "{source}:\n{}", bad.join("\n"));
     }
 }
+
+/// Every gun's attachments grouped by identical shooting, as the search groups them.
+#[test]
+fn attachment_groups_match_python() {
+    use recoilsim_core::api::Engine;
+    use recoilsim_core::gamedata::SLOTS;
+    use recoilsim_core::search::{Setup, slot_groups_for};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    for (source, dir) in [("prod", "data"), ("test", "data/test")] {
+        let Some(g) = gz_json(&root().join("crates/golden").join(format!("groups_{source}.json.gz"))) else { continue };
+        let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
+        let models = gz_json(&root().join(dir).join("models.json.gz"));
+        let eng = Rc::new(RefCell::new(Engine::new(GameData::from_json(raw, models).unwrap())));
+        let mut bad = vec![];
+        let cases = g["cases"].as_array().unwrap();
+        for c in cases {
+            let w = c["weapon"].as_str().unwrap();
+            let handling = c["handling"].as_bool().unwrap();
+            let got = slot_groups_for(&eng, w, &Setup::default(), &SLOTS, None, handling).unwrap();
+            for s in SLOTS {
+                let mine: Vec<Value> = got[s]
+                    .iter()
+                    .map(|x| serde_json::json!({"rep": x.rep, "members": x.members, "no_effect": x.no_effect}))
+                    .collect();
+                if Value::Array(mine.clone()) != c["groups"][s] {
+                    bad.push(format!("{w} {s} handling={handling}: {} groups vs {}", mine.len(), c["groups"][s].as_array().map_or(0, Vec::len)));
+                }
+            }
+        }
+        // one known difference: Python's signature tells 1 from 1.0 (an option that multiplies
+        // a whole-number stat by 1 differs from the empty slot there); the Rust engine's numbers
+        // are all floats
+        assert!(bad.len() <= 2, "{source}: {} of {} differ:\n{}", bad.len(), cases.len() * 5, bad.join("\n"));
+        if !bad.is_empty() {
+            eprintln!("{source}: known int/float grouping differences:\n{}", bad.join("\n"));
+        }
+    }
+}
+
+/// Whole best-setup searches: the same setups, in the same order, with the same numbers.
+#[test]
+fn searches_match_python() {
+    use recoilsim_core::api::Engine;
+    use recoilsim_core::search::{LocalEvaluator, Status, block_on, run_search};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    for (source, dir) in [("prod", "data"), ("test", "data/test")] {
+        let Some(g) = gz_json(&root().join("crates/golden").join(format!("search_{source}.json.gz"))) else { continue };
+        let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
+        let models = gz_json(&root().join(dir).join("models.json.gz"));
+        let eng = Rc::new(RefCell::new(Engine::new(GameData::from_json(raw, models).unwrap())));
+        let mut bad = vec![];
+        for c in g["cases"].as_array().unwrap() {
+            let req = &c["request"];
+            let id = format!("{} {} {}", req["weapon"], req["metric"], req["depth"]);
+            let status = Rc::new(RefCell::new(Status::default()));
+            let t = std::time::Instant::now();
+            let ev = LocalEvaluator(eng.clone());
+            let got = block_on(run_search(eng.clone(), req, &ev, status.clone()));
+            let evaluated = status.borrow().evaluated;
+            eprintln!("{source} {id}: {evaluated} setups in {:.1} s (Python {})", t.elapsed().as_secs_f64(), c["evaluated"]);
+            let got = match (got, c["error"].as_str()) {
+                (Err(e), Some(want)) if e == want => continue,
+                (Err(e), want) => {
+                    bad.push(format!("{id}: error {e} vs {want:?}"));
+                    continue;
+                }
+                (Ok(_), Some(want)) => {
+                    bad.push(format!("{id}: no error, Python: {want}"));
+                    continue;
+                }
+                (Ok(v), None) => v,
+            };
+            let mut errs = vec![];
+            if evaluated as u64 != c["evaluated"].as_u64().unwrap() {
+                errs.push(format!("evaluated {evaluated} vs {}", c["evaluated"]));
+            }
+            for (k, list) in got["lists"].as_object().unwrap() {
+                let names = |l: &Value| -> Vec<String> {
+                    l.as_array().unwrap().iter().map(|r| {
+                        let mut a: Vec<(String, String)> = r["attachments"].as_object().unwrap().iter().map(|(s, x)| (s.clone(), x.as_str().unwrap().to_string())).collect();
+                        a.sort();
+                        format!("{a:?}")
+                    }).collect()
+                };
+                let (mine, want) = (names(list), names(&c["result"]["lists"][k]));
+                if mine != want {
+                    errs.push(format!("list {k}:\n      {}\n    vs\n      {}", mine.join("\n      "), want.join("\n      ")));
+                }
+            }
+            same(&got, &c["result"], 1e-9, "", &mut errs);
+            if !errs.is_empty() {
+                bad.push(format!("{id}:\n    {}", errs.iter().take(12).cloned().collect::<Vec<_>>().join("\n    ")));
+            }
+        }
+        assert!(bad.is_empty(), "{source}:\n{}", bad.join("\n"));
+    }
+}

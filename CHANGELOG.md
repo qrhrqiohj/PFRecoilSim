@@ -57,6 +57,14 @@
   and everything else still go to Python, which also takes over if Rust can't start; `?rust=0` turns Rust off.
   `tools/build_site.py` builds and checks the module and won't ship it if the Python engine changed since the golden
   files were made. `GameData.edited_base()` / `edits_json()` and `lua.to_json()` (Python) hand edited guns to it.
+- **Rust engine, phase 2: the best-setup search in Rust** (`crates/recoilsim-core/src/search.rs`). The finder's search
+  no longer starts Python: the AK12 "thorough" search takes 4.4 s on the site (45 s before phase 1, 10 s after it), the
+  REMINGTON 870 First STK "quick" search 2.8 s (was 30 s), and searches use every helper worker in every browser (JSPI
+  isn't needed any more). It finds what the Python search finds: 9 whole searches per data set (every kind of goal,
+  depths, locks, tie-breaks, restrictions) give the same setups in the same order, the same numbers and the same count
+  of setups tried. Exports and searches on guns edited in the Recoil / Gun stats tabs still run in Python (scored by Rust).
+  The site's build and publish steps now check that no file names the publishing computer's folders (the Rust
+  engine's file kept library source paths for its error messages).
 - Diff: an attachment several guns share says what its recoil change does, coloured like a gun's, against what it
   did before ("🟢 Decreases recoil climb slightly more!", "Now increases recoil spread!", "No longer decreases recoil
   climb!"), from its raw numbers (the mean is the climb, the variance the spread), not "Adjusted recoil effects!

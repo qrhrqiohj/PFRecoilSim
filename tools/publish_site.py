@@ -51,7 +51,21 @@ def assemble(site):
         if f not in keep:
             (site / f).unlink()
     shutil.copytree(ROOT / "dist", site, dirs_exist_ok=True)
+    # nothing that names this computer's folders (and so its user) goes up: a new file that does
+    # stops the publish, an older deploy's file that does is taken down
+    bad = [f for f in files_in(site) if private(site / f)]
+    if set(bad) & set(new):
+        raise SystemExit(f"Not published: {sorted(set(bad) & set(new))} contain this computer's folder or user name.")
+    for f in bad:
+        (site / f).unlink()
+        print("taken down (named this computer's folders):", f)
+    builds = [[f for f in b if f not in bad] for b in builds]
     m.write_text(json.dumps(builds, separators=(",", ":")), encoding="utf-8")
+
+
+def private(p: Path) -> bool:
+    data = p.read_bytes().lower()
+    return any(s.lower().encode() in data for s in {str(Path.home()), Path.home().as_posix(), Path.home().name, str(ROOT)})
 
 
 def main():

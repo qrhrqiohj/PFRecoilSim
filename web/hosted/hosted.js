@@ -69,7 +69,12 @@
   // extra workers need the browser to let Python wait for them (JSPI); ?workers=0 turns them off.
   // With the Rust engine they run only Rust (light: no Python in them)
   const wanted = new URLSearchParams(location.search).get("workers");
-  const EVALS = "Suspending" in WebAssembly ? (wanted !== null ? Math.max(0, Math.min(12, +wanted || 0)) : Math.max(0, Math.min(6, cores - 2, mem - 1))) : 0;
+  const EVALS = wanted !== null ? Math.max(0, Math.min(12, +wanted || 0)) : Math.max(0, Math.min(6, cores - 2, mem - 1));
+  const JSPI = "Suspending" in WebAssembly;
+  const rustOn = !!(C.rust && !noRust);
+  // a search on the Rust engine waits for its helpers itself; Python (exports, edited guns) needs JSPI for that
+  const editedGun = (b) => { const s = (b && b.settings) || {}; return ["recoil_overrides", "stat_overrides"].some((k) => { const v = s[k] && s[k][b.weapon]; return v && (typeof v !== "object" || Object.keys(v).length); }); };
+  const helpersFor = (kind, body) => { let b = {}; try { b = JSON.parse(body); } catch (e) { /* the job reports it */ } return (rustOn && kind === "search" && !editedGun(b)) || JSPI ? EVALS : 0; };
   function stop(j) { j.workers.forEach((w) => w.terminate()); j.workers = []; }
   function cancel(id) {
     for (const [jid, j] of jobs) {
@@ -86,7 +91,8 @@
     if (kind === "batch") Object.assign(j.status, { rows: 0, guns_done: 0, guns_total: 0 });
     const fail = (e) => { stop(j); Object.assign(j.status, { done: true, error: String(e), stage: "Failed" }); };
     const ports = [], evalReady = [];
-    for (let i = 0; i < EVALS; i++) {
+    const n = helpersFor(kind, body);
+    for (let i = 0; i < n; i++) {
       const ch = new MessageChannel();
       ports.push(ch.port1);
       evalReady.push(new Promise((ok) => {
@@ -99,7 +105,7 @@
       }));
     }
     const w = spawn((m) => {
-      if (m.t === "ready") Promise.all(evalReady).then(() => { if (!j.status.done) w.postMessage({ t: "job", id, kind, body, ports, rustEvals: !!(C.rust && !noRust) }, ports); });
+      if (m.t === "ready") Promise.all(evalReady).then(() => { if (!j.status.done) w.postMessage({ t: "job", id, kind, body, ports, rustEvals: rustOn }, ports); });
       else if (m.t === "jobmode") j.mode = m;
       else if (m.t === "status" && !(j.status.done && j.status.error === "cancelled")) { j.status = JSON.parse(m.status); if (j.status.done) stop(j); }
       else if (m.t === "fail") fail(m.error);

@@ -163,6 +163,52 @@ EVAL_CASES = [
 ]
 
 
+# whole searches (OptimizeJob), the finder's way: its default exclusions, settings and depths
+SEARCH_CASES = [
+    ("AK12", "accuracy", "quick", {}),
+    ("REMINGTON 870", "stk_torso", "quick", {}),
+    ("M4A1", "ttk", "quick", {"tiebreak": ["recoil", "handling"], "locked": {"Optics": ""}}),
+    ("INTERVENTION", "stk_head", "quick", {}),
+    ("MP5K", "damage", "quick", {"lists": ["combined"], "settings": {"distance": 30, "health": 100, "aiming": False}}),
+    ("SL-8", "accuracy", "quick", {}),
+    ("KS-23M", "stk_limb", "quick", {"skip_restricted": True}),
+    ("GSH-18", "hits", "quick", {"skip_restricted": False, "locked": {"Barrel": "Compensator"}}),
+    ("AK12", "accuracy", "standard", {}),
+]
+
+
+def search_cases(gd):
+    from recoilsim.optimizer import OptimizeJob, default_excludes_for
+    from recoilsim.webapi import _clean
+    out = []
+    for w, metric, depth, extra in SEARCH_CASES:
+        if w not in gd._raw_weapons:
+            continue
+        req = {"weapon": w, "metric": metric, "settings": {"distance": 50, "health": 100, "aiming": True}, "locked": {},
+               "exclude": default_excludes_for(gd, w), "depth": depth, "top_n": 10, **extra}
+        if "Barrel" in req["locked"] and req["locked"]["Barrel"] not in (gd.weapon_entry(w)["attachments"].get("Barrel") or {}):
+            req["locked"] = {}
+        job = OptimizeJob(gd, req)
+        job._run()
+        st = job.status()
+        out.append({"request": req, "error": st["error"], "evaluated": st["evaluated"], "result": _plain(_clean(st["result"]))})
+        print(f"  search {w} {metric} {depth}: {st['evaluated']} setups, {st['elapsed']} s", flush=True)
+    return out
+
+
+def group_cases(gd):
+    """Every gun's attachments grouped by identical shooting (optimizer.slot_groups_for)."""
+    from recoilsim.gamedata import SLOTS
+    from recoilsim.optimizer import HANDLING_KEYS, slot_groups_for
+    out = []
+    for w in gd.weapon_names():
+        for handling in (False, True):
+            g = slot_groups_for(gd, w, {}, SLOTS, None, HANDLING_KEYS if handling else ())
+            out.append({"weapon": w, "handling": handling,
+                        "groups": {s: [{"rep": x["rep"], "members": x["members"], "no_effect": x["no_effect"]} for x in g[s]] for s in SLOTS}})
+    return out
+
+
 def edit_cases(gd):
     """Searches on guns edited in the Recoil and Gun stats tabs."""
     import copy
@@ -264,6 +310,14 @@ def write_sim(sources=("prod", "test")):
         with gzip.open(SIM_OUT / f"eval_{src}.json.gz", "wt", encoding="utf-8") as f:
             json.dump({"source": src, "cases": ev}, f, separators=(",", ":"))
         print(f"wrote crates/golden/eval_{src}.json.gz ({len(ev)} search evaluations)")
+        gr = group_cases(gd)
+        with gzip.open(SIM_OUT / f"groups_{src}.json.gz", "wt", encoding="utf-8") as f:
+            json.dump({"source": src, "cases": gr}, f, separators=(",", ":"))
+        print(f"wrote crates/golden/groups_{src}.json.gz ({len(gr)} guns x tie-break sets)")
+        se = search_cases(gd)
+        with gzip.open(SIM_OUT / f"search_{src}.json.gz", "wt", encoding="utf-8") as f:
+            json.dump({"source": src, "cases": se}, f, separators=(",", ":"))
+        print(f"wrote crates/golden/search_{src}.json.gz ({len(se)} searches)")
         from recoilsim import webapi
         webapi.read_source = lambda: src
         app = webapi.App()

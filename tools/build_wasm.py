@@ -42,8 +42,17 @@ def main():
     if have != pinned:
         sys.exit(f"wasm-bindgen-cli is {have}, the crate needs {pinned}: cargo install wasm-bindgen-cli --version {pinned}")
     os.environ["PATH"] = f"{CARGO_BIN}{os.pathsep}{os.environ.get('PATH', '')}"
+    # the .wasm keeps source paths for its error messages: this computer's folders (and so the
+    # user's name) must not go on the site
+    cargo_home = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
+    rustup_home = Path(os.environ.get("RUSTUP_HOME") or Path.home() / ".rustup")
+    os.environ["RUSTFLAGS"] = " ".join(f"--remap-path-prefix={p}={to}" for p, to in (
+        (cargo_home, "/cargo"), (rustup_home, "/rustup"), (ROOT, "/recoilsim"), (Path.home(), "/home")))
     run(tool("cargo"), "build", "-p", "recoilsim-wasm", "--target", "wasm32-unknown-unknown", "--release")
     wasm = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "recoilsim_wasm.wasm"
+    leaks = [s for s in {str(Path.home()), Path.home().name, str(ROOT)} if s.encode() in wasm.read_bytes()]
+    if leaks:
+        sys.exit(f"the built .wasm still contains {leaks}: it mustn't go on the site")
     # web: ES module for pages; worker: a classic script for importScripts() (the site's workers);
     # node: for the checks
     for target, flag in (("web", "web"), ("worker", "no-modules"), ("node", "nodejs")):
