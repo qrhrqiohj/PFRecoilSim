@@ -795,7 +795,9 @@ class Diff:
         mods = self.b._raw_weapons[w]["attachments"][slot][n].get("mods") or {}
         keys = {m["indexPath"][0] for ms in mods.values() for m in ms if m.get("indexPath")}
         sight = {k for k, v in STATS.items() if v[3] == SIGHT}
-        want = {k for k in keys if k in STATS and k not in sight}
+        # another firing animation counts only by the fire rate it sets (the SSG-410's Chainsaw Grip
+        # bolts with "aim", as long as its own: nothing to say)
+        want = {k for k in keys if k in STATS and k not in sight and k != "onfireanim"}
         if keys & {"altreload", "altreloadlong"}:
             want.add("tacticalreload")
         if "onfireanim" in keys:

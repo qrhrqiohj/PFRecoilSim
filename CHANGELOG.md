@@ -36,7 +36,8 @@
   the slot the old one left, and the old one to leave only that slot ("Replaced Carbine Barrel with Light Barrel!").
 - Diff: a new gun lists the shared attachments it sets up for itself, with only what those settings change (the MK18
   CQBR's 50rd Drum: magazine, recoil, reload time). Many doing the same is one block ("ANY OPTIC"); how sights look
-  is left out.
+  is left out, and another firing animation counts only by the fire rate it sets (the SSG-410's Chainsaw Grip and
+  Marksman Kit bolt with "aim", which is as long as its own).
 - Diff: an alternate reload (a drum) is said as reload times ("1.97s/2.39s -> 3.94s/4.48s"), not "Changes alternate
   reload! (none -> drum)"; one as long as the normal reload still says it's another animation.
 - Diff: an attachment several guns share writes its raw recoil like a gun's, one line per spring with what moved
