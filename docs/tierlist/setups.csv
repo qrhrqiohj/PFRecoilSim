@@ -1,0 +1,490 @@
+Rank,Tier,Gun,Class,Slot,Kills per life,Pushing,Holding,Close,Mid,Long,Optic,Muzzle / barrel,Underbarrel,Other,Ammo,Fire mode used,Rank range (alternatives)
+1,S,KS-23M,Shotgun,Primary,2.38,2.31,2.49,3.23,3.23,1.15,,Duty Suppressor,Handstop,Green Laser,,Semi,1-74
+2,S,M4,Carbine,Primary,2.30,1.74,3.13,2.02,2.29,2.64,PKA-S,Squad Barrel,Hera CQR Grip,Blue Laser,,Burst 3,1-13
+3,S,M4 (.25-45 Sharps),Carbine,Primary,2.25,1.88,2.80,2.14,2.32,2.25,PKA-S,Medium Suppressor,Potato Grip,Blue Laser,.25-45 Sharps,Burst 3 -> Semi,1-21
+4,S,M16A4,Assault Rifle,Primary,2.17,1.67,2.93,1.93,1.96,2.88,PKA-S,Muzzle Brake,Potato Grip,Collapsible Stock,,Burst 3 -> Semi,2-44
+5,S,AK-12 (BARS Barrel),Assault Rifle,Primary,2.13,1.63,2.88,1.60,2.24,2.86,Electra 1-3x,BARS Barrel,Skeleton Grip,Blue Laser,Hollow Point,Burst 3,2-87
+6,S,M4 (6.5 GRENDEL),Carbine,Primary,2.09,1.64,2.77,2.01,2.26,2.05,PKA-S,Squad Barrel,Hera CQR Grip,Blue Laser,6.5 GRENDEL,Burst 3 -> Semi,3-26
+7,S,SPEAR LT,Assault Rifle,Primary,2.02,1.61,2.63,1.92,2.12,2.05,Electra 1-3x,T-Brake,Potato Grip,Blue Laser,Hollow Point,Auto -> Semi,5-30
+8,S,M16A4 (.25-45 Sharps),Assault Rifle,Primary,2.01,1.66,2.52,2.00,1.91,2.21,MARS,Muzzle Brake,Potato Grip,Collapsible Stock,.25-45 Sharps,Burst 3 -> Semi,4-62
+9,S,NTW-20,Sniper Rifle,Primary,2.00,1.98,2.04,2.06,2.08,1.83,Electra 1-3x,X-Ring,Handstop,Blue Laser,,Semi,2-292
+10,S,MODEL 870,Shotgun,Primary,2.00,1.95,2.08,3.68,3.09,0.52,PK-A,Medium Suppressor,,Green Laser,Rubber Pellets,Semi,2-125
+11,S,JURY,Carbine,Primary,1.95,1.76,2.24,3.43,2.32,0.80,VRO REFLEX,Long Barrel,Stubby Grip,Remove Stock,Exotic Slugs,Double -> Single,3-63
+12,S,AEK-971,Assault Rifle,Primary,1.95,1.30,2.92,1.44,1.87,2.93,PKA-S,Medium Suppressor,Potato Grip,Blue Laser,60rd Casket,Auto -> Burst 3,2-120
+13,S,AN-94 (7.62x39mm),Assault Rifle,Primary,1.93,1.45,2.66,1.56,1.65,3.15,,Muzzle Brake,Potato Grip,Retract Stock,7.62x39mm,Auto -> Burst 2,7-43
+14,S,AA-12,Shotgun,Primary,1.93,1.57,2.45,3.81,2.69,0.48,,Medium Suppressor,Stubby Grip,Semi-Auto Conv.,Birdshot,Semi,5-171
+15,S,M3A1,Pdw,Primary,1.93,1.42,2.68,1.89,1.87,1.96,PKA-S,OSS Suppressor,Potato Grip,Blue Laser,.45 Super,Auto,5-81
+16,S,AK-103 (BARS Barrel),Assault Rifle,Primary,1.91,1.46,2.58,1.81,1.86,2.09,,BARS Barrel,Potato Grip,Blue Laser,,Auto -> Semi,9-71
+17,S,UAR A3 PARA,Pdw,Primary,1.89,1.35,2.71,1.55,1.87,2.50,MARS,Long Barrel,Potato Grip,Blue Laser,32rd Magazine,Auto,5-73
+18,A,G17,Pistols,Secondary,1.88,1.43,2.56,1.97,1.71,2.00,,X-Ring,,G Switch,33rd Mag,Switch -> Semi,1-68
+19,A,COLA CANNON (Cannon Ball),Carbine,Primary,1.85,1.68,2.10,2.40,1.99,1.22,PKA-S,Cannon Ball,Pistol Grip,Marksman Kit,,Semi,2-291
+20,A,AK-12U,Carbine,Primary,1.84,1.51,2.33,2.08,1.87,1.55,,Muzzle Brake,Vertical Grip,Remove Stock,,Burst 3 -> Auto,9-47
+21,A,M16A4 (6.5 GRENDEL),Assault Rifle,Primary,1.84,1.39,2.51,1.71,1.84,2.06,,Muzzle Brake,Hera CQR Grip,Blue Laser,6.5 GRENDEL,Burst 3 -> Semi,8-79
+22,A,AK-12U (9x19mm),Carbine,Primary,1.83,1.42,2.43,2.02,1.91,1.50,,Medium Suppressor,Hera CQR Grip,Remove Stock,9x19mm,Burst 3 -> Semi,3-148
+23,A,USAS-12 (Semi-Auto Conv.),Shotgun,Primary,1.81,1.52,2.26,3.85,2.41,0.41,,Muzzle Brake,Skeleton Grip,Semi-Auto Conv.,Birdshot,Semi,8-210
+24,A,MOSIN NAGANT (.410 Bore),Sniper Rifle,Primary,1.81,1.69,1.99,3.09,2.38,0.66,,Medium Suppressor,Handstop,Extended Magazine,.410 Bore,Semi,6-268
+25,A,AEK-971 (5.56x45mm),Assault Rifle,Primary,1.81,1.41,2.41,1.55,1.80,2.18,EXPS3 HOLO,Carbine Barrel,Potato Grip,Blue Laser,5.56x45mm,Auto -> Burst 3,18-146
+26,A,VKS,Sniper Rifle,Primary,1.81,1.75,1.90,2.89,2.13,0.83,DCL 120,Muzzle Brake,Skeleton Grip,Green Laser,,Semi,4-274
+27,A,C25,Carbine,Primary,1.81,1.31,2.55,1.39,1.80,2.59,Electra 1-3x,Marksman Barrel,Potato Grip,Blue Laser,,Auto -> Tap,15-86
+28,A,VSS VINTOREZ,Dmr,Primary,1.80,1.61,2.08,1.87,1.83,1.71,,,Potato Grip,Retract Stock,,Auto -> Semi -> Tap,10-88
+29,A,STEVENS DB,Shotgun,Primary,1.79,1.93,1.58,3.08,2.58,0.54,,,Handstop,Remove Stock,Birdshot,Burst 2 -> Semi,4-269
+30,A,MATEBA 6 (.454 Casull),Revolvers,Secondary,1.78,1.57,2.08,2.67,1.69,1.15,VRO REFLEX,Cowboy Barrel,,Speedloader,.454 Casull,Semi,12-183
+31,A,TYPE 88 (7.62x39mm),Assault Rifle,Primary,1.78,1.30,2.50,1.47,1.67,2.41,,Muzzle Brake,Potato Grip,Blue Laser,7.62x39mm,Auto -> Semi -> Tap,15-84
+32,A,NEOWULF TCR (5.56x45mm),Dmr,Primary,1.77,1.24,2.56,1.06,1.55,3.91,Electra 1-3x,Duty Suppressor,Potato Grip,Remove Stock,5.56x45mm,Semi,2-243
+33,A,NEOWULF TCR (.458 SOCOM),Dmr,Primary,1.76,1.33,2.40,1.90,2.12,1.31,PKA-S,Medium Suppressor,Stubby Grip,Remove Stock,.458 SOCOM,Semi,15-223
+34,A,AEK-973S,Carbine,Primary,1.75,1.37,2.32,1.96,1.89,1.34,Electra 1-3x,Muzzle Booster,Folding Grip,Blue Laser,Hollow Point,Auto -> Burst 3,23-76
+35,A,SMX-9SD,Pdw,Primary,1.75,1.22,2.54,1.67,1.75,1.84,,Long Barrel,Handstop,Burst Grouping,,Burst 3,18-218
+36,A,UZI (.41 AE),Pdw,Primary,1.74,1.32,2.37,1.89,1.65,1.67,,Muzzle Booster,Vertical Grip,Blue Laser,.41 AE,Semi,13-288
+37,A,AK-12M,Assault Rifle,Primary,1.74,1.31,2.38,1.33,1.75,2.41,Electra 1-3x,Muzzle Brake,Potato Grip,Remove Stock,Hollow Point,Auto -> Burst 2,28-157
+38,A,M16A2E2 ACR,Assault Rifle,Primary,1.74,1.30,2.40,1.48,1.79,2.10,PKA-S,Muzzle Brake,Potato Grip,Remove Stock,M855,Auto -> Semi -> Tap,18-141
+39,A,AK-19,Assault Rifle,Primary,1.74,1.26,2.45,1.46,1.69,2.24,Electra 1-3x,Medium Suppressor,Potato Grip,Remove Stock,,Auto -> Semi,22-92
+40,A,AK-105,Carbine,Primary,1.73,1.34,2.31,1.51,1.73,2.10,,Muzzle Brake,Hera CQR Grip,Remove Stock,,Auto -> Semi,25-64
+41,A,AK-9 (7.62x39mm),Carbine,Primary,1.73,1.35,2.29,1.89,1.67,1.66,,Muzzle Brake,Hera CQR Grip,Remove Stock,7.62x39mm,Burst 3 -> Auto -> Semi -> Tap,20-54
+42,A,SAIGA-12,Shotgun,Primary,1.70,1.53,1.96,3.67,2.25,0.34,MARS,Lengthened Barrel,Green Laser,Remove Stock,Birdshot,Semi,20-227
+43,A,C25 (.20 Tact.),Carbine,Primary,1.70,1.34,2.24,1.43,1.74,2.13,MARS,Marksman Barrel,Potato Grip,Green Laser,.20 Tact.,Auto -> Semi -> Tap,17-125
+44,A,RPK-12,Lmg,Primary,1.70,1.13,2.56,1.17,1.58,2.91,Electra 1-3x,Muzzle Brake,Skeleton Grip,Blue Laser,Hollow Point,Burst 3 -> Auto,6-117
+45,A,NEOWULF ECR (5.56x45mm),Battle Rifle,Primary,1.69,1.18,2.45,1.39,1.58,2.30,Electra 1-3x,Muzzle Booster,Vertical Grip,SOPMOD Stock,5.56x45mm,Auto -> Burst 3,26-98
+46,A,IA2 AR,Assault Rifle,Primary,1.69,1.23,2.37,1.65,1.73,1.68,,Marksman Barrel,Potato Grip,Retract Stock,Hollow Point,Auto -> Semi -> Tap,32-93
+47,A,M416C,Pdw,Primary,1.69,1.16,2.47,1.49,1.80,1.87,Electra 1-3x,Muzzle Brake,Potato Grip,Retract Stock,Beta C Drum Mag,Auto -> Semi,24-111
+48,A,SMX-9,Pdw,Primary,1.68,1.15,2.47,1.61,1.63,1.85,,Long Barrel,Hera CQR Grip,Burst Grouping,,Burst 3,23-247
+49,A,M249 SAW,Lmg,Primary,1.67,1.08,2.55,1.28,1.69,2.29,Electra 1-3x,Muzzle Brake,Potato Grip,Blue Laser,60rd Casket,Auto -> Semi,16-176
+50,A,XM633 DOE,Pdw,Primary,1.67,1.20,2.36,1.81,1.80,1.34,EXPS3 HOLO,Long Barrel,Vertical Grip,Burst Grouping,Hollow Point,Burst 3 -> Semi,12-196
+51,A,JG-90,Dmr,Primary,1.66,1.19,2.36,1.49,1.40,2.30,MARS,Muzzle Brake,Hera CQR Grip,Blue Laser,Hollow Point,Semi,16-101
+52,A,UAR A3 PARA (.40 S&W),Pdw,Primary,1.65,1.15,2.40,1.26,1.67,2.36,Electra 1-3x,Long Barrel,Hera CQR Grip,Blue Laser,.40 S&W,Auto,25-159
+53,A,FAMAS F1,Assault Rifle,Primary,1.65,1.29,2.19,1.65,1.63,1.67,MARS,Muzzle Brake,Potato Grip,Blue Laser,,Auto -> Burst 3 -> Semi -> Tap,34-92
+54,A,SPAS-12,Shotgun,Primary,1.65,1.53,1.82,3.60,2.26,0.34,Remove Stock,Medium Suppressor,Blue Laser,Green Laser,Birdshot,Semi -> Single,4-241
+55,A,SALTY WEASEL,Carbine,Primary,1.64,1.17,2.34,1.44,1.68,1.91,Electra 1-3x,Marksman Barrel,Hera CQR Grip,Remove Stock,Hollow Point,Auto -> Semi -> Tap,37-104
+56,A,ChainSAW,Lmg,Primary,1.63,0.94,2.67,1.21,1.49,2.60,,X-Ring,Blue Laser,Blue Laser,,Auto,10-224
+57,A,QBZ-95,Assault Rifle,Primary,1.62,1.20,2.26,1.42,1.66,1.85,MARS,Muzzle Brake,Potato Grip,Blue Laser,,Auto -> Semi -> Tap,45-106
+58,A,M16A1,Assault Rifle,Primary,1.62,1.32,2.07,1.45,1.69,1.87,PKA-S,Muzzle Brake,Handstop,A2 Stock,,Auto -> Semi,13-133
+59,A,IA2 BR,Battle Rifle,Primary,1.61,1.32,2.03,1.44,1.69,1.76,Electra 1-3x,T-Brake,Potato Grip,Remove Stock,Armor Piercing,Auto -> Semi -> Tap,32-181
+60,A,RPK-74,Lmg,Primary,1.61,1.05,2.44,1.31,1.57,2.10,,Muzzle Brake,Vertical Grip,Blue Laser,Hollow Point,Auto -> Semi -> Tap,28-147
+61,A,AN-94,Assault Rifle,Primary,1.60,1.21,2.18,1.19,1.39,2.82,Electra 1-3x,Muzzle Brake,Handstop,Retract Stock,,Auto -> Burst 2,35-281
+62,A,M4A1,Carbine,Primary,1.60,1.18,2.22,1.70,1.89,1.19,Electra 1-3x,Squad Barrel,Hera CQR Grip,Remove Stock,,Auto -> Tap,29-128
+63,A,SR-3M,Carbine,Primary,1.59,1.25,2.11,1.83,1.63,1.30,,Muzzle Brake,Potato Grip,Retract Stock,Extended Magazine,Auto -> Semi,42-207
+64,A,MTS-569,Carbine,Primary,1.59,1.41,1.86,2.82,2.06,0.53,DCL 120,Duty Suppressor,Green Laser,Green Laser,28 Gauge,Double,25-184
+65,A,X46A2,Pdw,Primary,1.59,1.26,2.08,2.07,1.81,0.96,MARS,Muzzle Brake,Hera CQR Grip,Blue Laser,4.6x30mm B2F,Auto -> Semi,37-121
+66,A,STG-59H (.45 Super),Battle Rifle,Primary,1.58,1.08,2.34,1.34,1.65,1.90,,Muzzle Brake,Potato Grip,Collapsible Stock,.45 Super,Auto -> Semi,35-208
+67,A,STG-59H,Battle Rifle,Primary,1.58,1.11,2.29,1.17,1.53,2.42,,Muzzle Brake,Potato Grip,Collapsible Stock,,Auto -> Semi,45-180
+68,A,M16A3 (6.5 GRENDEL),Assault Rifle,Primary,1.58,1.18,2.18,1.66,1.57,1.52,,Muzzle Brake,Potato Grip,Burst Grouping,6.5 GRENDEL,Burst 3 -> Semi,34-155
+69,A,M4A1 (.25-45 Sharps),Carbine,Primary,1.58,1.26,2.05,1.70,1.76,1.21,MARS,Medium Suppressor,Hera CQR Grip,Blue Laser,.25-45 Sharps,Auto -> Semi -> Tap,49-120
+70,A,REGULATOR,Dmr,Primary,1.58,1.21,2.12,1.76,1.54,1.34,MARS,Marksman Barrel,Potato Grip,Remove Stock,Hollow Point,Semi,28-240
+71,A,HENRY 45-70 (.410 Bore),Battle Rifle,Primary,1.57,1.51,1.67,3.28,2.04,0.39,,Medium Suppressor,Vertical Grip,Remove Stock,.410 Bore,Semi,22-245
+72,A,M416,Assault Rifle,Primary,1.57,1.15,2.20,1.36,1.52,1.94,PKA-S,Muzzle Brake,Potato Grip,Remove Stock,,Auto -> Semi -> Tap,55-106
+73,A,VZ. 806 PPS,Dmr,Primary,1.56,1.07,2.29,1.61,1.79,1.30,Electra 1-3x,Muzzle Brake,Vertical Grip,Extend Stock,20rd Magazine,Semi,8-170
+74,A,AK-12/76 (.410 Bore),Shotgun,Primary,1.55,1.40,1.78,4.04,1.88,0.24,,Muzzle Brake,Vertical Grip,Remove Stock,.410 Bore,Burst 2,1-290
+75,A,SMX-9K (10mm Auto),Pdw,Primary,1.55,1.15,2.15,2.09,1.45,1.14,,Medium Suppressor,Folding Grip,Burst Grouping,10mm Auto,Burst 3 -> Semi,37-226
+76,A,M82A1,Sniper Rifle,Primary,1.55,1.34,1.86,2.54,2.20,0.48,Electra 1-3x,Precision Barrel,Skeleton Grip,M107 Body Kit,Rat Shot,Semi,3-354
+77,A,VZ. 808,Assault Rifle,Primary,1.54,1.00,2.36,1.24,1.46,2.23,PKA-S,Marksman Barrel,Potato Grip,Extend Stock,,Auto -> Semi -> Tap,35-181
+78,A,VZ. 808 (.300 BLK),Assault Rifle,Primary,1.54,1.09,2.21,1.61,1.52,1.49,MARS,Muzzle Brake,Potato Grip,Extend Stock,.300 BLK,Auto -> Semi -> Tap,44-149
+79,A,TRG-42 (TRG-S Kit),Sniper Rifle,Primary,1.54,1.45,1.68,2.65,2.09,0.45,VRO REFLEX,Flash Hider,Stubby Grip,Remove Stock,TRG-S Kit,Semi,26-319
+80,A,JG-90 (.308 Win.),Dmr,Primary,1.54,1.22,2.01,1.56,1.38,1.68,,Muzzle Brake,Hera CQR Grip,Blue Laser,.308 Win.,Semi,27-165
+81,A,SMX-10,Pdw,Primary,1.54,1.17,2.09,1.35,1.59,1.75,,Muzzle Brake,Skeleton Grip,Blue Laser,Hollow Point,Auto -> Semi,40-172
+82,A,E-GUN (Heavy Discs),Shotgun,Primary,1.53,1.25,1.95,2.50,1.61,0.77,MARS,,Handstop,Blue Laser,Heavy Discs,Burst 5,33-262
+83,A,PDX-45 (9x19mm),Pdw,Primary,1.53,1.18,2.06,1.70,1.63,1.25,,Duty Suppressor,Potato Grip,Remove Stock,9x19mm,Auto -> Tap,57-140
+84,A,NEOWULF TCR,Dmr,Primary,1.53,1.32,1.84,1.97,2.03,0.75,PKA-S,Muzzle Brake,Stubby Grip,Remove Stock,,Semi,47-234
+85,A,SPEAR LT (5.56x45mm),Assault Rifle,Primary,1.52,1.09,2.17,1.22,1.60,2.00,Electra 1-3x,Muzzle Brake,Potato Grip,MOE Stock,5.56x45mm,Auto -> Semi,62-216
+86,A,EF88,Carbine,Primary,1.52,1.12,2.12,1.83,1.77,1.01,EXPS3 HOLO,Muzzle Brake,Potato Grip,Burst Grouping,Hollow Point,Burst 3 -> Semi,59-185
+87,A,E-GUN (Light Discs),Shotgun,Primary,1.51,1.24,1.93,2.10,1.63,0.93,MARS,,Handstop,Home Defense Setup,Light Discs,Burst 5,38-296
+88,B,M16A3,Assault Rifle,Primary,1.51,1.05,2.20,1.19,1.53,2.02,,Muzzle Brake,Potato Grip,Burst Grouping,Hollow Point,Burst 3 -> Semi,38-298
+89,B,L85A2,Assault Rifle,Primary,1.51,0.97,2.32,1.32,1.47,1.86,Electra 1-3x,Muzzle Brake,Potato Grip,Green Laser,60rd Magazine,Auto -> Semi -> Tap,41-201
+90,B,MG3KWS,Lmg,Primary,1.51,0.97,2.31,1.70,1.72,1.13,Electra 1-3x,T-Brake,Potato Grip,Retract Stock,Armor Piercing,Auto -> Tap,44-194
+91,B,FIVE SEVEN,Pistols,Secondary,1.50,1.06,2.17,1.08,1.44,2.53,PKA-S,Muzzle Brake,,Extended Magazine,Hollow Point,Semi,8-334
+92,B,AK-12,Assault Rifle,Primary,1.50,1.06,2.17,1.35,1.51,1.71,MARS,Muzzle Brake,Vertical Grip,Blue Laser,Hollow Point,Burst 3 -> Auto -> Semi,34-169
+93,B,AK-15,Assault Rifle,Primary,1.50,1.07,2.15,1.44,1.58,1.49,PKA-S,Muzzle Brake,Potato Grip,Blue Laser,Hollow Point,Auto -> Burst 2 -> Tap,45-147
+94,B,M416 (6.8x43mm SPC),Assault Rifle,Primary,1.50,1.15,2.03,1.71,1.36,1.39,MARS,Muzzle Brake,Potato Grip,Remove Stock,6.8x43mm SPC,Auto -> Semi -> Tap,46-139
+95,B,SUPER SHORTY,Other,Secondary,1.49,1.32,1.75,2.82,2.17,0.35,VRO REFLEX,Medium Suppressor,,Extended Tube,,Semi,41-268
+96,B,L85A3,Assault Rifle,Primary,1.49,0.94,2.32,1.01,1.45,2.57,MARS,Muzzle Brake,Potato Grip,Blue Laser,60rd Magazine,Auto -> Semi -> Tap,48-215
+97,B,MSBS-C,Carbine,Primary,1.49,1.14,2.01,1.61,1.66,1.19,Electra 1-3x,Muzzle Brake,Folding Grip,Retract Stock,Hollow Point,Auto -> Semi -> Tap,33-185
+98,B,AK-9,Carbine,Primary,1.49,1.18,1.95,1.80,1.44,1.19,,Muzzle Brake,Hera CQR Grip,Remove Stock,,Burst 3 -> Auto -> Semi,65-161
+99,B,SAIGA SAR,Dmr,Primary,1.49,1.12,2.03,1.60,1.38,1.49,MARS,Duty Suppressor,Vertical Grip,Remove Stock,,Semi,62-206
+100,B,SMX-9K,Pdw,Primary,1.49,1.08,2.09,1.67,1.40,1.37,,Long Barrel,Skeleton Grip,SMX-9K Stock,,Auto -> Semi,45-168
+101,B,KSG 12,Shotgun,Primary,1.48,1.44,1.55,3.46,2.07,0.24,,T-Brake,Potato Grip,,Birdshot,Semi,24-282
+102,B,M38A7,Assault Rifle,Primary,1.48,1.03,2.17,1.41,1.46,1.61,PKA-S,Marksman Barrel,Hera CQR Grip,Remove Stock,Hollow Point,Auto -> Semi -> Tap,62-172
+103,B,UAR A3M2,Dmr,Primary,1.48,1.21,1.90,1.56,1.65,1.22,,Muzzle Booster,Hera CQR Grip,Green Laser,.223 BTHP,Semi,64-290
+104,B,AK-12BR (7.62x39mm),Lmg,Primary,1.48,0.93,2.30,1.55,1.64,1.27,Electra 1-3x,Medium Suppressor,Potato Grip,Remove Stock,7.62x39mm,Auto -> Semi -> Tap,50-229
+105,B,LSV M/04,Lmg,Primary,1.47,1.01,2.17,1.47,1.60,1.36,Electra 1-3x,Muzzle Brake,Potato Grip,Remove Stock,,Auto -> Tap,74-169
+106,B,USAS-12,Shotgun,Primary,1.47,1.16,1.94,3.27,1.89,0.28,Electra 1-3x,Medium Suppressor,Stubby Grip,Green Laser,Birdshot,Auto -> Tap,63-295
+107,B,M37 12G,Shotgun,Primary,1.47,1.37,1.62,3.61,1.95,0.23,,Medium Suppressor,Extended Tube,Teufort Grip,Rubber Pellets,Semi,35-303
+108,B,MSBS-B,Assault Rifle,Primary,1.47,1.06,2.07,1.22,1.58,1.80,Electra 1-3x,Muzzle Brake,Potato Grip,Blue Laser,Hollow Point,Auto -> Semi -> Tap,79-162
+109,B,TYPE 88,Assault Rifle,Primary,1.46,1.03,2.11,1.30,1.43,1.74,,Muzzle Brake,Folding Grip,Blue Laser,30rd Mag,Auto -> Semi -> Tap,72-267
+110,B,SCX-12,Shotgun,Primary,1.46,1.24,1.80,3.41,1.78,0.28,,Muzzle Brake,Potato Grip,Extended Stock,Birdshot,Semi,24-289
+111,B,MK11 MOD 2,Dmr,Primary,1.46,0.98,2.17,1.33,1.26,1.99,PKA-S,KAC Suppressor,Vertical Grip,Extend Stock,Hollow Point,Semi,59-258
+112,B,FIVE-0,Pdw,Primary,1.46,1.06,2.05,1.96,1.53,0.93,,Marksman Barrel,Hera CQR Grip,Green Laser,Hollow Point,Burst 2 -> Binary,72-162
+113,B,K7 (5.56x45mm),Pdw,Primary,1.46,1.09,2.01,1.37,1.67,1.37,Electra 1-3x,,Hera CQR Grip,Retract Stock,5.56x45mm,Auto -> Semi -> Tap,56-164
+114,B,SAIGA SAR (7.62x39mm),Dmr,Primary,1.46,1.05,2.07,1.48,1.28,1.66,,Marksman Barrel,Potato Grip,Blue Laser,7.62x39mm,Semi,65-256
+115,B,FAMAS G2,Assault Rifle,Primary,1.45,1.09,2.00,1.44,1.43,1.50,Electra 1-3x,Muzzle Brake,Potato Grip,Blue Laser,,Auto -> Burst 3 -> Semi -> Tap,76-181
+116,B,LSV M/04 (.20 Tactical),Lmg,Primary,1.45,1.09,1.99,1.54,1.55,1.27,Electra 1-3x,Muzzle Brake,Potato Grip,Remove Stock,.20 Tactical,Auto -> Tap,73-186
+117,B,UAR A3,Carbine,Primary,1.45,0.97,2.17,1.48,1.46,1.40,Electra 1-3x,Muzzle Brake,Hera CQR Grip,Green Laser,Extended Magazine,Auto -> Semi -> Tap,64-190
+118,B,PDX-45 (.40 S&W),Pdw,Primary,1.45,1.08,2.00,1.57,1.63,1.10,,Medium Suppressor,Potato Grip,Remove Stock,.40 S&W,Auto -> Burst 2 -> Tap,82-202
+119,B,GUSTAV 66,Battle Rifle,Primary,1.44,1.03,2.06,1.24,1.35,1.85,,Muzzle Brake,Vertical Grip,Blue Laser,Hollow Point,Auto -> Semi -> Tap,86-178
+120,B,L2A3 (.45 ACP),Pdw,Primary,1.44,1.07,2.00,1.57,1.39,1.30,MARS,Long Barrel,Potato Grip,Remove Stock,.45 ACP,Auto -> Tap,68-176
+121,B,AK-74,Assault Rifle,Primary,1.44,1.04,2.04,1.31,1.36,1.78,,Muzzle Brake,Skeleton Grip,Collapsible Stock,,Auto -> Tap,74-173
+122,B,MP40,Pdw,Primary,1.43,1.03,2.04,1.26,1.45,1.65,,Muzzle Brake,Potato Grip,Blue Laser,,Auto,69-292
+123,B,F90 MBR,Assault Rifle,Primary,1.43,1.07,1.97,1.67,1.64,1.01,MARS,Muzzle Brake,Potato Grip,Blue Laser,Hollow Point,Auto -> Semi -> Tap,100-159
+124,B,L2A3,Pdw,Primary,1.43,0.98,2.11,1.07,1.31,2.22,Electra 1-3x,Long Barrel,Skeleton Grip,Blue Laser,,Auto,78-293
+125,B,MATEBA 6,Revolvers,Secondary,1.42,1.29,1.62,1.86,1.67,0.79,PK-A,Cowboy Barrel,,Speedloader,,Semi,58-256
+126,B,MK17 ULTRALIGHT,Battle Rifle,Primary,1.42,1.01,2.04,1.29,1.34,1.72,VRO REFLEX,T-Brake,Hera CQR Grip,Green Laser,,Binary -> Semi,77-285
+127,B,PDC-45,Carbine,Primary,1.41,1.13,1.84,1.91,1.63,0.80,,Muzzle Brake,Vertical Grip,Blue Laser,.45 Super,Semi,74-245
+128,B,C7A2,Assault Rifle,Primary,1.41,1.00,2.03,1.23,1.47,1.63,Electra 1-3x,Muzzle Brake,Potato Grip,Blue Laser,,Auto -> Semi -> Tap,94-176
+129,B,VHS-D2,Assault Rifle,Primary,1.41,1.00,2.03,1.26,1.42,1.64,Electra 1-3x,Muzzle Brake,Potato Grip,Extended Stock,,Auto -> Semi -> Tap,81-209
+130,B,RPK,Lmg,Primary,1.41,0.90,2.17,1.26,1.28,1.83,,Muzzle Brake,Hera CQR Grip,Green Laser,Hollow Point,Auto -> Semi -> Tap,66-247
+131,B,DT11,Shotgun,Primary,1.41,1.41,1.40,2.47,1.94,0.38,,Modified Choke,Blue Laser,Remove Stock,,Semi,32-348
+132,B,SMX-9/10,Pdw,Primary,1.41,0.95,2.08,1.68,1.61,0.98,,Long Barrel,Hera CQR Grip,Burst Grouping,Hollow Point,Burst 3 -> Semi,47-237
+133,B,M337,Carbine,Primary,1.41,1.03,1.98,1.60,1.70,0.98,Electra 1-3x,Squad Barrel,Vertical Grip,Remove Stock,Hollow Point,Auto -> Semi -> Tap,105-194
+134,B,IA2 SMG,Pdw,Primary,1.40,1.01,1.99,1.46,1.61,1.15,Electra 1-3x,Long Barrel,Potato Grip,Remove Stock,,Auto -> Tap,102-198
+135,B,K2,Assault Rifle,Primary,1.40,0.97,2.05,1.52,1.44,1.28,PKA-S,Muzzle Brake,Hera CQR Grip,Blue Laser,,Burst 3 -> Auto -> Tap,90-199
+136,B,AK-12BR,Lmg,Primary,1.40,0.84,2.25,1.23,1.65,1.38,Electra 1-3x,Comped Suppressor,Potato Grip,Remove Stock,Hollow Point,Auto -> Semi,51-283
+137,B,STG-44,Assault Rifle,Primary,1.40,1.00,2.00,1.67,1.48,1.08,,Medium Suppressor,Potato Grip,Green Laser,,Auto -> Semi -> Tap,92-184
+138,B,MK16 SOCOM CQB (9x19mm),Pdw,Primary,1.40,1.11,1.83,1.83,1.69,0.77,PKA-S,Muzzle Brake,Potato Grip,Remove Stock,9x19mm,Auto -> Semi -> Tap,79-187
+139,B,VZ. 806,Assault Rifle,Primary,1.40,1.06,1.91,1.41,1.59,1.20,EXPS3 HOLO,Muzzle Brake,Potato Grip,Remove Stock,Hollow Point,Auto -> Tap,87-224
+140,B,BWC9 A,Pdw,Primary,1.40,1.03,1.96,1.91,1.28,1.00,,Muzzle Brake,Vertical Grip,Blue Laser,Extended Mag,Switch -> Semi,12-280
+141,B,VIRTUS,Carbine,Primary,1.39,1.07,1.89,1.90,1.64,0.77,,Integral Suppressor,Potato Grip,Remove Stock,Hollow Point,Auto -> Tap,72-219
+142,B,TYPE 20,Assault Rifle,Primary,1.39,1.01,1.97,1.37,1.36,1.53,VRO REFLEX,Muzzle Brake,Vertical Grip,Remove Stock,,Auto -> Semi -> Tap,104-172
+143,B,AK-12/76,Shotgun,Primary,1.39,1.23,1.64,3.60,1.68,0.19,,Medium Suppressor,Vertical Grip,Green Laser,Birdshot,Semi,17-346
+144,B,AK-105 (5.56x45mm),Carbine,Primary,1.39,1.03,1.93,1.45,1.44,1.28,MARS,Muzzle Brake,Hera CQR Grip,Remove Stock,5.56x45mm,Auto -> Semi -> Tap,85-181
+145,B,X95 SMG,Pdw,Primary,1.39,1.00,1.97,1.63,1.35,1.18,,Muzzle Brake,Potato Grip,Blue Laser,,Auto -> Semi,83-190
+146,B,HONEY BADGER,Pdw,Primary,1.38,1.05,1.88,1.49,1.42,1.22,Electra 1-3x,Muzzle Brake,Hera CQR Grip,Remove Stock,Hollow Point,Auto -> Semi -> Tap,62-256
+147,B,M4A1 (6.5 GRENDEL),Carbine,Primary,1.38,1.09,1.81,1.60,1.64,0.89,Electra 1-3x,T-Brake,Hera CQR Grip,Remove Stock,6.5 GRENDEL,Auto -> Tap,115-233
+148,B,L86A2 LSW,Lmg,Primary,1.38,0.83,2.19,1.39,1.33,1.45,PKA-S,T-Brake,Potato Grip,Blue Laser,60rd Magazine,Auto -> Semi -> Tap,65-289
+149,B,MK11 MOD 2 (.500 Phantom),Dmr,Primary,1.38,1.11,1.78,1.95,1.38,0.83,VRO REFLEX,Marksman Barrel,Hera CQR Grip,Green Laser,.500 Phantom,Semi,75-346
+150,B,GROZA-4,Carbine,Primary,1.38,1.10,1.79,1.72,1.43,1.01,Electra 1-3x,,Potato Grip,Blue Laser,9x39mm WOLF,Auto -> Semi,87-230
+151,B,OTS-126,Carbine,Primary,1.37,0.93,2.05,1.24,1.28,1.70,MARS,Muzzle Brake,Hera CQR Grip,Blue Laser,7N31 SAP,Auto -> Tap,77-231
+152,B,M16A3 (.25-45 Sharps),Assault Rifle,Primary,1.37,1.03,1.89,1.18,1.42,1.69,MARS,Muzzle Brake,Potato Grip,Burst Grouping,.25-45 Sharps,Burst 3 -> Semi,86-320
+153,B,MAC-15,Assault Rifle,Primary,1.37,1.00,1.93,1.37,1.50,1.28,Electra 1-3x,Medium Suppressor,Potato Grip,Remove Stock,Hollow Point,Auto -> Semi -> Tap,98-202
+154,B,UAR A3 (.300 BLK),Carbine,Primary,1.37,1.00,1.93,1.59,1.54,0.99,PKA-S,Muzzle Brake,Hera CQR Grip,Blue Laser,.300 BLK,Auto -> Semi -> Tap,115-194
+155,B,NTW-20 (14.5x114mm B-32),Sniper Rifle,Primary,1.37,1.32,1.45,1.90,1.42,0.84,Electra 1-3x,Light Suppressor,Handstop,Blue Laser,14.5x114mm B-32,Semi,15-386
+156,B,AR36 (.300 BLK.),Assault Rifle,Primary,1.37,0.97,1.96,1.48,1.40,1.22,Electra 1-3x,Muzzle Brake,Potato Grip,Blue Laser,.300 BLK.,Auto -> Semi -> Tap,57-213
+157,B,AK-105 (BARS Barrel),Carbine,Primary,1.37,0.96,1.97,1.27,1.41,1.45,PKA-S,BARS Barrel,Hera CQR Grip,Remove Stock,Hollow Point,Auto -> Semi,105-212
+158,B,PP-19 BIZON,Pdw,Primary,1.36,0.93,2.01,1.46,1.47,1.17,,Muzzle Brake,Hera CQR Grip,Blue Laser,,Auto -> Semi -> Tap,73-239
+159,B,UAR A3 (7.62x39mm),Carbine,Primary,1.36,1.02,1.89,1.63,1.46,1.02,VRO REFLEX,Muzzle Brake,Potato Grip,Blue Laser,7.62x39mm,Auto -> Semi -> Tap,47-230
+160,B,AWM (.338 Norma),Sniper Rifle,Primary,1.36,1.30,1.45,2.65,1.51,0.46,PK-A,Muffler,Blue Laser,Blue Laser,.338 Norma,Semi,49-350
+161,B,QJB-95 LSW,Lmg,Primary,1.36,0.80,2.20,1.19,1.49,1.46,Electra 1-3x,Muzzle Brake,Hera CQR Grip,Blue Laser,,Auto -> Tap,68-302
+162,B,AF2011-A1,Pistols,Secondary,1.36,1.09,1.77,2.46,1.53,0.49,,Muzzle Brake,,Shoulder Stock,Plus P,Burst 2,111-277
+163,B,PL8,Dmr,Primary,1.36,0.94,1.99,1.06,1.44,1.77,PKA-S,Marksman Barrel,Vertical Grip,Pistol Brace,20 Round Magazine,Semi,128-384
+164,B,SKS (.366 TKM Polymer Slug),Dmr,Primary,1.36,1.07,1.79,1.67,1.52,0.95,,Duty Suppressor,Hera CQR Grip,Retract Stock,.366 TKM Polymer Slug,Semi,126-305
+165,B,1858 NEW ARMY (Snake Shot),Revolvers,Secondary,1.36,1.18,1.63,2.17,1.31,0.76,,Long Barrel,,Blue Laser,Snake Shot,Semi,48-350
+166,B,RPK-12 (7.62x39mm),Lmg,Primary,1.36,0.85,2.11,1.18,1.31,1.71,Electra 1-3x,Muzzle Brake,Potato Grip,Blue Laser,7.62x39mm,Auto -> Tap,80-273
+167,B,C8A3,Carbine,Primary,1.35,0.96,1.94,1.32,1.46,1.30,,Muzzle Brake,Potato Grip,SOPMOD Stock,Hollow Point,Auto -> Semi,84-234
+168,B,K7,Pdw,Primary,1.35,1.03,1.82,1.67,1.71,0.76,MARS,,Hera CQR Grip,Retract Stock,Hollow Point,Auto -> Burst 3 -> Tap,111-251
+169,B,P90,Pdw,Primary,1.35,0.87,2.06,1.30,1.44,1.30,PKA-S,Muzzle Brake,Hera CQR Grip,Blue Laser,Hollow Point,Auto -> Semi,75-267
+170,B,MARS,Pdw,Primary,1.35,1.00,1.86,1.60,1.28,1.18,EXPS3 HOLO,Muzzle Brake,Potato Grip,Blue Laser,Hollow Point,Auto -> Semi -> Tap,58-242
+171,B,NEOWULF ECR (.410 Bore),Battle Rifle,Primary,1.34,1.07,1.74,3.08,1.55,0.28,VRO REFLEX,Medium Suppressor,Folding Grip,SOPMOD Stock,.410 Bore,Semi,93-330
+172,B,AEK-919K,Machine Pistols,Secondary,1.34,0.91,1.98,1.45,1.13,1.48,MARS,Medium Suppressor,,Extended Stock,Extended Magazine,Auto,85-323
+173,B,AWM,Sniper Rifle,Primary,1.34,1.26,1.45,2.56,1.53,0.41,Leupold M8-2x,X-Ring,Blue Laser,Green Laser,,Semi,53-367
+174,B,PDC-45 (.40 S&W),Carbine,Primary,1.33,1.04,1.77,1.71,1.36,0.97,,Medium Suppressor,Potato Grip,Green Laser,.40 S&W,Semi,144-355
+175,B,F90 MBR (.224 Valkyrie),Assault Rifle,Primary,1.33,0.97,1.87,1.47,1.30,1.21,,Muzzle Brake,Potato Grip,Green Laser,.224 Valkyrie,Auto -> Semi -> Tap,109-237
+176,B,FAMAS COMMANDO,Pdw,Primary,1.33,1.04,1.76,1.69,1.35,0.95,VRO REFLEX,Muzzle Brake,Potato Grip,Blue Laser,,Auto -> Burst 3 -> Semi -> Tap,97-219
+177,B,VZ. 806 BR,Battle Rifle,Primary,1.33,0.93,1.92,1.37,1.27,1.39,Electra 1-3x,Muzzle Brake,Vertical Grip,Extend Stock,20rd Magazine,Auto -> Semi -> Tap,133-256
+178,B,MK16 SOCOM (9x19mm),Assault Rifle,Primary,1.33,0.95,1.90,1.58,1.59,0.85,Electra 1-3x,Muzzle Brake,Hera CQR Grip,Remove Stock,9x19mm,Auto -> Semi -> Tap,143-228
+179,B,AK-308,Battle Rifle,Primary,1.33,0.93,1.92,1.34,1.42,1.26,,Muzzle Brake,Potato Grip,Blue Laser,Hollow Point,Auto -> Burst 2 -> Tap,127-231
+180,B,XM8,Carbine,Primary,1.33,0.88,2.00,1.22,1.35,1.47,PKA-S,Marksman Barrel,Potato Grip,Extend Stock,,Auto -> Semi -> Tap,122-257
+181,B,FIVE-0 (.45 ACP),Pdw,Primary,1.33,0.91,1.95,1.54,1.35,1.08,,Marksman Barrel,Hera CQR Grip,Blue Laser,.45 ACP,Burst 2 -> Binary,127-281
+182,B,C7A2 (.20 Tact.),Assault Rifle,Primary,1.33,1.04,1.75,1.24,1.37,1.39,Electra 1-3x,Muzzle Brake,Potato Grip,Blue Laser,.20 Tact.,Auto -> Semi -> Tap,95-239
+183,B,M28 GDMR,Dmr,Primary,1.33,0.97,1.85,1.58,1.36,1.00,PKA-S,T-Brake,Potato Grip,Green Laser,Hollow Point,Semi,153-308
+184,B,SAIGA-12U,Other,Secondary,1.32,1.14,1.60,3.12,1.58,0.24,,Medium Suppressor,,Blue Laser,Extended Magazine,Semi,94-297
+185,B,SKS (.366 Shot),Dmr,Primary,1.32,1.08,1.68,3.68,1.42,0.14,,Medium Suppressor,Skeleton Grip,Retract Stock,.366 Shot,Semi,80-360
+186,B,C7A2 (6.5 GRENDEL),Assault Rifle,Primary,1.32,0.99,1.81,1.45,1.34,1.13,MARS,Muzzle Brake,Potato Grip,Blue Laser,6.5 GRENDEL,Auto -> Semi -> Tap,104-245
+187,B,MSBS-B (7.62x39mm),Assault Rifle,Primary,1.32,0.94,1.89,1.43,1.34,1.19,EXPS3 HOLO,Muzzle Brake,Potato Grip,Blue Laser,7.62x39mm,Auto -> Semi -> Tap,140-246
+188,B,RATTLER,Pdw,Primary,1.32,1.01,1.78,1.65,1.37,0.91,PKA-S,Muzzle Brake,Vertical Grip,LT Kit,,Auto -> Semi -> Tap,93-251
+189,B,X95 SMG (5.56x30mm MINSAS),Pdw,Primary,1.32,0.93,1.90,1.11,1.19,1.86,PKA-S,Muzzle Brake,Potato Grip,Blue Laser,5.56x30mm MINSAS,Auto -> Semi,138-243
+190,B,MK16 SOCOM SC,Carbine,Primary,1.31,0.90,1.93,1.29,1.30,1.38,,Muzzle Brake,Potato Grip,Extended Stock,5.56x45mm,Auto -> Semi -> Tap,144-261
+191,B,MARS (9x30mm MARS),Pdw,Primary,1.31,0.96,1.84,1.52,1.27,1.17,PKA-S,Muzzle Brake,Vertical Grip,Blue Laser,9x30mm MARS,Auto -> Semi -> Tap,112-247
+192,B,PP-19 BIZON (7.62x25mm),Pdw,Primary,1.31,0.93,1.89,1.47,1.39,1.07,,Medium Suppressor,Hera CQR Grip,Blue Laser,7.62x25mm,Auto -> Semi -> Tap,99-257
+193,B,1858 CARBINE,Carbine,Primary,1.31,1.11,1.61,1.71,1.38,0.87,PK-A,Muzzle Brake,Vertical Grip,Green Laser,,Semi,11-355
+194,B,MK12 SPR,Dmr,Primary,1.31,0.93,1.87,1.39,1.42,1.10,PKA-S,Muzzle Brake,Potato Grip,Green Laser,Hollow Point,Auto -> Semi -> Tap,129-250
+195,B,C8A3 (.20 Tact.),Carbine,Primary,1.31,1.03,1.72,1.33,1.33,1.30,,Muzzle Brake,Potato Grip,SOPMOD Stock,.20 Tact.,Auto -> Semi,73-249
+196,B,MK16 SOCOM SC (9x19mm),Carbine,Primary,1.31,0.95,1.85,1.65,1.57,0.78,MARS,Muzzle Brake,Hera CQR Grip,Remove Stock,9x19mm,Auto -> Semi -> Tap,102-250
+197,B,MAC-10,Pdw,Primary,1.31,0.93,1.88,1.52,1.14,1.29,,Carbine Barrel,Pistol Grip,Blue Laser,.45 Super,Auto -> Semi,30-274
+198,B,SVK-12,Dmr,Primary,1.30,0.97,1.80,1.84,1.54,0.63,,T-Brake,Hera CQR Grip,Remove Stock,Hollow Point,Burst 3 -> Semi -> Tap,21-287
+199,B,SAWED OFF,Other,Secondary,1.30,1.34,1.25,2.05,1.59,0.52,DCL 120,Paradox Choke,,Blue Laser,Slugs,Burst 2,38-367
+200,B,M417A2,Battle Rifle,Primary,1.30,0.96,1.80,1.28,1.24,1.37,MARS,T-Brake,Hera CQR Grip,Remove Stock,,Auto -> Semi,178-245
+201,B,MAC-10 (9x19mm),Pdw,Primary,1.30,0.87,1.94,1.44,1.28,1.22,,Carbine Barrel,Pistol Grip,Extend Stock,9x19mm,Auto -> Semi,40-299
+202,B,HENRY 45-70,Battle Rifle,Primary,1.30,1.15,1.53,1.81,1.38,0.81,VRO REFLEX,Muzzle Brake,Vertical Grip,Remove Stock,,Semi,19-368
+203,B,TRG-42 (.338 Norma),Sniper Rifle,Primary,1.30,1.19,1.45,1.70,1.40,0.81,Comp Aimpoint,Duty Suppressor,Stubby Grip,,.338 Norma,Semi,22-402
+204,B,UAR A1,Assault Rifle,Primary,1.30,0.82,2.01,0.94,1.25,2.03,Electra 1-3x,Muzzle Brake,Potato Grip,Green Laser,Extended Magazine,Auto -> Semi -> Tap,115-291
+205,B,AS VAL,Assault Rifle,Primary,1.30,0.94,1.83,1.57,1.37,0.95,,,Potato Grip,Retract Stock,Extended Magazine,Auto -> Semi -> Tap,162-279
+206,B,MAC-15 (.25-45 Sharps),Assault Rifle,Primary,1.29,1.03,1.70,1.36,1.34,1.17,PKA-S,T-Brake,Potato Grip,Remove Stock,.25-45 Sharps,Auto -> Tap,155-270
+207,B,MGV-176,Lmg,Primary,1.29,0.75,2.10,0.98,1.20,1.97,,Medium Suppressor,Potato Grip,Blue Laser,,Auto,32-334
+208,B,VECTOR 45,Pdw,Primary,1.29,0.97,1.77,1.84,1.38,0.70,MARS,Long Barrel,Vertical Grip,Blue Laser,.45 Super,Auto -> Burst 2 -> Semi -> Tap,66-250
+209,B,VSS VINTOREZ (7.62x39mm),Dmr,Primary,1.29,0.96,1.78,1.29,1.22,1.38,,,Stubby Grip,Retract Stock,7.62x39mm,Auto -> Semi -> Tap,166-247
+210,B,TAR-21,Assault Rifle,Primary,1.29,0.90,1.87,1.23,1.21,1.45,,Muzzle Brake,Potato Grip,Blue Laser,,Auto -> Semi -> Tap,161-252
+211,B,BALLISTA,Sniper Rifle,Primary,1.29,1.17,1.46,2.19,1.47,0.54,VRO REFLEX,T-Brake,Green Laser,Remove Stock,.300 WinMag,Semi,17-400
+212,B,RSH-12,Revolvers,Secondary,1.29,1.14,1.50,2.84,1.54,0.29,PK-A,Long Barrel,,Green Laser,28 Gauge,Double,76-306
+213,B,QBZ-97A,Assault Rifle,Primary,1.29,0.88,1.89,1.29,1.38,1.21,PKA-S,Muzzle Brake,Hera CQR Grip,Blue Laser,Hollow Point,Auto -> Semi -> Burst 3 -> Tap,154-262
+214,B,UZI,Pdw,Primary,1.28,0.90,1.86,1.23,1.30,1.37,EXPS3 HOLO,Muzzle Brake,Vertical Grip,Blue Laser,,Auto,126-309
+215,B,PDX-45,Pdw,Primary,1.28,0.93,1.80,1.37,1.38,1.08,Electra 1-3x,Long Barrel,Potato Grip,Remove Stock,.45 Super,Auto -> Tap,157-257
+216,B,E-GUN,Shotgun,Primary,1.28,1.00,1.70,1.96,1.45,0.62,Comp Aimpoint,,Angled Grip,Blue Laser,,Burst 5 -> Auto,126-345
+217,B,VECTOR 45 (9x19mm),Pdw,Primary,1.28,0.95,1.77,1.71,1.42,0.77,,Muzzle Brake,Vertical Grip,Blue Laser,9x19mm,Auto -> Burst 2 -> Semi -> Tap,112-281
+218,B,SAIGA SAR (5.6x39mm),Dmr,Primary,1.28,0.93,1.80,1.11,1.11,1.82,,Marksman Barrel,Folding Grip,Green Laser,5.6x39mm,Semi,97-355
+219,B,KORD-R,Lmg,Primary,1.27,1.02,1.66,2.08,1.48,0.52,,T-Brake,Stubby Grip,Green Laser,,Auto -> Tap,50-343
+220,B,M27 IAR,Lmg,Primary,1.27,0.85,1.89,1.16,1.39,1.31,Electra 1-3x,Muzzle Brake,Hera CQR Grip,Retract Stock,Hollow Point,Auto -> Semi -> Tap,159-303
+221,B,GROZA-1 (5.45x39mm),Carbine,Primary,1.27,0.92,1.80,1.67,1.48,0.74,,T-Brake,Hera CQR Grip,Blue Laser,5.45x39mm,Auto -> Semi -> Tap,110-271
+222,B,LSV M/04 (6.5 GRENDEL),Lmg,Primary,1.27,0.89,1.83,1.40,1.39,1.06,PKA-S,Muzzle Brake,Potato Grip,Remove Stock,6.5 GRENDEL,Auto -> Tap,187-255
+223,B,SAIGA SAR (5.45x39mm),Dmr,Primary,1.27,0.88,1.85,1.07,1.11,1.92,,Marksman Barrel,Stubby Grip,Green Laser,5.45x39mm,Semi,58-378
+224,B,UAR HBAR,Lmg,Primary,1.27,0.79,1.99,1.04,1.38,1.56,Electra 1-3x,Muzzle Brake,Potato Grip,Blue Laser,Hollow Point,Auto -> Tap,117-317
+225,B,1858 CARBINE (Snake Shot),Carbine,Primary,1.27,1.12,1.49,2.52,1.47,0.36,,Long Barrel,Folding Grip,Green Laser,Snake Shot,Semi,95-313
+226,B,MK17 SOCOM,Battle Rifle,Primary,1.27,0.92,1.79,1.20,1.38,1.23,Electra 1-3x,Muzzle Brake,Potato Grip,Remove Stock,Hollow Point,Auto -> Tap,206-287
+227,B,HECATE II,Sniper Rifle,Primary,1.27,1.14,1.46,1.56,1.33,0.94,Leupold M8-2x,Muzzle Brake,Handstop,Green Laser,,Semi,3-444
+228,B,L22A2,Carbine,Primary,1.27,0.86,1.88,1.15,1.16,1.57,PKA-S,Muzzle Brake,Potato Grip,Blue Laser,60rd Magazine,Auto -> Semi -> Tap,155-274
+229,B,TIMBERWOLF (.308 Win.),Sniper Rifle,Primary,1.26,1.10,1.51,1.67,1.44,0.73,Comp Aimpoint,Precision Barrel,Green Laser,,.308 Win.,Semi,14-426
+230,B,MK11 MOD 2 (.338 Federal),Dmr,Primary,1.26,0.93,1.76,1.29,1.04,1.57,,Muzzle Booster,Hera CQR Grip,Extend Stock,.338 Federal,Semi,43-357
+231,B,MK17 SOCOM (6.5 Creedmoor),Battle Rifle,Primary,1.26,0.86,1.86,1.24,1.36,1.20,Electra 1-3x,T-Brake,Hera CQR Grip,Remove Stock,6.5 Creedmoor,Auto -> Tap,174-272
+232,B,INTERVENTION,Sniper Rifle,Primary,1.25,1.12,1.45,1.69,1.37,0.73,VRO REFLEX,Muzzle Brake,Vertical Grip,Remove Stock,,Semi,8-424
+233,B,MSBS-C (7.62x39mm),Carbine,Primary,1.25,0.92,1.75,1.58,1.32,0.89,MARS,Muzzle Brake,Vertical Grip,Retract Stock,7.62x39mm,Auto -> Semi -> Tap,107-276
+234,B,GB-22 (.50 AE),Pistols,Secondary,1.25,1.14,1.41,1.28,1.06,1.54,,Light Suppressor,,,.50 AE,Semi,97-365
+235,B,RPK-16,Lmg,Primary,1.25,0.63,2.17,0.93,1.17,1.95,Electra 1-3x,Marksman Barrel,Vertical Grip,Green Laser,Hollow Point,Auto -> Burst 2 -> Tap,72-389
+236,B,SKS,Dmr,Primary,1.25,0.84,1.87,0.98,1.31,1.56,Electra 1-3x,Medium Suppressor,Potato Grip,Retract Stock,Hollow Point,Semi,182-414
+237,B,FAL 50.63 PARA,Battle Rifle,Primary,1.25,0.93,1.73,1.41,1.41,0.89,PKA-S,T-Brake,Hera CQR Grip,Remove Stock,Hollow Point,Auto -> Semi -> Tap,171-256
+238,B,GYROJET CARBINE (12mm Rocket),Carbine,Primary,1.24,1.06,1.52,1.00,1.17,1.67,,,Hera CQR Grip,Blue Laser,12mm Rocket,Semi,96-336
+239,B,TRG-42,Sniper Rifle,Primary,1.24,1.14,1.39,1.67,1.39,0.73,EXPS3 HOLO,Comped Suppressor,Stubby Grip,Green Laser,,Semi,25-422
+240,B,IAR36 (.300 BLK.),Lmg,Primary,1.24,0.86,1.81,1.57,1.33,0.79,VRO REFLEX,Muzzle Brake,Potato Grip,Pistol Brace,.300 BLK.,Auto -> Semi -> Tap,132-294
+241,B,MK17 SOCOM (6.8x43mm SPC),Battle Rifle,Primary,1.24,0.85,1.82,1.31,1.45,1.00,PKA-S,T-Brake,Hera CQR Grip,Remove Stock,6.8x43mm SPC,Auto -> Semi -> Tap,185-282
+242,B,AWM (.308 Win),Sniper Rifle,Primary,1.24,1.10,1.44,2.30,1.32,0.50,,Medium Suppressor,Skeleton Grip,Blue Laser,.308 Win,Semi,35-390
+243,B,SAIGA SAR (.223 Rem),Dmr,Primary,1.23,0.76,1.94,1.21,1.29,1.22,PKA-S,Medium Suppressor,Stubby Grip,Blue Laser,.223 Rem,Auto -> Semi -> Tap,149-331
+244,B,AR36,Assault Rifle,Primary,1.23,0.82,1.85,1.06,1.24,1.51,PKA-S,Muzzle Brake,Potato Grip,Green Laser,,Auto -> Semi -> Tap,174-293
+245,B,REGULATOR (7.62x39mm),Dmr,Primary,1.23,0.94,1.66,1.83,1.40,0.62,PKA-S,Muzzle Brake,Vertical Grip,Remove Stock,7.62x39mm,Semi,60-290
+246,B,M7 NGSW,Battle Rifle,Primary,1.23,0.93,1.68,1.54,1.20,0.94,MARS,T-Brake,Potato Grip,Retract Stock,,Auto -> Semi -> Tap,51-263
+247,B,C8A3 (6.5 GRENDEL),Carbine,Primary,1.23,0.93,1.67,1.43,1.18,1.09,PKA-S,Muzzle Brake,Skeleton Grip,SOPMOD Stock,6.5 GRENDEL,Auto -> Semi -> Tap,111-290
+248,B,HAMR IAR (9x19mm),Lmg,Primary,1.22,0.67,2.06,1.26,1.34,1.09,Electra 1-3x,Squad Barrel,Hera CQR Grip,Remove Stock,9x19mm,Auto -> Semi -> Tap,107-373
+249,B,MAC-31,Pdw,Primary,1.22,0.88,1.74,1.37,1.43,0.90,PKA-S,T-Brake,Potato Grip,Remove Stock,,Auto -> Semi -> Tap,169-306
+250,B,MP-9,Pdw,Primary,1.22,0.79,1.86,1.31,1.25,1.10,MARS,Muzzle Brake,Pistol Grip,Blue Laser,Drum Magazine,Auto -> Semi,65-341
+251,B,TERMINATOR 12G,Shotgun,Primary,1.22,1.27,1.14,1.73,1.60,0.51,DCL 120,Modified Choke,Pistol Grip,Retract Stock,,Semi,59-384
+252,B,AR36K,Carbine,Primary,1.21,0.84,1.76,1.17,1.30,1.18,EXPS3 HOLO,Muzzle Brake,Potato Grip,Green Laser,Hollow Point,Auto -> Semi -> Tap,179-307
+253,B,AKS-74U,Pdw,Primary,1.21,0.85,1.74,1.39,1.11,1.13,,Muzzle Brake,Hera CQR Grip,Blue Laser,,Auto -> Semi -> Tap,56-306
+254,B,PP-19 BIZON (9x18mm),Pdw,Primary,1.21,0.80,1.83,1.36,1.39,0.89,,Medium Suppressor,Hera CQR Grip,Blue Laser,9x18mm,Auto -> Semi -> Tap,130-316
+255,B,MK16 SOCOM,Assault Rifle,Primary,1.21,0.77,1.86,1.04,1.31,1.36,Electra 1-3x,Muzzle Brake,Hera CQR Grip,Extended Stock,Hollow Point,Auto -> Semi -> Tap,173-347
+256,B,DOOMBOX,Battle Rifle,Primary,1.20,0.85,1.74,1.19,1.18,1.27,Electra 1-3x,T-Brake,Potato Grip,Green Laser,,Auto -> Tap,219-319
+257,B,FT300 (Marksman Kit),Sniper Rifle,Primary,1.20,1.04,1.43,1.71,1.35,0.65,PK-A,Integral Suppressor,Pistol Grip,Marksman Kit,,Semi,24-427
+258,B,IAR36,Lmg,Primary,1.20,0.80,1.80,1.10,1.35,1.15,,Muzzle Brake,Potato Grip,Pistol Brace,Hollow Point,Auto -> Tap,170-327
+259,B,VECTOR 45 (.22 LR),Pdw,Primary,1.20,0.97,1.54,1.26,1.35,0.95,Comp Aimpoint,Long Barrel,Skeleton Grip,Blue Laser,.22 LR,Auto -> Burst 2 -> Semi,102-352
+260,B,M14,Battle Rifle,Primary,1.20,0.83,1.75,1.31,1.17,1.16,,Muzzle Brake,Skeleton Grip,Green Laser,Hollow Point,Auto -> Semi -> Tap,191-297
+261,B,UZI (.45 ACP),Pdw,Primary,1.20,0.77,1.83,0.94,1.20,1.59,Electra 1-3x,Long Barrel,Vertical Grip,Blue Laser,.45 ACP,Auto -> Tap,181-371
+262,B,AR36C,Pdw,Primary,1.19,0.87,1.69,1.34,1.34,0.90,MARS,Muzzle Brake,Vertical Grip,Blue Laser,Hollow Point,Auto -> Semi -> Tap,150-346
+263,B,GYROJET CARBINE,Carbine,Primary,1.19,0.91,1.61,0.83,0.95,2.20,PKA-S,,Handstop,Blue Laser,,Semi,93-391
+264,B,TAR-21 (Duplex),Assault Rifle,Primary,1.18,0.85,1.67,1.48,1.26,0.83,,Muzzle Brake,Potato Grip,Blue Laser,Duplex,Auto -> Semi -> Tap,173-300
+265,B,VZ. 806 (7.62x39mm),Assault Rifle,Primary,1.18,0.76,1.81,1.14,1.06,1.42,MARS,Muzzle Brake,Hera CQR Grip,Extend Stock,7.62x39mm,Auto -> Semi -> Tap,160-333
+266,B,STG-44 (5.56x45mm),Assault Rifle,Primary,1.17,0.76,1.78,1.20,1.31,1.04,Electra 1-3x,Muzzle Brake,Hera CQR Grip,Blue Laser,5.56x45mm,Auto -> Semi -> Tap,212-332
+267,B,RM 277 (7.62x51mm),Battle Rifle,Primary,1.17,0.79,1.74,1.15,0.97,1.51,,Precision Barrel,Potato Grip,Green Laser,7.62x51mm,Auto -> Tap -> Semi,191-314
+268,B,NEOWULF ECR,Battle Rifle,Primary,1.17,1.00,1.42,1.93,1.13,0.59,PK-A,T-Brake,Potato Grip,Remove Stock,,Burst 3 -> Auto,183-360
+269,B,SCOUT RIFLE (9.5x59mmRB),Sniper Rifle,Primary,1.17,1.05,1.34,1.81,1.31,0.56,DCL 120,Muzzle Brake,Blue Laser,,9.5x59mmRB,Semi,36-420
+270,B,VIRTUS (5.56x45mm),Carbine,Primary,1.16,0.79,1.73,1.26,1.28,0.93,MARS,Integral Suppressor,Vertical Grip,Remove Stock,5.56x45mm,Auto -> Tap,209-336
+271,B,M1918A2,Lmg,Primary,1.16,0.79,1.71,1.52,1.09,0.87,,Muzzle Brake,Potato Grip,Blue Laser,,Auto -> Tap,122-310
+272,B,M45A1,Pistols,Secondary,1.16,0.81,1.68,1.39,1.21,0.87,,X-Ring,,Shoulder Stock,Extended Magazine,Semi,236-343
+273,B,HAMR IAR,Lmg,Primary,1.15,0.62,1.95,0.94,1.24,1.45,Electra 1-3x,Muzzle Brake,Potato Grip,Extended Stock,Hollow Point,Auto -> Semi -> Tap,140-390
+274,B,ASMI,Machine Pistols,Secondary,1.15,0.77,1.70,1.27,1.13,1.07,,Medium Suppressor,,Skeleton Grip,Hollow Point,Auto,203-361
+275,B,M28 GDMR (.308 Win.),Dmr,Primary,1.15,0.86,1.57,1.45,1.15,0.82,,Comped Suppressor,Hera CQR Grip,Green Laser,.308 Win.,Semi,254-363
+276,B,K1A,Carbine,Primary,1.14,0.81,1.64,1.39,1.40,0.68,PKA-S,Muzzle Brake,Hera CQR Grip,Blue Laser,Hollow Point,Auto -> Burst 3 -> Tap,162-319
+277,B,MK16 SOCOM CQB (7.62x51mm),Pdw,Primary,1.14,0.91,1.49,1.57,1.07,0.79,PKA-S,Muzzle Brake,Vertical Grip,Green Laser,7.62x51mm,Auto -> Semi -> Tap,184-325
+278,B,FAL 50.00,Battle Rifle,Primary,1.14,0.80,1.66,1.23,1.34,0.88,Electra 1-3x,Muzzle Brake,Potato Grip,Marksman Stock,Hollow Point,Auto -> Semi -> Tap,243-312
+279,B,M7 NGSW (6.5mm),Battle Rifle,Primary,1.14,0.81,1.64,1.46,1.13,0.85,VRO REFLEX,Muzzle Brake,Potato Grip,Green Laser,6.5mm,Auto -> Semi -> Tap,129-296
+280,B,JUDGE,Revolvers,Secondary,1.14,1.05,1.28,2.92,1.22,0.12,PKA-S,Taurus Barrel,,Green Laser,,Double -> Single,69-382
+281,B,G21,Pistols,Secondary,1.14,0.86,1.56,1.66,1.07,0.75,,Muzzle Brake,,G Switch,26rd Mag,Switch -> Semi,25-328
+282,B,COLA CANNON (12.7x42mm Blanks),Carbine,Primary,1.14,1.00,1.34,1.66,1.23,0.62,DCL 120,Heavy Can,Vertical Grip,Marksman Kit,12.7x42mm Blanks,Semi,18-441
+283,B,M14 (6.5 Creedmoor),Battle Rifle,Primary,1.14,0.69,1.81,1.23,1.06,1.15,PKA-S,Muzzle Brake,Stubby Grip,Green Laser,6.5 Creedmoor,Auto -> Semi -> Tap,194-363
+284,B,AKS-74U (9x19mm),Pdw,Primary,1.14,0.79,1.65,1.22,1.06,1.17,,Muzzle Brake,Hera CQR Grip,Blue Laser,9x19mm,Auto -> Semi -> Tap,193-325
+285,B,DSR-50,Sniper Rifle,Primary,1.13,1.06,1.25,1.39,1.21,0.79,Leupold M8-2x,,Stubby Grip,Blue Laser,.416 Barrett,Semi,23-452
+286,C,X95R,Carbine,Primary,1.13,0.81,1.61,1.33,1.14,0.91,,Muzzle Brake,Folding Grip,Blue Laser,Hollow Point,Auto -> Semi -> Tap,211-348
+287,C,RH-44,Revolvers,Secondary,1.13,0.89,1.50,0.96,1.16,1.37,PKA-S,Cowboy Barrel,,,,Double,203-418
+288,C,M231,Assault Rifle,Primary,1.13,0.87,1.51,1.63,1.12,0.69,Electra 1-3x,Muzzle Brake,Vertical Grip,Blue Laser,Hollow Point,Auto -> Tap,134-339
+289,C,SMX-9/10 (.40 S&W),Pdw,Primary,1.12,0.74,1.70,1.07,1.26,1.07,Electra 1-3x,Long Barrel,Potato Grip,Burst Grouping,.40 S&W,Burst 3 -> Semi,213-375
+290,C,TRG-42 (TRG-22 Kit),Sniper Rifle,Primary,1.12,0.94,1.38,1.66,1.25,0.54,EXPS3 HOLO,Medium Suppressor,Pistol Grip,Green Laser,TRG-22 Kit,Semi,61-432
+291,C,STG-89C,Carbine,Primary,1.11,0.79,1.60,1.46,1.04,0.86,,Long Barrel,Potato Grip,Green Laser,,Auto -> Semi -> Tap,255-309
+292,C,RH-44 (.45 Long Colt),Revolvers,Secondary,1.11,0.95,1.36,1.61,0.97,0.74,VRO REFLEX,Cowboy Barrel,,R2 Stock,.45 Long Colt,Single,78-405
+293,C,SAIGA-12 (Full-Auto Conv.),Shotgun,Primary,1.11,1.02,1.25,2.34,1.37,0.17,,Lengthened Barrel,Folding Grip,Remove Stock,Full-Auto Conv.,Auto -> Tap,158-368
+294,C,M1911A1,Pistols,Secondary,1.11,0.87,1.47,1.64,1.30,0.55,,Medium Suppressor,,Shoulder Stock,Hollow Point,Semi,234-313
+295,C,CS/LR-4A,Sniper Rifle,Primary,1.11,0.99,1.29,1.81,1.24,0.48,VRO REFLEX,Medium Suppressor,Tactical Foregrip,Green Laser,,Semi,59-417
+296,C,CS/LR-4A (.308 Win.),Sniper Rifle,Primary,1.10,0.99,1.28,1.87,1.26,0.44,PK-A,Muzzle Booster,Folding Grip,Marksman Kit,.308 Win.,Semi,70-414
+297,C,X95R (.300 BLK),Carbine,Primary,1.10,0.78,1.59,1.45,1.01,0.87,,Muzzle Brake,Folding Grip,Blue Laser,.300 BLK,Auto -> Tap,180-349
+298,C,FIVE-0 (9x19mm),Pdw,Primary,1.10,0.67,1.74,0.92,1.11,1.38,,Marksman Barrel,Hera CQR Grip,Blue Laser,9x19mm,Burst 2 -> Binary,133-400
+299,C,KG-99,Pistols,Secondary,1.10,0.72,1.67,0.95,0.98,1.45,PKA-S,Medium Suppressor,,Blue Laser,Extended Magazine,Semi,99-409
+300,C,NTW-20 (20x110mm HS),Sniper Rifle,Primary,1.10,1.14,1.04,1.05,1.11,1.12,EXPS3 HOLO,Duty Suppressor,Skeleton Grip,,20x110mm HS,Semi,11-404
+301,C,M2011,Pistols,Secondary,1.10,0.80,1.54,0.85,1.02,1.57,,Muzzle Brake,,Blue Laser,9mm Major,Semi,98-410
+302,C,K1A (7.62x39mm),Carbine,Primary,1.09,0.78,1.57,1.38,0.96,0.96,PKA-S,Muzzle Brake,Potato Grip,Green Laser,7.62x39mm,Auto -> Semi -> Tap,144-331
+303,C,AKM,Assault Rifle,Primary,1.09,0.77,1.58,1.34,1.13,0.80,,Muzzle Brake,Hera CQR Grip,Collapsible Stock,Hollow Point,Auto -> Semi -> Tap,83-332
+304,C,AR36K (.300 BLK.),Carbine,Primary,1.09,0.77,1.57,1.29,1.08,0.90,,Muzzle Booster,Vertical Grip,Green Laser,.300 BLK.,Burst 3 -> Semi,267-330
+305,C,VECTOR 45 (.357 SIG),Pdw,Primary,1.07,0.85,1.40,1.52,1.02,0.71,MARS,Long Barrel,Vertical Grip,Blue Laser,.357 SIG,Auto -> Semi -> Tap,187-374
+306,C,NEOWULF ECR (.458 SOCOM),Battle Rifle,Primary,1.07,0.77,1.52,1.27,1.18,0.77,Electra 1-3x,Comped Suppressor,Vertical Grip,Remove Stock,.458 SOCOM,Auto -> Burst 3,226-375
+307,C,SA58 OSW,Carbine,Primary,1.07,0.78,1.49,1.39,1.18,0.65,Electra 1-3x,T-Brake,Potato Grip,Remove Stock,Hollow Point,Auto -> Semi -> Tap,261-345
+308,C,M1911A1 (.38 Super),Pistols,Secondary,1.06,0.79,1.47,0.98,1.13,1.10,MARS,Medium Suppressor,,Shoulder Stock,.38 Super,Semi,205-379
+309,C,ALIEN,Pistols,Secondary,1.06,0.77,1.49,1.01,1.00,1.22,PKA-S,Medium Suppressor,,Blue Laser,Plus P,Semi,266-462
+310,C,AR36C (.300 BLK.),Pdw,Primary,1.06,0.77,1.49,1.32,1.05,0.81,Comp Aimpoint,Muzzle Booster,Vertical Grip,Blue Laser,.300 BLK.,Burst 3 -> Semi,274-341
+311,C,X95R (5.56x45mm),Carbine,Primary,1.06,0.72,1.56,0.95,0.86,1.52,,Muzzle Brake,Potato Grip,Blue Laser,5.56x45mm,Auto -> Tap,243-362
+312,C,MODEL 700,Sniper Rifle,Primary,1.05,0.93,1.24,1.74,1.17,0.44,DCL 120,Heavy Barrel,Blue Laser,Remove Stock,,Semi,88-425
+313,C,MK12 SPR (Marksman Barrel),Dmr,Primary,1.05,0.68,1.61,1.02,1.25,0.88,EXPS3 HOLO,Marksman Barrel,Potato Grip,Collapsible Stock,Hollow Point,Semi,260-412
+314,C,MAKAROV PM,Pistols,Secondary,1.05,0.72,1.55,1.04,1.20,0.91,,Long Barrel,,Extended Magazine,Hollow Point,Semi,140-374
+315,C,COLA CANNON (7.62x39 Blanks),Carbine,Primary,1.05,0.91,1.26,1.52,1.24,0.45,Comp Aimpoint,Heavy Can,,Blue Laser,7.62x39 Blanks,Semi,32-445
+316,C,MK16 SOCOM CQB,Pdw,Primary,1.05,0.73,1.51,0.92,1.09,1.18,EXPS3 HOLO,Muzzle Brake,Potato Grip,Green Laser,,Auto -> Semi -> Tap,276-360
+317,C,M1903,Sniper Rifle,Primary,1.04,0.89,1.28,1.77,1.24,0.37,PK-A,Muzzle Brake,Potato Grip,Marksman Kit,Air Service Mag,Semi,94-419
+318,C,AK-103,Assault Rifle,Primary,1.04,0.77,1.45,1.32,1.03,0.74,,Carbine Barrel,Vertical Grip,Blue Laser,Hollow Point,Burst 3 -> Auto -> Semi -> Tap,131-341
+319,C,M231 (M855),Assault Rifle,Primary,1.04,0.67,1.61,1.75,1.20,0.40,VRO REFLEX,Medium Suppressor,Vertical Grip,Blue Laser,M855,Auto -> Tap,127-385
+320,C,STAKEOUT,Other,Secondary,1.04,0.96,1.16,2.69,1.14,0.11,,Duty Suppressor,,Teufort Grip,Extended Tube,Semi,197-391
+321,C,GYROJET MARK I,Pistols,Secondary,1.04,0.80,1.40,0.82,0.86,1.70,MARS,,,Blue Laser,,Semi,220-423
+322,C,G23,Pistols,Secondary,1.03,0.77,1.43,1.52,0.91,0.72,,Muzzle Brake,,G Switch,22rd Mag,Switch -> Semi,65-358
+323,C,M21,Dmr,Primary,1.03,0.70,1.53,0.90,1.07,1.16,PKA-S,T-Brake,Potato Grip,Green Laser,Hollow Point,Semi,289-373
+324,C,M21 (6.5 Creedmoor),Dmr,Primary,1.03,0.70,1.53,1.20,0.94,0.99,PKA-S,Muzzle Booster,Potato Grip,Green Laser,6.5 Creedmoor,Semi,231-406
+325,C,REAPR-338,Lmg,Primary,1.03,0.64,1.61,1.43,1.12,0.61,PKA-S,Muzzle Brake,Potato Grip,Extended Stock,,Auto -> Tap -> Semi,242-379
+326,C,RATTLER (7.62x39mm),Pdw,Primary,1.03,0.78,1.40,1.56,0.91,0.64,MARS,Muzzle Brake,Potato Grip,LT Kit,7.62x39mm,Auto -> Semi -> Tap,108-365
+327,C,AK-103 (6.5 Grendel),Assault Rifle,Primary,1.02,0.70,1.50,1.15,0.99,0.96,,Muzzle Brake,Hera CQR Grip,Remove Stock,6.5 Grendel,Auto -> Semi -> Tap,102-356
+328,C,FIVE-0 (Full-Auto Conv.),Pdw,Primary,1.02,0.72,1.48,1.48,0.96,0.65,MARS,Marksman Barrel,Hera CQR Grip,Full-Auto Conv.,,Auto -> Tap,231-358
+329,C,AK-47,Assault Rifle,Primary,1.02,0.71,1.49,1.30,1.23,0.57,PKA-S,T-Brake,Hera CQR Grip,Blue Laser,Hollow Point,Auto -> Tap,288-363
+330,C,STONER 96,Lmg,Primary,1.02,0.61,1.64,0.64,0.94,1.91,Electra 1-3x,Muzzle Brake,Folding Grip,Collapsible Stock,Hollow Point,Auto -> Semi,236-402
+331,C,GYROJET CARBINE (Automatic),Carbine,Primary,1.02,0.89,1.22,0.92,0.92,1.36,,,Vertical Grip,Automatic,,Auto -> Tap,59-419
+332,C,93R,Machine Pistols,Secondary,1.02,0.68,1.54,1.23,0.73,1.17,PKA-S,Muzzle Booster,,Raffica Stock,,Burst 3 -> Semi,282-408
+333,C,COLA CANNON,Carbine,Primary,1.02,0.87,1.23,1.58,1.18,0.44,DCL 120,Heavy Can,Pistol Grip,,,Semi,86-447
+334,C,RM 277,Battle Rifle,Primary,1.01,0.67,1.53,0.98,0.83,1.36,VRO REFLEX,Precision Barrel,Stubby Grip,Blue Laser,Armor Piercing,Auto -> Tap -> Semi,205-364
+335,C,L85A2 (.22 LR),Assault Rifle,Primary,1.01,0.73,1.44,0.81,1.03,1.32,,Muzzle Booster,Skeleton Grip,Blue Laser,.22 LR,Auto -> Semi,216-424
+336,C,BFG 50,Sniper Rifle,Primary,1.01,1.07,0.91,1.20,1.07,0.69,Malcolm 3x Scope,Loudener,Angled Grip,Light Stock,M903 SLAP,Semi,119-421
+337,C,GROZA-1 (5.56x45mm),Carbine,Primary,1.01,0.71,1.45,1.11,1.15,0.76,,Muzzle Brake,Potato Grip,Green Laser,5.56x45mm,Auto -> Semi -> Tap,275-361
+338,C,M9,Pistols,Secondary,1.01,0.63,1.57,0.93,1.01,1.11,,Long Barrel,,Raffica Stock,,Semi,209-421
+339,C,R SQUARED,Carbine,Primary,1.00,0.76,1.36,0.92,0.97,1.19,Leupold M8-2x,Muzzle Brake,Stubby Grip,Blue Laser,,Double,248-370
+340,C,GROZA-1,Carbine,Primary,1.00,0.73,1.39,1.47,1.14,0.45,PKA-S,Muzzle Brake,Hera CQR Grip,Blue Laser,Hollow Point,Auto -> Semi -> Tap,209-369
+341,C,M1903 (Pedersen Device),Sniper Rifle,Primary,0.99,0.64,1.53,0.93,1.02,1.02,,Muzzle Brake,Folding Grip,Blue Laser,Pedersen Device,Semi,250-452
+342,C,UZI (.22 LR),Pdw,Primary,0.99,0.62,1.55,0.76,0.92,1.46,VRO REFLEX,Long Barrel,Handstop,Blue Laser,.22 LR,Auto,257-433
+343,C,GSH-18,Pistols,Secondary,0.99,0.73,1.39,1.13,1.14,0.70,,X-Ring,,Blue Laser,Hollow Point,Semi,289-401
+344,C,HAMR IAR (6.8x43mm SPC),Lmg,Primary,0.99,0.49,1.72,0.89,1.05,1.06,PKA-S,Muzzle Brake,Hera CQR Grip,Extended Stock,6.8x43mm SPC,Auto -> Semi -> Tap,233-430
+345,C,MK17 ULTRALIGHT (6.5 Creedmoor),Battle Rifle,Primary,0.98,0.62,1.54,0.99,1.15,0.81,,Muzzle Brake,Hera CQR Grip,Blue Laser,6.5 Creedmoor,Semi -> Binary,287-392
+346,C,HARDBALLER,Pistols,Secondary,0.98,0.79,1.27,1.32,0.93,0.71,,Muzzle Brake,,Shoulder Stock,,Semi,287-378
+347,C,FALO 50.41,Lmg,Primary,0.98,0.73,1.34,1.35,1.07,0.52,Electra 1-3x,Carbine Barrel,Potato Grip,Marksman Stock,20rd Mag,Auto -> Semi -> Tap,269-373
+348,C,MOSIN NAGANT (8x50mmR),Sniper Rifle,Primary,0.97,0.82,1.20,1.76,1.18,0.27,DCL 120,Muzzle Brake,Folding Grip,Extended Magazine,8x50mmR,Semi,136-440
+349,C,SHAK-12,Battle Rifle,Primary,0.97,0.83,1.18,2.60,0.94,0.09,VRO REFLEX,Muzzle Brake,Potato Grip,Blue Laser,12.7x55mm DP,Auto -> Tap,285-403
+350,C,FAL PARA SHORTY,Pdw,Primary,0.97,0.71,1.36,1.57,1.02,0.43,MARS,Comped Suppressor,Hera CQR Grip,PARA Stock,,Auto -> Semi -> Tap,280-364
+351,C,K14 (.308 Win.),Sniper Rifle,Primary,0.97,0.84,1.16,1.71,0.87,0.41,DCL 120,Muzzle Brake,Vertical Grip,Marksman Kit,.308 Win.,Semi,210-407
+352,C,M17,Pistols,Secondary,0.97,0.67,1.40,0.99,0.98,0.92,Comp Aimpoint,Medium Suppressor,,Blue Laser,Plus P,Semi,305-418
+353,C,L86A2 LSW (.22 LR),Lmg,Primary,0.96,0.69,1.37,0.74,1.01,1.26,Electra 1-3x,Muzzle Booster,Handstop,Blue Laser,.22 LR,Auto -> Semi,239-426
+354,C,MG89B,Carbine,Primary,0.96,0.58,1.54,1.29,0.79,0.86,,Muzzle Brake,Potato Grip,Blue Laser,,Auto -> Semi -> Tap,175-405
+355,C,G50,Pistols,Secondary,0.96,0.73,1.31,1.61,1.08,0.36,VRO REFLEX,Muzzle Brake,,G Stock,Hollow Point,Semi,260-392
+356,C,FT300 (7.5x55mm),Sniper Rifle,Primary,0.96,0.97,0.95,1.18,0.98,0.69,DCL 120,Integral Suppressor,Pistol Grip,,7.5x55mm,Semi,193-416
+357,C,SAIGA-12U (Full-Auto Conv.),Other,Secondary,0.96,0.87,1.10,2.29,1.01,0.09,,Muzzle Booster,,Green Laser,Full-Auto Conv.,Auto -> Tap,278-403
+358,C,MAC-11,Machine Pistols,Secondary,0.96,0.62,1.47,1.05,0.85,1.00,Electra 1-3x,X-Ring,,Extend Stock,32rd Magazine,Auto -> Semi,260-398
+359,C,GERAT 90,Assault Rifle,Primary,0.96,0.70,1.34,1.08,0.93,0.87,VRO REFLEX,Muzzle Brake,Hera CQR Grip,Green Laser,,Burst 3 -> Auto -> Tap -> Semi,72-376
+360,C,COLA CANNON (Tennis Balls),Carbine,Primary,0.95,0.88,1.07,1.99,0.94,0.23,DCL 120,Tennis Balls,Vertical Grip,Blue Laser,,Semi,226-401
+361,C,MP412 REX,Revolvers,Secondary,0.95,0.80,1.18,1.46,0.97,0.49,EXPS3 HOLO,Muzzle Booster,,Rex Stock,.38 Special,Double -> Single,161-376
+362,C,OBREZ (8x50mmR),Other,Secondary,0.95,0.81,1.16,1.69,0.84,0.45,DCL 120,Medium Suppressor,,Obrez Stock,8x50mmR,Semi,181-420
+363,C,TOMMY GUN,Pdw,Primary,0.94,0.63,1.41,1.31,1.09,0.49,,Squad Barrel,Vertical Grip,Blue Laser,Hollow Point,Auto -> Semi -> Tap,276-385
+364,C,sfg 50,Other,Secondary,0.94,0.98,0.89,1.28,1.01,0.50,MARS,Duty Suppressor,,,M903 SLAP,Semi,188-429
+365,C,M7 NGSW (7.62x51mm),Battle Rifle,Primary,0.94,0.70,1.29,1.47,1.02,0.42,,Muzzle Brake,Folding Grip,Retract Stock,7.62x51mm,Semi,184-381
+366,C,GSP (.32 S&W),Pistols,Secondary,0.94,0.72,1.25,1.04,0.93,0.82,PK-A,Muzzle Brake,,Blue Laser,.32 S&W,Semi,304-376
+367,C,L85A3 (.22 LR),Assault Rifle,Primary,0.93,0.67,1.33,0.66,0.93,1.36,MARS,Muzzle Booster,Skeleton Grip,Blue Laser,.22 LR,Auto,271-431
+368,C,THE FIX (.308 Win.),Sniper Rifle,Primary,0.93,0.79,1.14,1.73,0.89,0.32,DCL 120,Medium Suppressor,Folding Grip,Remove Stock,.308 Win.,Semi,282-412
+369,C,THE FIX,Sniper Rifle,Primary,0.92,0.78,1.14,1.60,1.00,0.33,DCL 120,PORQ Chop,Folding Grip,Remove Stock,,Semi,145-431
+370,C,TOMMY GUN (10mm Auto),Pdw,Primary,0.91,0.65,1.30,1.37,0.84,0.58,VRO REFLEX,Muzzle Brake,Potato Grip,Remove Stock,10mm Auto,Auto -> Semi -> Tap,286-382
+371,C,FT300,Sniper Rifle,Primary,0.90,0.90,0.91,1.21,1.01,0.56,DCL 120,Duty Suppressor,,,,Semi,238-424
+372,C,THUNDER,Other,Secondary,0.90,0.94,0.84,1.21,0.94,0.50,MARS,,,,,Semi,224-438
+373,C,FT300 (.308 Win.),Sniper Rifle,Primary,0.90,0.89,0.91,1.20,1.01,0.55,DCL 120,Duty Suppressor,,,.308 Win.,Semi,245-422
+374,C,FT300 (6XC),Sniper Rifle,Primary,0.90,0.89,0.91,1.20,1.00,0.55,DCL 120,Integral Suppressor,Vertical Grip,,6XC,Semi,244-423
+375,C,SA58 SPR,Dmr,Primary,0.90,0.66,1.25,1.57,1.00,0.30,MARS,Muzzle Brake,Hera CQR Grip,Blue Laser,Hollow Point,Semi,228-413
+376,C,SAIGA-12 (.50 BMG),Shotgun,Primary,0.90,0.92,0.85,1.15,0.88,0.64,Comp Aimpoint,Medium Suppressor,Pistol Grip,Remove Stock,.50 BMG,Semi,227-434
+377,C,AKS-74U (7.62x39mm),Pdw,Primary,0.89,0.58,1.37,1.10,0.72,0.92,MARS,Muzzle Brake,Hera CQR Grip,Full Stock,7.62x39mm,Auto -> Semi -> Tap,194-409
+378,C,LUTY,Pdw,Primary,0.89,0.59,1.34,1.39,0.83,0.52,,Rifled Barrel,Pistol Grip,Blue Laser,32rd Double Stack,Auto -> Tap,258-417
+379,C,L22A2 (.22 LR),Carbine,Primary,0.89,0.68,1.22,0.79,0.86,1.07,Electra 1-3x,Muzzle Booster,Handstop,Blue Laser,.22 LR,Auto -> Semi,298-436
+380,C,K2 (7.62x39mm),Assault Rifle,Primary,0.89,0.61,1.31,0.59,0.76,1.74,PKA-S,Marksman Barrel,Stubby Grip,Retract Stock,7.62x39mm,Semi,271-444
+381,C,M60E6,Lmg,Primary,0.89,0.43,1.58,1.01,0.93,0.74,VRO REFLEX,Muzzle Brake,Hera CQR Grip,Green Laser,Hollow Point,Auto -> Tap,266-438
+382,C,RAMA 1130,Pdw,Primary,0.88,0.66,1.21,1.32,0.90,0.47,,X-Ring,Vertical Grip,Blue Laser,.380 ACP,Auto -> Tap,282-412
+383,C,M79 THUMPER,Other,Secondary,0.88,0.90,0.84,1.47,1.15,0.18,DCL 120,T-Brake,,Remove Stock,M1001 Flechette,Semi,254-440
+384,C,GYROJET MARK I (Automatic),Pistols,Secondary,0.87,0.71,1.10,0.79,0.68,1.27,,,,Automatic,,Auto -> Tap,300-420
+385,C,DEAGLE L5,Pistols,Secondary,0.86,0.62,1.24,0.97,0.98,0.65,EXPS3 HOLO,Medium Suppressor,,Green Laser,,Semi,357-417
+386,C,SVK-12 (12.7x55mm),Dmr,Primary,0.86,0.69,1.10,1.95,0.75,0.25,PK-A,Muzzle Brake,Hera CQR Grip,Green Laser,12.7x55mm,Semi,44-429
+387,C,GI M1,Pistols,Secondary,0.85,0.67,1.13,1.44,0.84,0.39,,Muzzle Booster,,Shoulder Stock,Hollow Point,Semi,238-411
+388,C,HENRY 45-70 (.30-30),Battle Rifle,Primary,0.85,0.72,1.04,1.46,0.58,0.59,DCL 120,Muzzle Brake,Stubby Grip,Green Laser,.30-30,Semi,324-430
+389,C,RM 277 (8.6 BLK),Battle Rifle,Primary,0.85,0.53,1.32,0.70,0.68,1.34,Electra 1-3x,Precision Barrel,Vertical Grip,Blue Laser,8.6 BLK,Auto -> Tap -> Semi,345-421
+390,C,COILGUN (Heavy Discs),Other,Secondary,0.85,0.64,1.15,1.68,0.79,0.27,Comp Aimpoint,,,Blue Laser,Heavy Discs,Burst 5,360-432
+391,C,AK-12/76 (.30-06),Shotgun,Primary,0.84,0.54,1.30,0.68,0.79,1.15,,Muzzle Brake,Hera CQR Grip,Green Laser,.30-06,Auto,346-416
+392,C,Å KORPION VZ.61 (9x18mm),Machine Pistols,Secondary,0.84,0.58,1.24,1.13,0.77,0.64,,Muzzle Brake,,Full Stock,9x18mm,Auto -> Semi,309-420
+393,C,QBU-88,Dmr,Primary,0.84,0.59,1.21,0.67,0.77,1.19,VRO REFLEX,Marksman Barrel,Potato Grip,Green Laser,Hollow Point,Semi,285-446
+394,C,SVK-12 (7.62x51mm),Dmr,Primary,0.84,0.54,1.28,1.02,0.98,0.53,,T-Brake,Stubby Grip,Blue Laser,7.62x51mm,Burst 2,307-427
+395,C,ARM PISTOL,Machine Pistols,Secondary,0.83,0.61,1.17,1.28,0.70,0.57,,Muzzle Brake,,Blue Laser,,Auto -> Semi -> Tap,317-418
+396,C,MINI FIX,Carbine,Primary,0.83,0.71,1.01,0.49,1.16,0.94,Malcolm 3x Scope,Light Barrel,Blue Laser,Reduced Mag,,Semi,296-448
+397,C,SAIGA-12U (.50 BMG),Other,Secondary,0.82,0.83,0.81,1.18,0.84,0.43,,Duty Suppressor,,Full Stock,.50 BMG,Semi,277-442
+398,C,HCAR,Battle Rifle,Primary,0.82,0.52,1.26,1.16,0.84,0.49,,Heavy Suppressor,Potato Grip,Green Laser,,Semi,237-449
+399,C,Å KORPION VZ.61,Machine Pistols,Secondary,0.82,0.62,1.11,1.34,0.66,0.50,Comp Aimpoint,Muzzle Brake,,Blue Laser,,Auto -> Semi -> Tap,327-420
+400,C,PKP BYCHOK,Carbine,Primary,0.81,0.52,1.26,1.50,0.85,0.27,MARS,Muzzle Brake,Potato Grip,Blue Laser,Duplex,Auto -> Tap,252-427
+401,C,COLA CANNON (Marble Jar),Carbine,Primary,0.81,0.69,1.01,2.05,0.81,0.10,,Marble Jar,Pistol Grip,,,Semi,350-438
+402,C,COLA CANNON (.223 Blanks),Carbine,Primary,0.81,0.67,1.02,1.48,0.95,0.21,DCL 120,Heavy Can,,,.223 Blanks,Semi,245-459
+403,C,G40,Pistols,Secondary,0.81,0.58,1.16,1.18,0.70,0.61,Comp Aimpoint,Muzzle Brake,,G Switch,30rd Mag,Switch -> Semi,7-428
+404,C,WA2000 (.300 WinMag),Sniper Rifle,Primary,0.81,0.69,0.99,1.80,0.80,0.12,VRO REFLEX,T-Brake,Potato Grip,Green Laser,.300 WinMag,Semi,297-430
+405,C,PP-2000,Machine Pistols,Secondary,0.80,0.57,1.14,1.05,0.77,0.56,,Muzzle Brake,,Blue Laser,,Auto -> Semi -> Tap,326-422
+406,C,DEAGLE XIX,Pistols,Secondary,0.79,0.62,1.06,1.73,0.76,0.20,PK-A,Medium Suppressor,,Green Laser,,Semi,363-451
+407,C,SA58 SPR (.243 Win.),Dmr,Primary,0.79,0.56,1.14,1.00,0.89,0.50,VRO REFLEX,Carbine Barrel,Potato Grip,Green Laser,.243 Win.,Semi,344-426
+408,C,AKM (.366 SP),Assault Rifle,Primary,0.79,0.58,1.10,0.84,0.52,1.17,,Muzzle Brake,Hera CQR Grip,Collapsible Stock,.366 TKM Soft Point,Semi,367-413
+409,C,AWS,Sniper Rifle,Primary,0.79,0.66,0.98,1.30,0.46,0.71,DCL 120,,Angled Grip,Green Laser,7.62x51mm Subsonic,Semi,356-437
+410,C,MK11 MOD 2 (6.5mm Creedmoor),Dmr,Primary,0.79,0.55,1.14,0.51,0.67,1.44,VRO REFLEX,Muzzle Brake,Skeleton Grip,Extend Stock,6.5mm Creedmoor,Semi,364-452
+411,C,MP1911,Machine Pistols,Secondary,0.78,0.62,1.03,1.16,0.60,0.59,,Muzzle Brake,,Blue Laser,.45 Super,Auto -> Semi -> Tap,362-425
+412,C,PL8 (.300 Whisper),Dmr,Primary,0.78,0.60,1.07,0.48,0.65,1.63,Electra 1-3x,,Green Laser,Remove Stock,.300 Whisper,Semi,365-449
+413,C,TIMBERWOLF (.408 CheyTac),Sniper Rifle,Primary,0.77,0.70,0.88,0.41,1.13,0.92,PKA-S,Oil Filter,Sideways Grip,Remove Stock,.408 CheyTac,Semi,218-469
+414,C,PPSH-41,Pdw,Primary,0.77,0.55,1.09,1.25,0.73,0.37,,Muzzle Brake,Potato Grip,Blue Laser,35rd Box Mag,Auto -> Semi -> Tap,299-428
+415,C,AUTOMAG III (.50 AE),Pistols,Secondary,0.76,0.64,0.95,1.87,0.68,0.13,DCL 120,Muzzle Brake,,Green Laser,.50 AE,Semi,301-443
+416,C,COILGUN,Other,Secondary,0.76,0.57,1.03,1.67,0.73,0.14,PK-A,,,Blue Laser,,Burst 5,386-439
+417,D,R-10/22,Dmr,Primary,0.75,0.53,1.08,0.50,0.64,1.37,PKA-S,Duty Suppressor,Skeleton Grip,Remove Stock,,Semi,304-459
+418,D,SA58 SPR (.308 Win.),Dmr,Primary,0.75,0.58,1.00,1.45,0.80,0.19,VRO REFLEX,Muzzle Brake,Hera CQR Grip,Blue Laser,.308 Win.,Semi,288-432
+419,D,K14,Sniper Rifle,Primary,0.75,0.63,0.93,1.45,0.51,0.45,DCL 120,Muzzle Brake,Green Laser,,,Semi,381-446
+420,D,CS/LR-3,Sniper Rifle,Primary,0.74,0.63,0.90,1.41,0.50,0.41,EXPS3 HOLO,Heavy Barrel,Vertical Grip,Marksman Kit,,Semi,383-457
+421,D,COLA CANNON (.17 HMR Blanks),Carbine,Primary,0.74,0.62,0.90,1.42,0.82,0.19,DCL 120,Heavy Can,Blue Laser,Marksman Kit,.17 HMR Blanks,Semi,279-461
+422,D,MG80,Lmg,Primary,0.73,0.40,1.24,1.10,0.81,0.37,,Muzzle Brake,Potato Grip,Blue Laser,Hollow Point,Auto -> Semi -> Tap,229-445
+423,D,MP1911 (9x19mm),Machine Pistols,Secondary,0.71,0.53,0.98,1.05,0.56,0.51,,Muzzle Brake,,Blue Laser,9x19mm,Auto -> Semi -> Tap,304-439
+424,D,COILGUN (Light Discs),Other,Secondary,0.71,0.48,1.06,1.10,0.96,0.20,VRO REFLEX,,,Blue Laser,Light Discs,Burst 5,361-453
+425,D,TIMBERWOLF,Sniper Rifle,Primary,0.71,0.64,0.82,0.42,1.14,0.70,MARS,Hunting Barrel,Blue Laser,Remove Stock,,Semi,316-467
+426,D,AEK-999,Lmg,Primary,0.71,0.43,1.13,1.10,0.83,0.29,,Carbine Barrel,Blue Laser,Blue Laser,Hollow Point,Auto -> Tap,346-439
+427,D,MG42,Lmg,Primary,0.69,0.38,1.15,1.32,0.63,0.25,Electra 1-3x,Muzzle Brake,Potato Grip,Light Bolt,Hollow Point,Auto -> Tap,96-449
+428,D,PKM,Lmg,Primary,0.67,0.36,1.15,0.97,0.75,0.34,,Muzzle Brake,Green Laser,Green Laser,Hollow Point,Auto -> Tap,354-458
+429,D,GYROJET MARK I (12mm Rocket),Pistols,Secondary,0.67,0.54,0.87,0.80,0.52,0.69,,,,Blue Laser,12mm Rocket,Semi,297-441
+430,D,DRAGUNOV SVU (9.6x53mm),Dmr,Primary,0.67,0.54,0.87,1.66,0.55,0.13,PK-A,Medium Suppressor,Folding Grip,Green Laser,9.6x53mm,Semi,232-441
+431,D,RCS-10/22 (.22 Win. Magnum),Sniper Rifle,Primary,0.67,0.52,0.89,0.29,0.55,1.61,Electra 1-3x,Compensator,Green Laser,Green Laser,.22 Win. Magnum,Semi,357-463
+432,D,1858 NEW ARMY,Revolvers,Secondary,0.67,0.47,0.95,0.43,0.58,1.20,PKA-S,Long Barrel,,Blue Laser,,Semi,407-458
+433,D,DRAGUNOV SVDS,Sniper Rifle,Primary,0.66,0.51,0.89,0.82,1.05,0.23,,Medium Suppressor,Hera CQR Grip,Remove Stock,,Semi,322-465
+434,D,JUGGUN,Lmg,Primary,0.66,0.37,1.09,1.05,0.43,0.55,,Muzzle Brake,Blue Laser,Blue Laser,,Auto -> Tap,2-454
+435,D,MICRO UZI (.45 ACP),Machine Pistols,Secondary,0.62,0.38,0.99,0.79,0.57,0.52,Comp Aimpoint,Muzzle Brake,,Full Stock,.45 ACP,Semi,378-452
+436,D,GRIZZLY,Pistols,Secondary,0.62,0.48,0.83,1.49,0.50,0.12,,Muzzle Brake,,Green Laser,,Semi,359-451
+437,D,EXECUTIONER,Revolvers,Secondary,0.62,0.54,0.75,1.40,0.48,0.19,DCL 120,Light Suppressor,,Taurus Stock,,Double -> Single,270-453
+438,D,GSP (GSP Rat Shot),Pistols,Secondary,0.61,0.53,0.73,1.50,0.51,0.09,DCL 120,Osprey Suppressor,,,GSP Rat Shot,Semi,399-455
+439,D,HCAR (HCAR Open Bolt),Battle Rifle,Primary,0.60,0.39,0.92,1.17,0.64,0.15,,Muzzle Brake,Potato Grip,HCAR Open Bolt,Hollow Point,Auto -> Tap,280-452
+440,D,GB-22 (Minishells),Pistols,Secondary,0.60,0.57,0.65,1.49,0.54,0.03,DCL 120,Sporting Barrel,,,Minishells,Semi,411-459
+441,D,PKP PECHENEG,Lmg,Primary,0.60,0.32,1.01,1.11,0.64,0.18,EXPS3 HOLO,Muzzle Brake,Green Laser,Blue Laser,Hollow Point,Auto -> Tap,352-464
+442,D,UAR A1 (.22 LR),Assault Rifle,Primary,0.59,0.45,0.78,0.48,0.60,0.73,PKA-S,Muzzle Booster,Folded Grip,Blue Laser,.22 LR,Auto -> Semi,372-460
+443,D,TEC-9,Machine Pistols,Secondary,0.58,0.40,0.85,1.02,0.43,0.38,,Medium Suppressor,,Full Stock,Extended Magazine,Auto -> Tap,380-456
+444,D,IZHEVSK PB,Pistols,Secondary,0.58,0.41,0.83,1.23,0.46,0.20,,,,Extended Magazine,Hollow Point,Semi,389-454
+445,D,G18C,Machine Pistols,Secondary,0.58,0.39,0.86,1.01,0.42,0.34,,Medium Suppressor,,Green Laser,33rd Mag,Auto -> Semi -> Tap,382-449
+446,D,DRAGUNOV SVDS (9.6x53mm),Sniper Rifle,Primary,0.58,0.49,0.71,1.46,0.43,0.09,,Medium Suppressor,Hera CQR Grip,Green Laser,9.6x53mm,Semi,339-460
+447,D,WA2000,Sniper Rifle,Primary,0.57,0.48,0.72,1.47,0.44,0.08,PK-A,Muzzle Brake,Vertical Grip,Green Laser,,Semi,419-457
+448,D,Å KORPION VZ.61 (Rubber Bullets),Machine Pistols,Secondary,0.54,0.35,0.83,0.94,0.52,0.20,EXPS3 HOLO,Muzzle Brake,,Full Stock,Rubber Bullets,Auto -> Semi -> Tap,387-459
+449,D,SASS 308 (.358 Win.),Other,Secondary,0.54,0.51,0.59,0.98,0.59,0.07,PK-A,,,Blue Laser,.358 Win.,Semi,428-473
+450,D,MICRO UZI,Machine Pistols,Secondary,0.54,0.36,0.80,0.79,0.32,0.57,Electra 1-3x,Muzzle Brake,,Full Stock,,Auto -> Semi -> Tap,358-457
+451,D,WA2000 (7.5x55mm),Sniper Rifle,Primary,0.54,0.42,0.71,1.25,0.39,0.16,PK-A,T-Brake,Potato Grip,Green Laser,7.5x55mm,Semi,344-462
+452,D,DEAGLE L5 (.357 Magnum),Pistols,Secondary,0.53,0.38,0.77,0.58,0.54,0.49,VRO REFLEX,Muzzle Brake,,Green Laser,.357 Magnum,Semi,424-457
+453,D,U-416/22,Pistols,Secondary,0.53,0.38,0.75,0.27,0.45,1.05,MARS,Compensator,,Angled Grip,30 Round Magazine,Semi,398-471
+454,D,Å KORPION VZ.61 (Rat Shot),Machine Pistols,Secondary,0.51,0.44,0.61,1.37,0.36,0.01,,Muzzle Brake,,Blue Laser,Rat Shot,Auto -> Semi,437-468
+455,D,AKM (.366 Shot),Assault Rifle,Primary,0.50,0.34,0.74,1.18,0.41,0.07,,Medium Suppressor,Vertical Grip,Blue Laser,.366 TKM Birdshot,Semi,428-463
+456,D,GSP,Pistols,Secondary,0.49,0.39,0.66,0.50,0.62,0.35,EXPS3 HOLO,Muzzle Booster,,Green Laser,Hollow Point,Semi,417-464
+457,D,AUTOMAG III,Pistols,Secondary,0.48,0.33,0.71,0.72,0.50,0.24,EXPS3 HOLO,Muzzle Brake,,Green Laser,Armor Piercing,Semi,384-467
+458,D,RCS-10/22,Sniper Rifle,Primary,0.47,0.40,0.58,0.22,0.40,1.05,Olympian Target Sight,Compensator,Blue Laser,Braced Stock,,Semi,429-470
+459,D,OBREZ (.410 Bore),Other,Secondary,0.47,0.41,0.56,1.33,0.33,0.02,DCL 120,Long Barrel,,Extended Magazine,.410 Bore,Semi,442-468
+460,D,AF2011-A1 (Double Dart),Pistols,Secondary,0.44,0.38,0.53,0.82,0.39,0.11,,Medium Suppressor,,Blue Laser,Double Dart,Burst 2,448-471
+461,D,MK20 SSR (6.5mm Creedmoor),Dmr,Primary,0.43,0.27,0.68,0.90,0.39,0.10,VRO REFLEX,Muzzle Booster,Hera CQR Grip,Remove Stock,6.5mm Creedmoor,Semi,203-468
+462,D,GB-22 (10mm Auto),Pistols,Secondary,0.42,0.37,0.51,0.13,0.27,1.40,EXPS3 HOLO,Comped Suppressor,,,10mm Auto,Semi,364-472
+463,D,DRAGUNOV SVU,Dmr,Primary,0.42,0.27,0.65,0.81,0.38,0.15,VRO REFLEX,Muzzle Brake,Folding Grip,Green Laser,,Semi,298-471
+464,D,DEAGLE XIX (.440 COR-BON),Pistols,Secondary,0.42,0.25,0.67,0.72,0.41,0.16,MARS,Police Barrel,,Green Laser,.440 COR-BON,Semi,449-468
+465,D,GB-22,Pistols,Secondary,0.42,0.37,0.50,0.13,0.27,1.35,MARS,Medium Suppressor,,,,Semi,369-473
+466,D,BOXY BUSTER,Pistols,Secondary,0.41,0.33,0.52,0.74,0.29,0.22,MARS,,,,Elite Darts,Semi,433-469
+467,D,E-GUN (Pennies),Shotgun,Primary,0.40,0.24,0.65,0.44,0.51,0.27,PK-A,,Skeleton Grip,Green Laser,Pennies,Burst 5,448-477
+468,D,MK20 SSR,Dmr,Primary,0.40,0.24,0.63,0.87,0.35,0.07,VRO REFLEX,Muzzle Booster,Hera CQR Grip,Remove Stock,,Semi,74-472
+469,D,SASS 308,Other,Secondary,0.38,0.34,0.44,0.61,0.18,0.39,,Light Barrel,,,,Semi,461-472
+470,D,AUTOMAG III (.45 WinMag),Pistols,Secondary,0.36,0.27,0.51,0.38,0.42,0.25,PK-A,Muzzle Brake,,Green Laser,.45 WinMag,Semi,465-472
+471,D,DRAGUNOV SVU (SVU-A Conv.),Dmr,Primary,0.33,0.23,0.47,0.73,0.26,0.05,,Muzzle Brake,Folding Grip,SVU-A Conv.,,Auto -> Tap,317-474
+472,D,COILGUN (Pennies),Other,Secondary,0.31,0.17,0.52,0.43,0.41,0.11,,,,Blue Laser,Pennies,Burst 5,462-481
+473,F,M1911A1 (Ratshot),Pistols,Secondary,0.27,0.17,0.42,0.60,0.21,0.01,,Medium Suppressor,,Blue Laser,Ratshot,Semi,466-482
+474,F,THE FIX (6.5 Creedmoor),Sniper Rifle,Primary,0.27,0.25,0.29,0.04,0.17,0.82,Malcolm 3x Scope,Medium Suppressor,Folding Grip,Green Laser,6.5 Creedmoor,Semi,467-480
+475,F,M110A1 CSASS,Sniper Rifle,Primary,0.27,0.15,0.44,0.42,0.22,0.17,Electra 1-3x,Heavy Suppressor,Hera CQR Grip,Extended Stock,,Semi,440-482
+476,F,HENRY 45-70 (.357 Magnum),Battle Rifle,Primary,0.26,0.21,0.34,0.13,0.22,0.54,Electra 1-3x,Muzzle Brake,Vertical Grip,Green Laser,.357 Magnum,Semi,472-478
+477,F,1858 NEW ARMY (.36 Caliber),Revolvers,Secondary,0.25,0.22,0.30,0.10,0.19,0.57,Leupold M8-2x,Long Barrel,,Green Laser,.36 Caliber,Semi,465-479
+478,F,MICRO UZI (Strike-3),Machine Pistols,Secondary,0.24,0.16,0.36,0.67,0.11,0.01,Electra 1-3x,Muzzle Brake,,Tri Laser,Strike-3,Auto -> Semi,465-482
+479,F,1858 CARBINE (.36 Caliber),Carbine,Primary,0.23,0.20,0.28,0.11,0.23,0.43,Electra 1-3x,,Potato Grip,Blue Laser,.36 Caliber,Semi,475-483
+480,F,MOSIN NAGANT,Sniper Rifle,Primary,0.23,0.20,0.26,0.09,0.15,0.54,,Muzzle Brake,,Remove Stock,,Semi,476-482
+481,F,SCOUT RIFLE,Sniper Rifle,Primary,0.22,0.19,0.27,0.10,0.18,0.46,ACOG Scope,Heavy Barrel,Handstop,Green Laser,,Semi,477-482
+482,F,OBREZ,Other,Secondary,0.20,0.17,0.24,0.10,0.16,0.40,PKA-S,Long Barrel,,Obrez Stock,,Semi,479-483
+483,F,ZIP 22,Pistols,Secondary,0.18,0.09,0.32,0.36,0.15,0.03,,Osprey Suppressor,,Pro Mag,Rat Shot,Semi,473-486
+484,F,FT300 (.22 LR),Sniper Rifle,Primary,0.11,0.10,0.12,0.07,0.09,0.17,Electra 1-3x,Heavy Barrel,Handstop,,.22 LR,Semi,484-487
+485,F,COLA CANNON (Golf Ball),Carbine,Primary,0.11,0.10,0.12,0.07,0.09,0.16,ACOG Scope,Golf Ball,Pistol Grip,,,Semi,483-488
+486,F,MODEL 700 (.32 ACP),Sniper Rifle,Primary,0.10,0.09,0.11,0.06,0.10,0.15,Electra 1-3x,X-Ring,Blue Laser,,.32 ACP,Semi,484-486
+487,F,M45A1 (Dart),Pistols,Secondary,0.09,0.08,0.10,0.06,0.08,0.14,PKA-S,Medium Suppressor,,Blue Laser,Dart,Semi,484-487
+488,F,M1911A1 (Dart),Pistols,Secondary,0.08,0.08,0.08,0.06,0.07,0.11,ACOG Scope,,,,Dart,Semi,485-489
+489,F,RCS-10/22 (.17 HMR),Sniper Rifle,Primary,0.08,0.07,0.08,0.05,0.06,0.13,Comp Aimpoint,Muzzle Booster,Skeleton Grip,,.17 HMR,Semi,488-489

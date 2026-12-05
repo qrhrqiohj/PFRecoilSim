@@ -1,19 +1,24 @@
 //! Best setup for every gun (and every conversion that makes it a different gun), scored on how
-//! often it wins a gunfight, for the tier list in docs/tierlist/ (its README has the steps):
+//! many kills it gets per life, for the tier list in docs/tierlist/ (its README has the steps):
 //!
 //!   cargo run -p recoilsim-core --release --example tierlist -- search docs/tierlist/variants.json docs/tierlist/search.json
 //!   cargo run -p recoilsim-core --release --example tierlist -- rescore docs/tierlist/search.json <rescore.json>
 //!
 //! The model (`Model`, `BASE_MODEL`; the page's "How the score works" explains it for players):
-//! * a fight at each distance in DISTS: both players start at once; yours takes `ads_frac` of the
-//!   gun's aim time, then the time to kill from simulated magazines (recoil, spread, pellets, damage
-//!   falloff, bullet travel, frame-timed shots, `comp` of the average climb pulled down, aimed at
-//!   the torso), with human aim error on every shot (a flick that settles, a strafing target,
-//!   unsteadiness, an offset per fight);
-//! * the chance you win = how often that time beats the field's (every primary's best setup), with
-//!   `human_sd` of timing luck; a second fight right after the first (`retarget` to turn, the rest
-//!   of the magazine, a reload if it runs out) counts `second_w`: magazine size and reload time;
-//! * a gun's score is that chance averaged over the distances (weights DIST_W).
+//! * one fight = simulated magazines at a distance (recoil, spread, pellets, damage falloff, bullet
+//!   travel, frame-timed shots), aimed at the torso by a human: recoil pulled down by `comp` of the
+//!   average climb but only as fast as a hand reacts (`tau`), an aim flick that settles, a strafing
+//!   target, unsteadiness (finer through more zoom), and per fight an aim offset plus the error in
+//!   holding over for bullet drop and leading a moving target. Each run gives the time to the kill
+//!   and the rounds it took;
+//! * fights are strung into lives: enemies one after another, some straight after the last (same
+//!   distance, `retarget` to turn), the rest after a gap in which you reload if you can. You win a
+//!   fight with the chance your time beats the field's (every primary's best setup, `human_sd` of
+//!   timing luck); running dry mid-fight means a reload. The score is the expected kills per life;
+//! * two situations: pushing (both start at once, you aim down sights first, walking speed helps)
+//!   and holding an angle (already aimed, a smaller flick, the enemy `react` s late, more enemies
+//!   back to back), weighted `hold_w`.
+//!
 //! `search` finds each entry's best setup on that score (each attachment alone, combinations of the
 //! best few per slot, then one slot at a time until nothing helps); `rescore` scores those setups
 //! again with each judgement call changed, for how sure each rank is.
@@ -27,7 +32,7 @@ use recoilsim_core::batch::default_excludes_for;
 use recoilsim_core::gamedata::{Atts, Config, GameData, SLOTS};
 use recoilsim_core::plan::{SimSettings, firemode_label, firemodes};
 use recoilsim_core::search::{Setup, slot_groups_gd};
-use recoilsim_core::simulate::{classify_hit, simulate};
+use recoilsim_core::simulate::{GRAVITY, classify_hit, simulate};
 use serde_json::{Map, Value, json};
 
 const DISTS: [f64; 9] = [10.0, 25.0, 40.0, 60.0, 80.0, 110.0, 150.0, 200.0, 300.0];
@@ -36,14 +41,16 @@ const MAX_SHOTS: i64 = 60;
 const FAIL: f64 = 8.0;
 const GRID_DT: f64 = 0.005;
 const GRID_N: usize = 2600; // 13 s
+const MAX_ENEMIES: usize = 12;
 
 #[derive(Clone, Copy, Debug)]
 struct Model {
+    /// share of the average recoil climb pulled down, and the hand's lag behind it (s)
     comp: f64,
+    tau: f64,
     ads_frac: f64,
     human_sd: f64,
     retarget: f64,
-    second_w: f64,
     click_rpm: f64,
     /// how often an automatic is tapped at range (one shot per press)
     tap_rpm: f64,
@@ -59,30 +66,62 @@ struct Model {
     steady: f64,
     off_s: f64,
     off_a: f64,
+    /// the angular parts scale with (1.5 / zoom) ^ zoom_k (more magnification, finer aim), the
+    /// stud parts (flick, strafing target) with (zoom / 1.5) ^ zoom_k (harder up close)
+    zoom_k: f64,
+    /// per fight: error in holding over for drop (share of the drop) and in leading a target
+    /// moving `target_v` studs/s (share of how far it moves while the bullet flies)
+    drop_err: f64,
+    lead_err: f64,
+    target_v: f64,
     /// how long a semi / bolt / pump shooter may wait for a steadier first shot
     wait: f64,
+    /// a held automatic keeps firing this long after the kill (seeing it, letting go)
+    overshoot: f64,
     /// seconds of head start per stud/s of walking speed over 14 (peeking, strafing, getting there)
     mob: f64,
+    /// holding an angle: its weight in the score, the enemy's lateness, the flick's size
+    hold_w: f64,
+    react: f64,
+    hold_flick: f64,
+    /// chance the next enemy comes straight after a kill (pushing, holding), else a gap of
+    /// `gap_min` + an exponential with mean `gap_mean` s (holding: half of each)
+    imm_push: f64,
+    imm_hold: f64,
+    gap_min: f64,
+    gap_mean: f64,
 }
 
 const BASE_MODEL: Model = Model {
-    comp: 0.75,
+    comp: 0.85,
+    tau: 0.08,
     ads_frac: 0.5,
     human_sd: 0.08,
-    retarget: 0.15,
-    second_w: 0.3,
+    retarget: 0.2,
     click_rpm: 480.0,
     tap_rpm: 300.0,
     aim: 1.0,
-    flick_s: 0.8,
-    flick_a: 0.6,
-    settle: 0.2,
-    strafe: 0.3,
+    flick_s: 1.0,
+    flick_a: 1.5,
+    settle: 0.15,
+    strafe: 0.4,
     steady: 0.08,
     off_s: 0.25,
     off_a: 0.08,
+    zoom_k: 0.4,
+    drop_err: 0.15,
+    lead_err: 0.35,
+    target_v: 12.0,
     wait: 0.15,
+    overshoot: 0.15,
     mob: 0.01,
+    hold_w: 0.4,
+    react: 0.1,
+    hold_flick: 0.5,
+    imm_push: 0.3,
+    imm_hold: 0.5,
+    gap_min: 1.5,
+    gap_mean: 4.0,
 };
 
 fn gz(path: &str) -> Value {
@@ -105,23 +144,63 @@ fn anim_seconds(a: Option<&Value>) -> Option<f64> {
     Some(ds * ts + rt)
 }
 
-/// Seconds to get `need` more rounds after running dry (a magazine, or shells one by one).
-fn reload_time(cfg: &Config, need: i64) -> f64 {
-    let an = &cfg.anims;
-    if an.get("reloadstage").is_some() && an.get("initstage").is_some() {
-        let init = anim_seconds(an.get("initstage")).unwrap_or(0.5);
-        let per = anim_seconds(an.get("reloadstage")).unwrap_or(0.5);
-        let end = anim_seconds(an.get("emptyendstage"))
-            .or_else(|| anim_seconds(an.get("endstage")))
-            .unwrap_or(0.5);
-        let mag = num(cfg.stats.get("magsize")).unwrap_or(1.0).ceil() as i64;
-        return init + per * need.clamp(1, mag.max(1)) as f64 + end;
+/// Reloading: a magazine (one time), or shells one by one (start, per shell, end).
+#[derive(Clone, Debug)]
+struct Reload {
+    shells: Option<(f64, f64, f64)>,
+    full: f64,
+    mag: i64,
+}
+
+impl Reload {
+    fn of(cfg: &Config) -> Reload {
+        let an = &cfg.anims;
+        let mag = num(cfg.stats.get("magsize")).unwrap_or(1.0).ceil().max(1.0) as i64;
+        if an.get("reloadstage").is_some() && an.get("initstage").is_some() {
+            let init = anim_seconds(an.get("initstage")).unwrap_or(0.5);
+            let per = anim_seconds(an.get("reloadstage")).unwrap_or(0.5);
+            let end = anim_seconds(an.get("emptyendstage"))
+                .or_else(|| anim_seconds(an.get("endstage")))
+                .unwrap_or(0.5);
+            return Reload {
+                shells: Some((init, per, end)),
+                full: init + per * mag as f64 + end,
+                mag,
+            };
+        }
+        let pre = cfg.stats.get("altreloadlong").and_then(Value::as_str).unwrap_or("");
+        let full = anim_seconds(an.get(&format!("{pre}reload")))
+            .or_else(|| anim_seconds(an.get("reload")))
+            .unwrap_or(3.0);
+        Reload {
+            shells: None,
+            full,
+            mag,
+        }
     }
-    let pre = cfg.stats.get("altreloadlong").and_then(Value::as_str).unwrap_or("");
-    let key = format!("{pre}reload");
-    anim_seconds(an.get(&key))
-        .or_else(|| anim_seconds(an.get("reload")))
-        .unwrap_or(3.0)
+    /// seconds to get `need` more rounds
+    fn time(&self, need: i64) -> f64 {
+        match self.shells {
+            Some((i, p, e)) => i + p * need.clamp(1, self.mag) as f64 + e,
+            None => self.full,
+        }
+    }
+    /// rounds after a gap of `gap` s starting with `have`, and the reload time left over (a
+    /// magazine reload started when low that the next enemy interrupts)
+    fn in_gap(&self, have: i64, gap: f64, low: i64) -> (i64, f64) {
+        if have >= self.mag {
+            return (have, 0.0);
+        }
+        match self.shells {
+            Some((i, p, _)) => {
+                let n = ((gap - i) / p).floor().max(0.0) as i64;
+                ((have + n).min(self.mag), 0.0)
+            }
+            None if gap >= self.full => (self.mag, 0.0),
+            None if have < low => (self.mag, self.full - gap),
+            None => (have, 0.0),
+        }
+    }
 }
 
 /// Time to aim down sights: the aim spring (speed `aimspeed`) 90 % of the way there.
@@ -129,20 +208,29 @@ fn ads_time(cfg: &Config) -> f64 {
     3.9 / num(cfg.stats.get("aimspeed")).filter(|x| *x > 0.0).unwrap_or(12.0)
 }
 
-/// Per run: time to the first kill, and from the first kill to a second (NaN: none in the shots).
-struct Fights {
-    t1: Vec<f64>,
-    t2: Vec<f64>,
+/// One fight's runs: (seconds to the kill from the first shot, rounds used); NaN: no kill.
+type Runs = Vec<(f32, u16)>;
+
+#[derive(Clone)]
+struct Dist {
+    push: Runs,
+    hold: Runs,
+    /// seconds to empty what was simulated, and whether that was the whole magazine
+    end: f64,
+    whole: bool,
 }
 
 #[derive(Clone)]
 struct Eval {
-    /// per mode, per distance: (first-fight times, second-fight times), ADS and reloads included
-    modes: Vec<(String, Vec<(Vec<f64>, Vec<f64>)>)>,
+    /// per mode (label), per distance
+    modes: Vec<(String, Vec<Dist>)>,
+    /// per mode: rounds fired after the kill before the shooter lets go (held automatics)
+    extra: Vec<i64>,
     ads: f64,
+    head_start: f64,
     walk: f64,
-    mag: f64,
-    reload: f64,
+    zoom: f64,
+    reload: Reload,
 }
 
 /// A small deterministic generator for the aim error (normal draws).
@@ -158,6 +246,9 @@ impl Rng {
     fn normal(&mut self) -> f64 {
         (-2.0 * self.next().ln()).sqrt() * (std::f64::consts::TAU * self.next()).cos()
     }
+    fn below(&mut self, n: usize) -> usize {
+        ((self.next() * n as f64) as usize).min(n - 1)
+    }
 }
 
 /// How a fire mode is used: the trigger held (automatic), clicked (semi / burst), or an automatic
@@ -169,11 +260,28 @@ enum Use {
     Tap,
 }
 
-/// One fire mode at one distance: per run, the time from the start of the fight (after `start`
-/// seconds of aiming, then `wait`) to the first kill, and from the first kill to a second.
-/// Recoil is pulled down by `comp` of the average path; the human aim error is added per shot,
-/// the flick part settling from the start of each fight (the second starts `retarget` after the
-/// first kill, and shots before that went at the first target).
+/// The player's pull-down at each shot: `comp` of the average climb, followed with lag `tau`.
+fn pull_down(path: &[[f64; 2]], times: &[f64], comp: f64, tau: f64) -> Vec<[f64; 2]> {
+    let mut out = Vec::with_capacity(path.len());
+    let mut l = [0.0, 0.0];
+    for s in 0..path.len() {
+        if tau <= 0.0 {
+            // no lag: the hand is exactly where the average climb is
+            l = path[s];
+        } else if s > 0 {
+            // the hand chases where the sights went after the last shot
+            let k = 1.0 - (-(times[s] - times[s - 1]).max(0.0) / tau).exp();
+            for a in 0..2 {
+                l[a] += (path[s - 1][a] - l[a]) * k;
+            }
+        }
+        out.push([l[0] * comp, l[1] * comp]);
+    }
+    out
+}
+
+/// One fire mode at one distance: per run, the kill time and rounds when pushing (aiming starts
+/// `start` s before the first shot) and when holding an angle (already aimed, a smaller flick).
 #[allow(clippy::too_many_arguments)]
 fn fights(
     cfg: &Config,
@@ -185,7 +293,7 @@ fn fights(
     seed: u32,
     start: f64,
     wait: f64,
-) -> (Fights, bool, f64) {
+) -> Dist {
     let mag = num(cfg.stats.get("magsize")).unwrap_or(1.0).ceil().max(1.0) as i64;
     let shots = mag.min(MAX_SHOTS);
     let mut st = SimSettings {
@@ -209,96 +317,98 @@ fn fights(
         );
     }
     let res = simulate(cfg, &st);
-    let path = if model.comp > 0.0 {
-        mean_path(cfg, &st, false).0
-    } else {
-        vec![]
-    };
-    let dv = res.dmg_values;
-    let mult = [dv.head, dv.torso, dv.limb, dv.limb, dv.limb, dv.limb, 0.0];
-    let (ss, pp) = (res.shots, res.pellets);
     let times: Vec<f64> = {
         let t0 = res.plan.sample_times.first().copied().unwrap_or(0.0);
         res.plan.sample_times.iter().map(|t| t - t0 + wait).collect()
     };
+    let pull = if model.comp > 0.0 {
+        pull_down(&mean_path(cfg, &st, false).0, &times, model.comp, model.tau)
+    } else {
+        vec![[0.0, 0.0]; res.shots]
+    };
+    let dv = res.dmg_values;
+    let mult = [dv.head, dv.torso, dv.limb, dv.limb, dv.limb, dv.limb, 0.0];
+    let (ss, pp) = (res.shots, res.pellets);
     let deg = |d: f64| dist * d.to_radians().tan();
     let m = model;
+    let zoom = num(cfg.stats.get("zoom")).filter(|z| *z > 0.0).unwrap_or(1.5);
+    // magnification: finer aim in angle, but a strafing target or a flick at close range moves
+    // further across the narrower view
+    let zs = (1.5 / zoom).powf(m.zoom_k);
+    let zc = (zoom / 1.5).powf(m.zoom_k);
+    // bullet flight: the first shot's mean travel time; drop and lead errors per fight
+    let tt = {
+        let (mut sum, mut n) = (0.0, 0);
+        for b in 0..pp {
+            let x = res.travel_time[res.idx(0, 0, b)];
+            if x.is_finite() {
+                sum += x;
+                n += 1;
+            }
+        }
+        if n > 0 { sum / n as f64 } else { 0.0 }
+    };
+    let drop = 0.5 * GRAVITY.abs() * tt * tt;
+    let lead = m.target_v * tt;
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15 ^ ((seed as u64) << 32) ^ dist.to_bits() ^ ((how as u64) << 8));
-    let mut t1 = vec![f64::NAN; res.runs];
-    let mut t2 = vec![f64::NAN; res.runs];
     let mut zx = vec![0.0; ss];
     let mut zy = vec![0.0; ss];
+    let mut push = Vec::with_capacity(res.runs);
+    let mut hold = Vec::with_capacity(res.runs);
     for r in 0..res.runs {
-        let fight_off = |rng: &mut Rng| {
-            (
-                rng.normal() * m.aim * (m.off_s + deg(m.off_a)),
-                rng.normal() * m.aim * (0.6 * m.off_s + deg(m.off_a)),
-            )
-        };
-        let mut off = fight_off(&mut rng);
         for s in 0..ss {
             zx[s] = rng.normal();
             zy[s] = rng.normal();
         }
-        // phase 1 from the fight's start (aiming time included); phase 2 from the retarget
-        let mut since = start;
-        let mut skip_before = f64::NEG_INFINITY;
-        let mut cum = 0.0;
-        let mut first: Option<f64> = None;
-        for s in 0..ss {
-            if times[s] < skip_before {
-                continue;
-            }
-            let te = (since + times[s]).max(0.0);
-            let flick = (-te / m.settle).exp();
-            let sx = m.aim * ((m.flick_s * flick).hypot(m.strafe) + deg(m.flick_a * flick + m.steady));
-            let sy = m.aim * ((m.flick_s * flick).hypot(0.6 * m.strafe) + deg(m.flick_a * flick + m.steady));
-            let (px, py) = path
-                .get(s)
-                .map(|p| (p[0] * m.comp, p[1] * m.comp))
-                .unwrap_or((0.0, 0.0));
-            let (ex, ey) = (off.0 + sx * zx[s] - px, off.1 + sy * zy[s] - py);
-            let b0 = res.idx(r, s, 0);
-            let mut d = 0.0;
-            let mut travel = 0.0;
-            let mut nt = 0usize;
-            for b in b0..b0 + pp {
-                let tt = res.travel_time[b];
-                if tt.is_finite() {
-                    travel += tt;
-                    nt += 1;
-                }
-                if !(tt <= 2.0) {
-                    continue;
-                }
-                let part = classify_hit(res.impacts[b * 2] + ex, res.impacts[b * 2 + 1] + ey, res.target_cy);
-                if part >= 0 {
-                    d += mult[part as usize];
-                }
-            }
-            cum += d;
-            if cum >= 100.0 - 1e-9 {
-                let at = times[s] + if nt > 0 { travel / nt as f64 } else { 0.0 };
-                match first {
-                    None => {
-                        t1[r] = at;
-                        first = Some(at);
-                        cum = 0.0;
-                        // the second fight: a new target, aim settling again from the retarget
-                        skip_before = times[s] + m.retarget;
-                        since = -skip_before;
-                        off = fight_off(&mut rng);
+        let o = [rng.normal(), rng.normal(), rng.normal(), rng.normal()];
+        let off = (
+            o[0] * m.aim * (m.off_s + deg(zs * m.off_a)) + o[2] * m.lead_err * lead,
+            o[1] * m.aim * (0.6 * m.off_s + deg(zs * m.off_a)) + o[3] * m.drop_err * drop,
+        );
+        for (since, fmul, out) in [(start, 1.0, &mut push), (0.0, m.hold_flick, &mut hold)] {
+            let mut cum = 0.0;
+            let mut got = (f32::NAN, 0u16);
+            for s in 0..ss {
+                let te = (since + times[s]).max(0.0);
+                let flick = fmul * (-te / m.settle).exp();
+                let ang = deg(zs * (m.flick_a * flick + m.steady));
+                let sx = m.aim * (zc * (m.flick_s * flick).hypot(m.strafe) + ang);
+                let sy = m.aim * (zc * (m.flick_s * flick).hypot(0.6 * m.strafe) + ang);
+                let (ex, ey) = (off.0 + sx * zx[s] - pull[s][0], off.1 + sy * zy[s] - pull[s][1]);
+                let b0 = res.idx(r, s, 0);
+                let mut d = 0.0;
+                let mut travel = 0.0;
+                let mut nt = 0usize;
+                for b in b0..b0 + pp {
+                    let t = res.travel_time[b];
+                    if t.is_finite() {
+                        travel += t;
+                        nt += 1;
                     }
-                    Some(f) => {
-                        t2[r] = at - f;
-                        break;
+                    if t.is_nan() || t > 2.0 {
+                        continue;
+                    }
+                    let part = classify_hit(res.impacts[b * 2] + ex, res.impacts[b * 2 + 1] + ey, res.target_cy);
+                    if part >= 0 {
+                        d += mult[part as usize];
                     }
                 }
+                cum += d;
+                if cum >= 100.0 - 1e-9 {
+                    let at = times[s] + if nt > 0 { travel / nt as f64 } else { 0.0 };
+                    got = (at as f32, (s + 1) as u16);
+                    break;
+                }
             }
+            out.push(got);
         }
     }
-    let end = times.last().copied().unwrap_or(0.0);
-    (Fights { t1, t2 }, shots == mag, end)
+    Dist {
+        push,
+        hold,
+        end: times.last().copied().unwrap_or(0.0),
+        whole: shots == mag,
+    }
 }
 
 fn rate(cfg: &Config) -> f64 {
@@ -320,10 +430,8 @@ fn median(v: &[f64]) -> Option<f64> {
 fn evaluate(gd: &mut GameData, weapon: &str, atts: &Atts, model: &Model, runs: usize, seed: u32) -> Option<Eval> {
     let cfg = gd.compile(weapon, atts)?;
     let ads = ads_time(&cfg) * model.ads_frac;
-    let head_start = model.mob * (num(cfg.stats.get("walkspeed")).unwrap_or(14.0) - 14.0);
-    let mag = num(cfg.stats.get("magsize")).unwrap_or(1.0).ceil().max(1.0);
+    let walk = num(cfg.stats.get("walkspeed")).unwrap_or(14.0);
     let mut labels: Vec<String> = vec![];
-    let mut out = vec![];
     let mut uses = vec![];
     for (i, fm) in firemodes(&cfg.stats).iter().enumerate() {
         let l = firemode_label(fm);
@@ -343,51 +451,54 @@ fn evaluate(gd: &mut GameData, weapon: &str, atts: &Atts, model: &Model, runs: u
             }
         }
     }
+    let mut modes = vec![];
+    let mut extra = vec![];
     for (l, i, how, wait) in uses {
-        let mut per = vec![];
-        for &d in DISTS.iter() {
-            if how == Use::Tap && d < 40.0 {
-                per.push((vec![FAIL; runs], vec![FAIL; runs]));
-                continue;
-            }
-            let (f, whole_mag, end) = fights(&cfg, model, i, how, d, runs, seed, ads, wait);
-            let med1 = median(&f.t1);
-            let stk_guess = 3; // rounds a reload has to bring back for the next kill
-            let rl = reload_time(&cfg, stk_guess);
-            let again = med1.map(|m| rl + m).unwrap_or(FAIL);
-            let mut a = vec![];
-            let mut b = vec![];
-            for r in 0..f.t1.len() {
-                let x = if f.t1[r].is_finite() {
-                    ads + f.t1[r] - head_start
-                } else if whole_mag {
-                    ads + end + again
+        extra.push(if how == Use::Hold {
+            (model.overshoot * rate(&cfg) / 60.0).round() as i64
+        } else {
+            0
+        });
+        let per = DISTS
+            .iter()
+            .map(|&d| {
+                if how == Use::Tap && d < 40.0 {
+                    let none = vec![(f32::NAN, 0u16); runs];
+                    Dist {
+                        push: none.clone(),
+                        hold: none,
+                        end: FAIL,
+                        whole: false,
+                    }
                 } else {
-                    FAIL
-                };
-                a.push(x.clamp(0.0, FAIL));
-                let y = if f.t1[r].is_finite() && f.t2[r].is_finite() {
-                    f.t2[r]
-                } else if f.t1[r].is_finite() && whole_mag {
-                    // out of rounds: reload (turning to them meanwhile), then a fresh kill
-                    model.retarget.max(end - f.t1[r]) + again
-                } else {
-                    FAIL
-                };
-                b.push(y.min(FAIL));
-            }
-            per.push((a, b));
-        }
-        out.push((l, per));
+                    fights(&cfg, model, i, how, d, runs, seed, ads, wait)
+                }
+            })
+            .collect();
+        modes.push((l, per));
     }
-    let walk = num(cfg.stats.get("walkspeed")).unwrap_or(14.0);
     Some(Eval {
-        modes: out,
+        modes,
+        extra,
         ads,
+        head_start: model.mob * (walk - 14.0),
         walk,
-        mag,
-        reload: reload_time(&cfg, mag as i64),
+        zoom: num(cfg.stats.get("zoom")).unwrap_or(1.5),
+        reload: Reload::of(&cfg),
     })
+}
+
+/// A fresh fight's time when pushing (aiming and walking speed included); no kill in the
+/// magazine: empty it, reload, and kill in the usual time.
+fn push_time(e: &Eval, d: &Dist, r: usize, med: f64) -> f64 {
+    let (t, _) = d.push[r];
+    if t.is_finite() {
+        (e.ads + t as f64 - e.head_start).clamp(0.0, FAIL)
+    } else if d.whole {
+        (e.ads + d.end + e.reload.full + med).min(FAIL)
+    } else {
+        FAIL
+    }
 }
 
 // ------------------------------------------------------------------------------------- the field
@@ -440,40 +551,178 @@ impl Field {
         Field { win }
     }
     fn p(&self, d: usize, t: f64) -> f64 {
-        let x = t / GRID_DT;
+        let x = (t / GRID_DT).max(0.0);
         let i = (x.floor() as usize).min(GRID_N - 2);
         let f = (x - i as f64).clamp(0.0, 1.0);
         self.win[d][i] * (1.0 - f) + self.win[d][i + 1] * f
     }
 }
 
-/// Score per distance (best fire mode there) and the mode used.
-fn per_distance(e: &Eval, field: &Field, model: &Model) -> Vec<(f64, String)> {
+// ------------------------------------------------------------------------------------- scoring
+
+/// Per distance and situation (0 pushing, 1 holding): the mode used (the best single-fight
+/// chance), that chance, and the median kill time / rounds with it.
+struct Pick {
+    mode: usize,
+    win: f64,
+    med_t: f64,
+    med_n: f64,
+}
+
+fn picks(e: &Eval, field: &Field, model: &Model) -> Vec<[Pick; 2]> {
     (0..DISTS.len())
         .map(|d| {
-            let mut best = (f64::NEG_INFINITY, String::new());
-            for (l, per) in &e.modes {
-                let (a, b) = &per[d];
-                let n = a.len() as f64;
-                let w1: f64 = a.iter().map(|t| field.p(d, *t)).sum::<f64>() / n;
-                let w2: f64 = b.iter().map(|t| field.p(d, *t)).sum::<f64>() / n;
-                let s = (1.0 - model.second_w) * w1 + model.second_w * w2;
-                if s > best.0 {
-                    best = (s, l.clone());
+            let one = |hold: bool| -> Pick {
+                let mut best = Pick {
+                    mode: 0,
+                    win: f64::NEG_INFINITY,
+                    med_t: FAIL,
+                    med_n: 0.0,
+                };
+                for (mi, (_, per)) in e.modes.iter().enumerate() {
+                    let x = &per[d];
+                    let runs = if hold { &x.hold } else { &x.push };
+                    let ts: Vec<f64> = runs.iter().map(|r| r.0 as f64).collect();
+                    let med = median(&ts).unwrap_or(FAIL);
+                    let n = runs.len() as f64;
+                    let w: f64 = (0..runs.len())
+                        .map(|r| {
+                            if hold {
+                                field.p(d, hold_time(e, x, r, med) - model.react)
+                            } else {
+                                field.p(d, push_time(e, x, r, med))
+                            }
+                        })
+                        .sum::<f64>()
+                        / n;
+                    if w > best.win {
+                        let ns: Vec<f64> = runs.iter().filter(|r| r.0.is_finite()).map(|r| r.1 as f64).collect();
+                        best = Pick {
+                            mode: mi,
+                            win: w,
+                            med_t: med,
+                            med_n: median(&ns).unwrap_or(0.0),
+                        };
+                    }
                 }
-            }
-            best
+                best
+            };
+            [one(false), one(true)]
         })
         .collect()
 }
 
-fn combat(e: &Eval, field: &Field, model: &Model, w: &[f64]) -> f64 {
-    per_distance(e, field, model)
-        .iter()
-        .zip(w)
-        .map(|(s, w)| s.0 * w)
-        .sum::<f64>()
-        / w.iter().sum::<f64>()
+fn hold_time(e: &Eval, d: &Dist, r: usize, med: f64) -> f64 {
+    let (t, _) = d.hold[r];
+    if t.is_finite() {
+        t as f64
+    } else if d.whole {
+        (d.end + e.reload.full + med).min(FAIL)
+    } else {
+        FAIL
+    }
+}
+
+/// Expected kills per life in one situation, distances drawn with weights `w`.
+fn kills_per_life(
+    e: &Eval,
+    field: &Field,
+    model: &Model,
+    pk: &[[Pick; 2]],
+    w: &[f64],
+    hold: bool,
+    lives: usize,
+) -> f64 {
+    let wsum: f64 = w.iter().sum();
+    let h = hold as usize;
+    let imm = if hold { model.imm_hold } else { model.imm_push };
+    let gap_scale = if hold { 0.5 } else { 1.0 };
+    let mag = e.reload.mag;
+    let mut rng = Rng(0x5DEE_CE66_D1CE_4E5B ^ (hold as u64));
+    let mut total = 0.0;
+    for _ in 0..lives {
+        let mut have = mag;
+        let mut carry = 0.0;
+        let mut alive = 1.0;
+        let mut kills = 0.0;
+        let mut d = 0usize;
+        for k in 0..MAX_ENEMIES {
+            let straight = k > 0 && rng.next() < imm;
+            let gap = gap_scale * (model.gap_min - model.gap_mean * rng.next().ln());
+            if !straight {
+                let mut x = rng.next() * wsum;
+                d = 0;
+                while d + 1 < w.len() && x >= w[d] {
+                    x -= w[d];
+                    d += 1;
+                }
+                if k > 0 {
+                    let low = (pk[d][h].med_n.ceil() as i64).max(1);
+                    let (n, c) = e.reload.in_gap(have, gap, low);
+                    have = n;
+                    carry = c;
+                }
+            }
+            let p = &pk[d][h];
+            let dist = &e.modes[p.mode].1[d];
+            // straight after a kill you're aimed in already: like holding, after turning
+            let runs = if hold || straight { &dist.hold } else { &dist.push };
+            let r = rng.below(runs.len());
+            let (t, n) = runs[r];
+            // your time from the moment the fight starts
+            let mut you = if straight {
+                model.retarget + hold_time(e, dist, r, p.med_t)
+            } else if hold {
+                hold_time(e, dist, r, p.med_t)
+            } else {
+                push_time(e, dist, r, p.med_t)
+            };
+            you += carry;
+            carry = 0.0;
+            let used = if t.is_finite() {
+                n as i64
+            } else {
+                (p.med_n as i64).max(1)
+            } + e.extra[p.mode];
+            if used > have {
+                you += e.reload.time(used - have);
+                have = (mag - (used - have)).max(0);
+            } else {
+                have -= used;
+            }
+            let them = if hold && !straight { model.react } else { 0.0 };
+            alive *= field.p(d, you.min(FAIL) - them);
+            kills += alive;
+            if alive < 1e-4 {
+                break;
+            }
+        }
+        total += kills;
+    }
+    total / lives as f64
+}
+
+/// The score: expected kills per life, pushing and holding weighted.
+#[derive(Clone, Copy)]
+struct Score {
+    total: f64,
+    push: f64,
+    hold: f64,
+}
+
+fn score(e: &Eval, field: &Field, model: &Model, w: &[f64], lives: usize) -> Score {
+    let pk = picks(e, field, model);
+    let push = kills_per_life(e, field, model, &pk, w, false, lives);
+    let hold = if model.hold_w > 0.0 {
+        kills_per_life(e, field, model, &pk, w, true, lives)
+    } else {
+        0.0
+    };
+    Score {
+        total: (1.0 - model.hold_w) * push + model.hold_w * hold,
+        push,
+        hold,
+    }
 }
 
 // ------------------------------------------------------------------------------------- the search
@@ -488,6 +737,9 @@ struct Variant {
 fn atts_of(s: &Setup) -> Atts {
     s.key()
 }
+
+const LIVES_SEARCH: usize = 1500;
+const LIVES_FINAL: usize = 6000;
 
 fn search(gd: &mut GameData, v: &Variant, field: &Field, model: &Model) -> Result<(Setup, usize), String> {
     let mut excl = default_excludes_for(gd, &v.weapon, None);
@@ -526,7 +778,7 @@ fn search(gd: &mut GameData, v: &Variant, field: &Field, model: &Model) -> Resul
         .collect();
     let mut cache: HashMap<Vec<(String, String)>, f64> = HashMap::new();
     let mut evals = 0usize;
-    let mut score =
+    let mut value =
         |gd: &mut GameData, s: &Setup, runs: usize, cache: &mut HashMap<Vec<(String, String)>, f64>| -> f64 {
             let mut k = s.key();
             k.push(("#".into(), runs.to_string()));
@@ -535,7 +787,7 @@ fn search(gd: &mut GameData, v: &Variant, field: &Field, model: &Model) -> Resul
             }
             evals += 1;
             let x = evaluate(gd, &v.weapon, &atts_of(s), model, runs, 1)
-                .map(|e| combat(&e, field, model, &DIST_W))
+                .map(|e| score(&e, field, model, &DIST_W, LIVES_SEARCH).total)
                 .unwrap_or(f64::NEG_INFINITY);
             cache.insert(k, x);
             x
@@ -550,7 +802,6 @@ fn search(gd: &mut GameData, v: &Variant, field: &Field, model: &Model) -> Resul
     };
     // A: each option on its own
     const RA: usize = 40;
-    let base_score = score(gd, &lock, RA, &mut cache);
     let mut top: Vec<(String, Vec<Option<String>>)> = vec![];
     for (slot, opts) in &options {
         let mut sc: Vec<(f64, Option<String>)> = opts
@@ -559,7 +810,7 @@ fn search(gd: &mut GameData, v: &Variant, field: &Field, model: &Model) -> Resul
                 let s = with(&lock, slot, o);
                 (
                     if ok(&s) {
-                        score(gd, &s, RA, &mut cache)
+                        value(gd, &s, RA, &mut cache)
                     } else {
                         f64::NEG_INFINITY
                     },
@@ -568,7 +819,6 @@ fn search(gd: &mut GameData, v: &Variant, field: &Field, model: &Model) -> Resul
             })
             .collect();
         sc.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
-        let _ = base_score;
         top.push((slot.clone(), sc.into_iter().map(|x| x.1).collect()));
     }
     // B: combinations of the best few per slot
@@ -589,7 +839,7 @@ fn search(gd: &mut GameData, v: &Variant, field: &Field, model: &Model) -> Resul
     let mut ranked: Vec<(f64, Setup)> = combos
         .into_iter()
         .filter(|s| ok(s))
-        .map(|s| (score(gd, &s, RA, &mut cache), s))
+        .map(|s| (value(gd, &s, RA, &mut cache), s))
         .collect();
     ranked.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
     // C: from the best few, swap one slot at a time until nothing improves
@@ -597,7 +847,7 @@ fn search(gd: &mut GameData, v: &Variant, field: &Field, model: &Model) -> Resul
     let mut finals: Vec<(f64, Setup)> = vec![];
     for (_, start) in ranked.iter().take(4) {
         let mut cur = start.clone();
-        let mut cur_s = score(gd, &cur, RC, &mut cache);
+        let mut cur_s = value(gd, &cur, RC, &mut cache);
         for _ in 0..4 {
             let mut improved = false;
             for (slot, opts) in &options {
@@ -606,7 +856,7 @@ fn search(gd: &mut GameData, v: &Variant, field: &Field, model: &Model) -> Resul
                     if !ok(&s) {
                         continue;
                     }
-                    let x = score(gd, &s, RC, &mut cache);
+                    let x = value(gd, &s, RC, &mut cache);
                     if x > cur_s + 1e-9 {
                         cur = s;
                         cur_s = x;
@@ -629,7 +879,7 @@ fn search(gd: &mut GameData, v: &Variant, field: &Field, model: &Model) -> Resul
         }
         seen.push(s.key());
         let x = evaluate(gd, &v.weapon, &atts_of(&s), model, 300, 2)
-            .map(|e| combat(&e, field, model, &DIST_W))
+            .map(|e| score(&e, field, model, &DIST_W, LIVES_FINAL).total)
             .unwrap_or(f64::NEG_INFINITY);
         evals += 1;
         if best.as_ref().is_none_or(|b| x > b.0) {
@@ -709,7 +959,9 @@ fn is_primary(cls: &str) -> bool {
     !matches!(cls, "PISTOLS" | "MACHINE PISTOLS" | "REVOLVERS" | "OTHER")
 }
 
-/// The field: every primary's fight times, each base gun counted once.
+/// The field: every primary's pushing fight times, each base gun counted once, each with the
+/// mode its player would use there (the quickest median); at each distance only the guns that
+/// can kill there (a median under 4 s).
 fn field_from(evals: &[(Value, Option<Eval>)], model: &Model) -> Field {
     let mut samples = vec![vec![]; DISTS.len()];
     for (meta, e) in evals {
@@ -718,11 +970,18 @@ fn field_from(evals: &[(Value, Option<Eval>)], model: &Model) -> Field {
             && let Some(e) = e
         {
             for d in 0..DISTS.len() {
-                // the mode a player would use there: the quickest median first fight
-                let best = e
+                let times: Vec<Vec<f64>> = e
                     .modes
                     .iter()
-                    .map(|m| &m.1[d].0)
+                    .map(|m| {
+                        let x = &m.1[d];
+                        let ts: Vec<f64> = x.push.iter().map(|r| r.0 as f64).collect();
+                        let med = median(&ts).unwrap_or(FAIL);
+                        (0..x.push.len()).map(|r| push_time(e, x, r, med)).collect()
+                    })
+                    .collect();
+                let best = times
+                    .iter()
                     .min_by(|a, b| {
                         median(a)
                             .unwrap_or(FAIL)
@@ -730,15 +989,22 @@ fn field_from(evals: &[(Value, Option<Eval>)], model: &Model) -> Field {
                             .unwrap()
                     })
                     .unwrap();
-                samples[d].extend(best.iter().cloned());
+                // a gun that can't kill at this distance doesn't take the fight
+                if median(best).unwrap_or(FAIL) < FAIL / 2.0 {
+                    samples[d].extend(best.iter().cloned());
+                }
             }
         }
     }
     Field::build(&samples, model.human_sd)
 }
 
+const CLOSE_W: [f64; 9] = [0.25, 0.35, 0.25, 0.10, 0.05, 0.0, 0.0, 0.0, 0.0];
+const MID_W: [f64; 9] = [0.0, 0.10, 0.25, 0.30, 0.25, 0.10, 0.0, 0.0, 0.0];
+const LONG_W: [f64; 9] = [0.0, 0.0, 0.0, 0.05, 0.15, 0.25, 0.25, 0.18, 0.12];
+
 fn report(gd: &mut GameData, meta: &Value, atts: &Atts, e: &Eval, field: &Field, model: &Model) -> Value {
-    let pd = per_distance(e, field, model);
+    let pk = picks(e, field, model);
     let cfg = gd.compile(meta["weapon"].as_str().unwrap(), atts).unwrap();
     let disp = |slot: &str, a: &str| -> String {
         gd.attachment_options(meta["weapon"].as_str().unwrap())
@@ -749,22 +1015,23 @@ fn report(gd: &mut GameData, meta: &Value, atts: &Atts, e: &Eval, field: &Field,
             .unwrap_or_else(|| a.to_string())
     };
     let shown: Map<String, Value> = atts.iter().map(|(s, a)| (s.clone(), json!(disp(s, a)))).collect();
-    let med = |d: usize, second: bool| -> Value {
-        let m = e.modes.iter().find(|m| m.0 == pd[d].1).unwrap();
-        let v = if second { &m.1[d].1 } else { &m.1[d].0 };
-        json!(median(v))
-    };
+    let sc = score(e, field, model, &DIST_W, LIVES_FINAL);
+    let band = |w: &[f64]| score(e, field, model, w, LIVES_FINAL).total;
     let st = &cfg.stats;
+    let hw = model.hold_w;
     json!({
         "id": meta["id"], "weapon": meta["weapon"], "name": meta["name"], "class": meta["class"], "lock": meta["lock"],
         "attachments": atts.iter().map(|(s, a)| (s.clone(), json!(a))).collect::<Map<String, Value>>(),
         "shown": shown,
-        "combat": combat(e, field, model, &DIST_W),
-        "per_distance": pd.iter().map(|x| x.0).collect::<Vec<_>>(),
-        "modes": pd.iter().map(|x| x.1.clone()).collect::<Vec<_>>(),
-        "t1": (0..DISTS.len()).map(|d| med(d, false)).collect::<Vec<_>>(),
-        "t2": (0..DISTS.len()).map(|d| med(d, true)).collect::<Vec<_>>(),
-        "ads": e.ads / model.ads_frac, "walk": e.walk, "mag": e.mag, "reload": e.reload,
+        "combat": sc.total, "push": sc.push, "hold": sc.hold,
+        "close": band(&CLOSE_W), "mid": band(&MID_W), "long": band(&LONG_W),
+        "per_distance": pk.iter().map(|p| (1.0 - hw) * p[0].win + hw * p[1].win).collect::<Vec<_>>(),
+        "win_push": pk.iter().map(|p| p[0].win).collect::<Vec<_>>(),
+        "win_hold": pk.iter().map(|p| p[1].win).collect::<Vec<_>>(),
+        "modes": pk.iter().map(|p| e.modes[p[0].mode].0.clone()).collect::<Vec<_>>(),
+        "t1": pk.iter().map(|p| if p[0].med_t < FAIL { json!(e.ads + p[0].med_t) } else { Value::Null }).collect::<Vec<_>>(),
+        "shots": pk.iter().map(|p| p[0].med_n).collect::<Vec<_>>(),
+        "ads": e.ads / model.ads_frac, "walk": e.walk, "mag": e.reload.mag, "reload": e.reload.full, "zoom": e.zoom,
         "firerate": st.get("firerate"), "firemodes": st.get("firemodes"), "pellets": st.get("pelletcount"),
         "aimspeed": st.get("aimspeed"), "sprint": st.get("sprintspeed"), "equip": st.get("equipspeed"),
         "damage": st.get("damageGraph"), "multhead": st.get("multhead"), "multtorso": st.get("multtorso"), "multlimb": st.get("multlimb"),
@@ -772,10 +1039,191 @@ fn report(gd: &mut GameData, meta: &Value, atts: &Atts, e: &Eval, field: &Field,
     })
 }
 
+fn alternatives() -> Vec<(&'static str, Model)> {
+    let b = BASE_MODEL;
+    vec![
+        ("base", b),
+        ("comp70", Model { comp: 0.7, ..b }),
+        (
+            "comp100",
+            Model {
+                comp: 1.0,
+                tau: 0.0,
+                ..b
+            },
+        ),
+        ("tau0", Model { tau: 0.0, ..b }),
+        ("tau15", Model { tau: 0.15, ..b }),
+        ("aimhalf", Model { aim: 0.5, ..b }),
+        ("aim2x", Model { aim: 2.0, ..b }),
+        ("ads0", Model { ads_frac: 0.0, ..b }),
+        ("ads1", Model { ads_frac: 1.0, ..b }),
+        ("push", Model { hold_w: 0.0, ..b }),
+        ("hold", Model { hold_w: 1.0, ..b }),
+        ("react0", Model { react: 0.0, ..b }),
+        ("react30", Model { react: 0.3, ..b }),
+        (
+            "snappy",
+            Model {
+                flick_s: 0.8,
+                flick_a: 0.6,
+                settle: 0.2,
+                strafe: 0.3,
+                ..b
+            },
+        ),
+        (
+            "duel",
+            Model {
+                imm_push: 0.0,
+                imm_hold: 0.0,
+                gap_min: 30.0,
+                gap_mean: 1.0,
+                ..b
+            },
+        ),
+        (
+            "streams",
+            Model {
+                imm_push: 0.5,
+                imm_hold: 0.7,
+                gap_min: 0.5,
+                gap_mean: 2.0,
+                ..b
+            },
+        ),
+        ("sd04", Model { human_sd: 0.04, ..b }),
+        ("sd16", Model { human_sd: 0.16, ..b }),
+        ("overshoot0", Model { overshoot: 0.0, ..b }),
+        ("overshoot30", Model { overshoot: 0.3, ..b }),
+        ("mob0", Model { mob: 0.0, ..b }),
+        ("mob2x", Model { mob: 0.02, ..b }),
+        ("click360", Model { click_rpm: 360.0, ..b }),
+        ("click600", Model { click_rpm: 600.0, ..b }),
+        ("zoom0", Model { zoom_k: 0.0, ..b }),
+        ("zoom2x", Model { zoom_k: 0.8, ..b }),
+        (
+            "ballistics0",
+            Model {
+                drop_err: 0.0,
+                lead_err: 0.0,
+                ..b
+            },
+        ),
+        (
+            "ballistics2x",
+            Model {
+                drop_err: 0.3,
+                lead_err: 0.7,
+                ..b
+            },
+        ),
+    ]
+}
+
+/// Score fixed setups (rows of a search.json) under each model: `ONLY_MODELS=base,tau0` to pick.
+fn rescore(rows: Vec<Value>, dir: &str, models: Vec<(&'static str, Model)>, full: bool) -> Map<String, Value> {
+    let rows = Arc::new(rows);
+    let mut out = Map::new();
+    let t = Instant::now();
+    for (name, m) in models {
+        let r2 = rows.clone();
+        let ev: Vec<(Value, Option<Eval>)> = parallel(dir, (0..rows.len()).collect(), move |gd, i| {
+            let row = &r2[*i];
+            let mut atts: Atts = row["attachments"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(s, a)| (s.clone(), a.as_str().unwrap().to_string()))
+                .collect();
+            atts.sort();
+            (
+                row.clone(),
+                evaluate(gd, row["weapon"].as_str().unwrap(), &atts, &m, 300, 4),
+            )
+        });
+        let field = field_from(&ev, &m);
+        let mut per = Map::new();
+        if full {
+            let mut gd = load(dir);
+            for (row, e) in &ev {
+                let Some(e) = e else { continue };
+                let atts: Atts = row["attachments"]
+                    .as_object()
+                    .unwrap()
+                    .iter()
+                    .map(|(s, a)| (s.clone(), a.as_str().unwrap().to_string()))
+                    .collect();
+                let mut r = report(&mut gd, row, &atts, e, &field, &m);
+                r["evals"] = row["evals"].clone();
+                per.insert(row["id"].as_str().unwrap().to_string(), r);
+            }
+        } else {
+            for (row, e) in &ev {
+                let Some(e) = e else { continue };
+                let pk = picks(e, &field, &m);
+                let sc = score(e, &field, &m, &DIST_W, LIVES_FINAL / 2);
+                let hw = m.hold_w;
+                per.insert(
+                    row["id"].as_str().unwrap().to_string(),
+                    json!({"combat": sc.total, "push": sc.push, "hold": sc.hold,
+                        "per_distance": pk.iter().map(|p| (1.0 - hw) * p[0].win + hw * p[1].win).collect::<Vec<_>>()}),
+                );
+            }
+        }
+        eprintln!("{name}: {:.0} s", t.elapsed().as_secs_f64());
+        out.insert(name.to_string(), Value::Object(per));
+    }
+    out
+}
+
+/// `MODEL="flick_a=1.5,settle=0.15"`: try other numbers without editing BASE_MODEL.
+fn overrides(mut m: Model) -> Model {
+    let Ok(s) = std::env::var("MODEL") else { return m };
+    for kv in s.split(',').filter(|x| !x.is_empty()) {
+        let (k, v) = kv.split_once('=').expect("MODEL: name=value");
+        let v: f64 = v.parse().expect("MODEL: a number");
+        let f = match k {
+            "comp" => &mut m.comp,
+            "tau" => &mut m.tau,
+            "ads_frac" => &mut m.ads_frac,
+            "human_sd" => &mut m.human_sd,
+            "retarget" => &mut m.retarget,
+            "click_rpm" => &mut m.click_rpm,
+            "tap_rpm" => &mut m.tap_rpm,
+            "aim" => &mut m.aim,
+            "flick_s" => &mut m.flick_s,
+            "flick_a" => &mut m.flick_a,
+            "settle" => &mut m.settle,
+            "strafe" => &mut m.strafe,
+            "steady" => &mut m.steady,
+            "off_s" => &mut m.off_s,
+            "off_a" => &mut m.off_a,
+            "zoom_k" => &mut m.zoom_k,
+            "drop_err" => &mut m.drop_err,
+            "lead_err" => &mut m.lead_err,
+            "target_v" => &mut m.target_v,
+            "wait" => &mut m.wait,
+            "overshoot" => &mut m.overshoot,
+            "mob" => &mut m.mob,
+            "hold_w" => &mut m.hold_w,
+            "react" => &mut m.react,
+            "hold_flick" => &mut m.hold_flick,
+            "imm_push" => &mut m.imm_push,
+            "imm_hold" => &mut m.imm_hold,
+            "gap_min" => &mut m.gap_min,
+            "gap_mean" => &mut m.gap_mean,
+            _ => panic!("MODEL: no setting {k}"),
+        };
+        *f = v;
+    }
+    m
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let dir = a.get(3).cloned().unwrap_or_else(|| "data".into());
-    let model = BASE_MODEL;
+    let model = overrides(BASE_MODEL);
     let t = Instant::now();
     match a[0].as_str() {
         "search" => {
@@ -788,14 +1236,13 @@ fn main() {
                 .filter(|v| only.as_ref().is_none_or(|o| o.contains(&v.0.weapon)))
                 .collect();
             let metas: Vec<Value> = vs.iter().map(|v| v.1.clone()).collect();
-            // 0: drop variants the default list excludes (joke conversions)
             eprintln!("field from the bare guns ({} variants)", vs.len());
-            let items: Vec<(Variant, Value)> = vs;
-            let shared: Arc<Vec<(Variant, Value)>> = Arc::new(items);
+            let shared: Arc<Vec<(Variant, Value)>> = Arc::new(vs);
             let idx: Vec<usize> = (0..shared.len()).collect();
             let sh = shared.clone();
             let bare: Vec<(Value, Option<Eval>)> = parallel(&dir, idx.clone(), move |gd, i| {
                 let (v, meta) = &sh[*i];
+                // variants the default list excludes (joke conversions) aren't scored
                 if let Some((s, a)) = &v.lock {
                     let ex = default_excludes_for(gd, &v.weapon, None);
                     if ex
@@ -812,116 +1259,144 @@ fn main() {
             let field0 = Arc::new(field_from(&bare, &model));
             eprintln!("field ready ({:.0} s); searching", t.elapsed().as_secs_f64());
             let sh = shared.clone();
-            let f0 = field0.clone();
-            let skip: Vec<bool> = bare.iter().map(|b| b.1.is_none()).collect();
-            let skip = Arc::new(skip);
-            let found: Vec<Option<(Atts, Eval, usize)>> = parallel(&dir, idx.clone(), move |gd, i| {
-                if skip[*i] {
-                    return None;
-                }
-                let (v, _) = &sh[*i];
-                let tv = Instant::now();
-                match search(gd, v, &f0, &model) {
-                    Ok((s, n)) => {
-                        let atts = atts_of(&s);
-                        let e = evaluate(gd, &v.weapon, &atts, &model, 400, 4)?;
-                        eprintln!("    {} : {} evals, {:.1} s", v.id, n, tv.elapsed().as_secs_f64());
-                        Some((atts, e, n))
+            let skip: Arc<Vec<bool>> = Arc::new(bare.iter().map(|b| b.1.is_none()).collect());
+            // two rounds: the second against the field of everyone's first-round best setups
+            let mut field = field0;
+            let mut found: Vec<Option<(Atts, usize)>> = vec![];
+            for round in 0..2 {
+                let (sh1, f, skip) = (sh.clone(), field.clone(), skip.clone());
+                found = parallel(&dir, idx.clone(), move |gd, i| {
+                    if skip[*i] {
+                        return None;
                     }
-                    Err(err) => {
-                        eprintln!("    {} : {err}", v.id);
-                        None
+                    let (v, _) = &sh1[*i];
+                    let tv = Instant::now();
+                    match search(gd, v, &f, &model) {
+                        Ok((s, n)) => {
+                            eprintln!("    {} : {} evals, {:.1} s", v.id, n, tv.elapsed().as_secs_f64());
+                            Some((atts_of(&s), n))
+                        }
+                        Err(err) => {
+                            eprintln!("    {} : {err}", v.id);
+                            None
+                        }
                     }
+                });
+                if round == 1 {
+                    break;
                 }
-            });
-            // the field again, from everyone's best setup
-            let best: Vec<(Value, Option<Eval>)> = metas
-                .iter()
-                .zip(&found)
-                .map(|(m, f)| (m.clone(), f.as_ref().map(|x| x.1.clone())))
-                .collect();
-            let field1 = field_from(&best, &model);
-            let mut gd = load(&dir);
+                let picked: Arc<Vec<Option<Atts>>> =
+                    Arc::new(found.iter().map(|f| f.as_ref().map(|x| x.0.clone())).collect());
+                let (m2, p2, sh2) = (metas.clone(), picked.clone(), sh.clone());
+                let evs: Vec<(Value, Option<Eval>)> = parallel(&dir, idx.clone(), move |gd, i| {
+                    let e = p2[*i]
+                        .as_ref()
+                        .and_then(|a| evaluate(gd, &sh2[*i].0.weapon, a, &model, 200, 3));
+                    (m2[*i].clone(), e)
+                });
+                field = Arc::new(field_from(&evs, &model));
+                eprintln!(
+                    "round 1 done ({:.0} s); searching again against the new field",
+                    t.elapsed().as_secs_f64()
+                );
+            }
             let rows: Vec<Value> = metas
                 .iter()
                 .zip(&found)
                 .filter_map(|(m, f)| {
-                    f.as_ref().map(|(atts, e, n)| {
-                        let mut r = report(&mut gd, m, atts, e, &field1, &model);
+                    f.as_ref().map(|(atts, n)| {
+                        let mut r = m.clone();
+                        r["attachments"] = json!(
+                            atts.iter()
+                                .map(|(s, a)| (s.clone(), json!(a)))
+                                .collect::<Map<String, Value>>()
+                        );
                         r["evals"] = json!(n);
-                        r["combat_vs_bare"] = json!(combat(e, &field0, &model, &DIST_W));
                         r
                     })
                 })
                 .collect();
+            // the reported numbers: everyone's best setup, scored against the field they make
+            let out = rescore(rows, &dir, vec![("base", model)], true);
+            let rows: Vec<Value> = out["base"].as_object().unwrap().values().cloned().collect();
             let out = json!({"dists": DISTS, "weights": DIST_W, "model": format!("{model:?}"), "rows": rows});
             std::fs::write(&a[2], serde_json::to_string(&out).unwrap()).unwrap();
             eprintln!("done: {} rows, {:.0} s", rows.len(), t.elapsed().as_secs_f64());
         }
-        "rescore" => {
+        "rescore" | "quick" => {
+            // quick: today's model on the setups in a search.json, written like a search.json
             let found: Value = serde_json::from_str(&std::fs::read_to_string(&a[1]).unwrap()).unwrap();
             let rows: Vec<Value> = found["rows"].as_array().unwrap().clone();
-            let b = BASE_MODEL;
-            let models: Vec<(&str, Model)> = vec![
-                ("base", b),
-                ("comp50", Model { comp: 0.5, ..b }),
-                ("comp100", Model { comp: 1.0, ..b }),
-                ("aim0", Model { aim: 0.0, ..b }),
-                ("aimhalf", Model { aim: 0.5, ..b }),
-                ("aim2x", Model { aim: 2.0, ..b }),
-                ("wait0", Model { wait: 0.0, ..b }),
-                ("ads0", Model { ads_frac: 0.0, ..b }),
-                ("ads1", Model { ads_frac: 1.0, ..b }),
-                ("second0", Model { second_w: 0.0, ..b }),
-                ("second50", Model { second_w: 0.5, ..b }),
-                ("sd04", Model { human_sd: 0.04, ..b }),
-                ("sd16", Model { human_sd: 0.16, ..b }),
-                ("mob0", Model { mob: 0.0, ..b }),
-                ("mob2x", Model { mob: 0.02, ..b }),
-                ("click360", Model { click_rpm: 360.0, ..b }),
-                ("click600", Model { click_rpm: 600.0, ..b }),
-            ];
-            let weights: Vec<(&str, [f64; 9])> = vec![
-                ("close", [0.25, 0.35, 0.25, 0.10, 0.05, 0.0, 0.0, 0.0, 0.0]),
-                ("mid", [0.0, 0.10, 0.25, 0.30, 0.25, 0.10, 0.0, 0.0, 0.0]),
-                ("long", [0.0, 0.0, 0.0, 0.05, 0.15, 0.25, 0.25, 0.18, 0.12]),
-            ];
-            let rows = Arc::new(rows);
-            let mut out = Map::new();
-            for (name, m) in models {
-                let r2 = rows.clone();
-                let ev: Vec<(Value, Option<Eval>)> = parallel(&dir, (0..rows.len()).collect(), move |gd, i| {
-                    let row = &r2[*i];
-                    let atts: Atts = row["attachments"]
-                        .as_object()
-                        .unwrap()
-                        .iter()
-                        .map(|(s, a)| (s.clone(), a.as_str().unwrap().to_string()))
-                        .collect();
-                    let mut atts = atts;
-                    atts.sort();
-                    (
-                        row.clone(),
-                        evaluate(gd, row["weapon"].as_str().unwrap(), &atts, &m, 400, 4),
-                    )
-                });
-                let field = field_from(&ev, &m);
-                let mut per = Map::new();
-                for (row, e) in &ev {
-                    let Some(e) = e else { continue };
-                    let pd = per_distance(e, &field, &m);
-                    let mut o = json!({"combat": combat(e, &field, &m, &DIST_W), "per_distance": pd.iter().map(|x| x.0).collect::<Vec<_>>()});
-                    if name == "base" {
-                        for (wn, w) in &weights {
-                            o[*wn] = json!(combat(e, &field, &m, w));
-                        }
-                    }
-                    per.insert(row["id"].as_str().unwrap().to_string(), o);
-                }
-                eprintln!("{name}: {:.0} s", t.elapsed().as_secs_f64());
-                out.insert(name.to_string(), Value::Object(per));
+            if a[0] == "quick" {
+                let out = rescore(rows, &dir, vec![("base", model)], true);
+                let rows: Vec<Value> = out["base"].as_object().unwrap().values().cloned().collect();
+                let out = json!({"dists": DISTS, "weights": DIST_W, "model": format!("{model:?}"), "rows": rows});
+                std::fs::write(&a[2], serde_json::to_string(&out).unwrap()).unwrap();
+            } else {
+                let only: Option<Vec<String>> = std::env::var("ONLY_MODELS")
+                    .ok()
+                    .map(|s| s.split(',').map(str::to_string).collect());
+                let models = alternatives()
+                    .into_iter()
+                    .filter(|m| only.as_ref().is_none_or(|o| o.iter().any(|x| x == m.0)))
+                    .collect();
+                let out = rescore(rows, &dir, models, false);
+                std::fs::write(&a[2], serde_json::to_string(&Value::Object(out)).unwrap()).unwrap();
             }
-            std::fs::write(&a[2], serde_json::to_string(&Value::Object(out)).unwrap()).unwrap();
+            eprintln!("done, {:.0} s", t.elapsed().as_secs_f64());
+        }
+        "probe" => {
+            // probe <weapon> <slot=att;slot=att> <distance> <mode index> [data dir]: the average
+            // climb, the pull-down and the scatter per shot (held trigger)
+            let mut gd = load(a.get(4).map(String::as_str).unwrap_or("data"));
+            let atts: Atts = a[2]
+                .split(';')
+                .filter(|x| !x.is_empty())
+                .map(|x| {
+                    let (s, v) = x.split_once('=').unwrap();
+                    (s.to_string(), v.to_string())
+                })
+                .collect();
+            let cfg = gd.compile(&a[1], &atts).unwrap();
+            let dist: f64 = a[3].parse().unwrap();
+            let mode: i64 = a.get(5).map(|x| x.parse().unwrap()).unwrap_or(0);
+            let st = SimSettings {
+                distance: dist,
+                firemode_index: mode,
+                shots: Some(20),
+                gravity: false,
+                runs: 200,
+                seed: Some(vec![1]),
+                ..SimSettings::default()
+            };
+            let res = simulate(&cfg, &st);
+            let t0 = res.plan.sample_times[0];
+            let times: Vec<f64> = res.plan.sample_times.iter().map(|t| t - t0).collect();
+            let path = mean_path(&cfg, &st, false).0;
+            let pull = pull_down(&path, &times, model.comp, model.tau);
+            for s in 0..res.shots.min(20) {
+                let (mut sx, mut sy, mut sxx, mut syy) = (0.0, 0.0, 0.0, 0.0);
+                for r in 0..res.runs {
+                    let i = res.idx(r, s, 0);
+                    let (x, y) = (res.impacts[i * 2], res.impacts[i * 2 + 1]);
+                    sx += x;
+                    sy += y;
+                    sxx += x * x;
+                    syy += y * y;
+                }
+                let n = res.runs as f64;
+                let (mx, my) = (sx / n, sy / n);
+                println!(
+                    "{s:2} t {:.3}  mean ({:6.2},{:6.2})  pull ({:6.2},{:6.2})  sd ({:.2},{:.2})",
+                    times[s],
+                    mx,
+                    my,
+                    pull[s][0],
+                    pull[s][1],
+                    (sxx / n - mx * mx).max(0.0).sqrt(),
+                    (syy / n - my * my).max(0.0).sqrt()
+                );
+            }
         }
         other => panic!("unknown command {other}"),
     }

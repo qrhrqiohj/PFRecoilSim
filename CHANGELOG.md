@@ -1,3 +1,21 @@
+# RecoilSim changelog — 5 December 2026 (tier list, rethought)
+
+- **The tier list's model was rebuilt** after a hard look at where it went wrong. Fixed: bullet drop and target lead
+  were off (pistols won 80-90 % of fights at 300 studs); recoil was pulled down instantly by the same share on every
+  gun (very fast guns were as easy as slow ones; now the hand lags 0.08 s); first shots landed too often (snipers
+  and slug guns were flattered up close); scope zoom cost nothing up close; magazines only counted through one
+  follow-up fight; enemies whose guns can't kill at a range still counted as easy wins there.
+- **The score is now kills per life**: enemies one after another, some straight after a kill and some after a gap
+  (reload if there's time, caught mid-reload if not, run dry mid-fight), rounds wasted after a kill with a held
+  trigger, both pushing (60 %) and holding an angle (40 %), each with its own list. Checked again under 27 changed
+  assumptions. Best overall: the KS-23M; best all-rounder: the M4; best secondary: the G17 with the G Switch.
+- **Every gun's best setup is visible**: a *Best setups table* view, setup tooltips on every gun, a CSV download, and
+  `docs/tierlist/setups.csv`. The search runs twice (the second time against everyone's best setups from the first);
+  `tierlist.rs` gained `quick` (score existing setups with `MODEL=...` changes) and `probe` (a gun's recoil shot by
+  shot).
+
+---
+
 # RecoilSim changelog — 5 December 2026 (tier list)
 
 - **Tier list of every gun** (`docs/tierlist/index.html`): 276 live guns plus 213 conversions and variant barrels /

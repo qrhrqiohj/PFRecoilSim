@@ -811,6 +811,6 @@ RecoilSim/
                            Studio (fixtures/)
   docs/                    RUST_PLAN.md: the Rust rewrite, what each part ports and how
                            fast it is; rust-prototype/: the first speed tests
-    tierlist/              the tier list: every gun at its best setup, scored on how often
-                           it wins a fight (index.html; README.md says how to run it again)
+    tierlist/              the tier list: every gun at its best setup, scored on kills per
+                           life (index.html; setups.csv; README.md says how to run it again)
 ```

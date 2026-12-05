@@ -74,6 +74,26 @@ details > summary { cursor: pointer; font-weight: 600; }
 .prose p, .prose li { margin: 6px 0; }
 .scroll { overflow-x: auto; }
 .badge { display: inline-block; min-width: 22px; text-align: center; border-radius: 4px; font-weight: 700; padding: 0 4px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-1); border: 0; padding: 5px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--series-1); color: #fff; }
+.setups { width: 100%; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; }
+.setups th, .setups td { text-align: left; vertical-align: top; padding: 5px 8px; }
+.setups td.n, .setups th.n { text-align: right; }
+.setups tbody tr { cursor: pointer; }
+.setups tbody tr:hover { background: var(--surface-2); }
+.setups tbody tr.sel { box-shadow: inset 3px 0 0 var(--series-1); }
+.setups .att { color: var(--text-primary); }
+.setups .none { color: var(--text-secondary); }
+.dl { font: inherit; font-size: 13px; color: var(--series-1); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.layout.wide { grid-template-columns: 1fr; }
+.layout.wide .panel { position: fixed; right: 16px; top: 16px; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); z-index: 10; box-shadow: 0 8px 28px rgba(0,0,0,.3); display: none; }
+.layout.wide .panel.open { display: block; }
+.close { display: none; float: right; font: inherit; font-size: 18px; line-height: 1; color: var(--text-secondary); background: none; border: 0; cursor: pointer; padding: 0 2px; }
+.layout.wide .close { display: block; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin: 2px 0 4px; }
+.legend svg { vertical-align: middle; margin-right: 4px; }
 </style>
 </head>
 <body>
@@ -88,14 +108,16 @@ details > summary { cursor: pointer; font-weight: 600; }
     <label>List <select id="list"></select></label>
     <label><input type="checkbox" id="convs" checked> Conversions as their own guns</label>
     <label>Find <input type="search" id="find" placeholder="gun name"></label>
+    <span class="seg" role="group" aria-label="View"><button id="vTiers" aria-pressed="true">Tier list</button><button id="vTable" aria-pressed="false">Best setups table</button></span>
+    <button class="dl" id="csv">Download every setup (CSV)</button>
     <span class="muted" id="count"></span>
   </div>
-  <div class="layout">
+  <div class="layout" id="layout">
     <section>
       <p class="listnote" id="listnote"></p>
       <div id="tiers"></div>
     </section>
-    <aside class="panel" id="panel"><p class="muted">Click a gun to see its best setup, why it scores what it does, and how sure the ranking is.</p></aside>
+    <aside class="panel" id="panel"><p class="muted">Click a gun to see its best setup, why it scores what it does, and how sure the ranking is. Hover a gun for its setup, or switch to the <b>Best setups table</b> to see every gun's attachments at once.</p></aside>
   </div>
 
   <h2>How the score works</h2>
@@ -114,7 +136,8 @@ details > summary { cursor: pointer; font-weight: 600; }
 const D = JSON.parse(document.getElementById("data").textContent);
 const byId = Object.fromEntries(D.rows.map((r) => [r.id, r]));
 const TIERS = ["S", "A", "B", "C", "D", "F"];
-const pct = (x) => (100 * x).toFixed(1) + "%";
+const pct = (x) => (100 * x).toFixed(0) + "%";
+const kd = (x) => x.toFixed(2);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const el = (id) => document.getElementById(id);
 let current = null;
@@ -142,8 +165,13 @@ const params = new URLSearchParams(location.hash.slice(1));
 if (params.get("list") && D.lists[params.get("list")]) sel.value = params.get("list");
 
 function scoreOf(r, list) { return list.key ? r[list.key] : r.combat; }
+const SLOTS = ["Optics", "Barrel", "Underbarrel", "Other", "Ammo"];
+const SLOT_LABEL = { Optics: "Optic", Barrel: "Muzzle / barrel", Underbarrel: "Underbarrel", Other: "Other", Ammo: "Ammo" };
+function setupText(r) { return SLOTS.filter((s) => r.shown[s]).map((s) => `${SLOT_LABEL[s]}: ${r.shown[s]}`).join("\n") || "no attachments"; }
+let view = params.get("view") === "table" ? "table" : "tiers";
 
 function render() {
+  if (view === "table") return renderTable();
   const list = D.lists[sel.value];
   const withConv = el("convs").checked;
   const q = el("find").value.trim().toLowerCase();
@@ -159,64 +187,123 @@ function render() {
       const hit = !q || r.name.toLowerCase().includes(q) || r.weapon.toLowerCase().includes(q);
       if (hit) shown++;
       const c = convName(r);
-      return `<button class="chip${current === r.id ? " sel" : ""}${hit ? "" : " dim"}" data-id="${esc(r.id)}" title="${esc(r.name)}: ${pct(scoreOf(r, list))}">`
-        + `<span>${esc(baseName(r))}</span>${c ? `<span class="conv">${esc(c)}</span>` : ""}<span class="sc">${(100 * scoreOf(r, list)).toFixed(1)}</span></button>`;
+      return `<button class="chip${current === r.id ? " sel" : ""}${hit ? "" : " dim"}" data-id="${esc(r.id)}" title="${esc(r.name)}: ${kd(scoreOf(r, list))} kills per life\n${esc(setupText(r))}">`
+        + `<span>${esc(baseName(r))}</span>${c ? `<span class="conv">${esc(c)}</span>` : ""}<span class="sc">${kd(scoreOf(r, list))}</span></button>`;
     }).join("");
     const ink = ti < 3 ? "var(--t-ink-dark)" : "var(--t-ink-light)";
     out.push(`<div class="tier"><div class="letter" style="background:var(--t${ti});color:${ink}">${t}</div><div class="chips">${chips}</div></div>`);
   });
   el("tiers").innerHTML = out.join("");
   el("count").textContent = `${ids.length} guns${q ? `, ${shown} match` : ""}`;
-  const what = list.key ? `chance to win a fight at ${list.key} range` : "chance to win a fight, averaged over typical distances";
-  el("listnote").textContent = `${sel.selectedOptions[0].textContent}: ranked by ${what} (the number on each gun, %). Tiers mean the same in every list: S is far above the median gun in the whole game, A clearly above, B about average, C below, D well below, F far below.`;
-  try { history.replaceState(null, "", "#" + new URLSearchParams({ list: sel.value, ...(current ? { gun: current } : {}) })); } catch (e) { /* a page without history */ }
+  el("listnote").textContent = `${sel.selectedOptions[0].textContent}: ranked by ${listWhat(list)} (the number on each gun). Tiers mean the same in every list: S is far above the median gun in the whole game, A clearly above, B about average, C below, D well below, F far below. Hover a gun for its best setup.`;
+  saveHash();
+}
+
+function listWhat(list) {
+  return ({ push: "kills per life when pushing", hold: "kills per life when holding an angle", close: "kills per life in close-range fights",
+    mid: "kills per life in mid-range fights", long: "kills per life in long-range fights" })[list.key] || "expected kills per life";
+}
+function saveHash() {
+  try { history.replaceState(null, "", "#" + new URLSearchParams({ list: sel.value, ...(view === "table" ? { view } : {}), ...(current ? { gun: current } : {}) })); } catch (e) { /* a page without history */ }
+}
+
+function renderTable() {
+  const list = D.lists[sel.value];
+  const withConv = el("convs").checked;
+  const q = el("find").value.trim().toLowerCase();
+  const ids = list.ids.filter((i) => withConv || !byId[i].lock);
+  const rows = ids.map((i, n) => [n + 1, byId[i]]).filter(([, r]) => !q || r.name.toLowerCase().includes(q) || r.weapon.toLowerCase().includes(q));
+  const cell = (r, s) => r.shown[s] ? `<td class="att">${esc(r.shown[s])}</td>` : `<td class="none">–</td>`;
+  const body = rows.map(([n, r]) => `<tr data-id="${esc(r.id)}"${current === r.id ? ' class="sel"' : ""}><td class="n">${n}</td><td><span class="badge" style="background:var(--t${TIERS.indexOf(list.tiers[r.id])});color:${TIERS.indexOf(list.tiers[r.id]) < 3 ? "var(--t-ink-dark)" : "var(--t-ink-light)"}">${list.tiers[r.id]}</span></td>`
+    + `<td><b>${esc(r.name)}</b><br><span class="muted">${esc(className(r.class))}</span></td><td class="n">${kd(scoreOf(r, list))}</td>${SLOTS.map((s) => cell(r, s)).join("")}<td>${esc(usualModes(r))}</td></tr>`).join("");
+  el("tiers").innerHTML = `<div class="scroll"><table class="setups"><thead><tr><th class="n">#</th><th>Tier</th><th>Gun</th><th class="n">Kills / life</th>${SLOTS.map((s) => `<th>${SLOT_LABEL[s]}</th>`).join("")}<th>Fire mode used</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  el("count").textContent = `${ids.length} guns${q ? `, ${rows.length} match` : ""}`;
+  el("listnote").textContent = `${sel.selectedOptions[0].textContent}: every gun's best setup, ranked by ${listWhat(list)}. An empty slot (–) means the gun is best with nothing there (or has no choice). Click a row for the details.`;
+  saveHash();
+}
+
+function usualModes(r) {
+  const seen = [];
+  for (const m of r.modes) { const b = m.replace(", steadied", ""); if (!seen.includes(b)) seen.push(b); }
+  return seen.map((m) => m.charAt(0) + m.slice(1).toLowerCase()).join(" → ");
 }
 
 el("tiers").addEventListener("click", (e) => {
-  const b = e.target.closest(".chip");
+  const b = e.target.closest(".chip, tr[data-id]");
   if (!b) return;
   current = b.dataset.id;
   render();
   show(byId[current]);
 });
 for (const id of ["list", "convs", "find"]) el(id).addEventListener("input", render);
+function setView(v) {
+  view = v;
+  el("vTiers").setAttribute("aria-pressed", v === "tiers");
+  el("vTable").setAttribute("aria-pressed", v === "table");
+  el("layout").classList.toggle("wide", v === "table");
+  render();
+}
+el("vTiers").addEventListener("click", () => setView("tiers"));
+el("vTable").addEventListener("click", () => setView("table"));
+el("csv").addEventListener("click", () => {
+  const q = (x) => `"${String(x).replace(/"/g, '""')}"`;
+  const head = ["Rank", "Tier", "Gun", "Class", "Slot", "Kills per life", "Pushing", "Holding", "Close", "Mid", "Long", ...SLOTS.map((s) => SLOT_LABEL[s]), "Fire mode used"];
+  const all = D.lists["Every gun"];
+  const lines = [head.map(q).join(",")].concat(all.ids.map((i, n) => {
+    const r = byId[i];
+    return [n + 1, all.tiers[i], r.name, className(r.class), r.slot, kd(r.combat), kd(r.push), kd(r.hold), kd(r.close), kd(r.mid), kd(r.long), ...SLOTS.map((s) => r.shown[s] || ""), usualModes(r)].map(q).join(",");
+  }));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/csv" }));
+  a.download = "phantom-forces-best-setups.csv";
+  a.click();
+});
 
 // ------------------------------------------------------------------ the detail panel
-const SLOTS = ["Optics", "Barrel", "Underbarrel", "Other", "Ammo"];
 const MODEL_LABEL = {
-  comp50: "Recoil pulled down 50 % (not 75 %)", comp100: "Recoil pulled down 100 %",
-  aim0: "Perfect aim (no human error)", aim2x: "Twice the human aim error",
+  comp70: "Recoil pulled down 70 % (not 85 %)", comp100: "Recoil pulled down perfectly, no lag",
+  tau0: "No hand lag on recoil", tau15: "Hand lags recoil twice as much",
+  aimhalf: "Half the human aim error", aim2x: "Twice the human aim error", snappy: "Older, snappier aim model",
   ads0: "Fights always start already aimed", ads1: "Fights always start from the hip",
-  second0: "Only the first fight counts", second50: "Second fight counts 50 %",
+  push: "Only pushing counts", hold: "Only holding an angle counts",
+  react0: "Holding gives no reaction edge", react30: "Holding gives a 0.3 s reaction edge",
+  duel: "One enemy at a time, always time to reload", streams: "Enemies in quick streams",
   sd04: "Less luck in who shoots first", sd16: "More luck in who shoots first",
+  overshoot0: "No rounds wasted after a kill", overshoot30: "Twice the rounds wasted after a kill",
   mob0: "Walking speed doesn't count", mob2x: "Walking speed counts double",
   click360: "Semi-auto clicked at 360 rpm", click600: "Semi-auto clicked at 600 rpm",
+  zoom0: "Scope zoom doesn't matter", zoom2x: "Scope zoom matters twice as much",
+  ballistics0: "Perfect bullet drop and lead", ballistics2x: "Twice the drop / lead error",
 };
 
 function show(r) {
   const list = D.lists[sel.value];
   const rankIn = list.ids.filter((i) => el("convs").checked || !byId[i].lock).indexOf(r.id) + 1;
-  const setup = SLOTS.filter((s) => r.shown[s]).map((s) => `<dt>${s}</dt><dd>${esc(r.shown[s])}</dd>`).join("") || `<dt>Setup</dt><dd>no attachments</dd>`;
+  const setup = SLOTS.map((s) => `<dt>${SLOT_LABEL[s]}</dt><dd>${r.shown[s] ? esc(r.shown[s]) : '<span class="muted">nothing</span>'}</dd>`).join("");
   const sib = D.rows.filter((x) => x.weapon === r.weapon && x.id !== r.id);
   const sibs = sib.length ? `<h3>Other versions of this gun</h3><table><tr><th>Version</th><th>Score</th><th>Rank</th></tr>`
-    + sib.sort((a, b) => b.combat - a.combat).map((x) => `<tr><td><a href="#" data-go="${esc(x.id)}">${esc(convName(x) || "Standard")}</a></td><td>${pct(x.combat)}</td><td>${x.rank}</td></tr>`).join("") + `</table>` : "";
+    + sib.sort((a, b) => b.combat - a.combat).map((x) => `<tr><td><a href="#" data-go="${esc(x.id)}">${esc(convName(x) || "Standard")}</a></td><td>${kd(x.combat)}</td><td>${x.rank}</td></tr>`).join("") + `</table>` : "";
   const sens = Object.entries(r.sensitivity).map(([m, v]) => {
     const d = v - r.combat;
-    return `<tr><td>${esc(MODEL_LABEL[m] || m)}</td><td>${pct(v)}</td><td class="${d > 0.005 ? "up" : d < -0.005 ? "down" : ""}">${d >= 0 ? "+" : ""}${(100 * d).toFixed(1)}</td></tr>`;
+    return `<tr><td>${esc(MODEL_LABEL[m] || m)}</td><td>${kd(v)}</td><td class="${d > 0.02 ? "up" : d < -0.02 ? "down" : ""}">${d >= 0 ? "+" : ""}${d.toFixed(2)}</td><td>#${r.sens_rank[m]}</td></tr>`;
   }).join("");
-  const rows = D.dists.map((d, i) => `<tr><td>${d}</td><td>${pct(r.per_distance[i])}</td><td>${r.t1[i] == null || r.t1[i] >= 7.99 ? "–" : r.t1[i].toFixed(2) + " s"}</td><td>${esc(r.modes[i])}</td></tr>`).join("");
+  const rows = D.dists.map((d, i) => `<tr><td>${d}</td><td>${pct(r.win_push[i])}</td><td>${pct(r.win_hold[i])}</td><td>${r.t1[i] == null || r.t1[i] >= 7.99 ? "–" : r.t1[i].toFixed(2) + " s"}</td><td>${r.shots[i] ? r.shots[i] : "–"}</td><td>${esc(r.modes[i])}</td></tr>`).join("");
   const role = D.roles[r.role];
+  el("panel").classList.add("open");
   el("panel").innerHTML = `
+    <button class="close" aria-label="Close" id="closep">×</button>
     <h2>${esc(r.name)}</h2>
     <div class="muted">${esc(className(r.class))} · ${r.slot.toLowerCase()} · role: ${esc(role.name.toLowerCase())}${baseName(r) !== r.weapon ? ` · game files: ${esc(r.weapon)}` : ""}</div>
     <dl class="kv">
-      <dt>Score</dt><dd><b>${pct(r.combat)}</b> chance to win a fight (#${r.rank} of ${D.rows.length})</dd>
+      <dt>Score</dt><dd><b>${kd(r.combat)}</b> kills per life (#${r.rank} of ${D.rows.length}; the median gun ${kd(D.median)})</dd>
       <dt>In this list</dt><dd>#${rankIn}, tier ${list.tiers[r.id]}</dd>
+      <dt>Pushing / holding</dt><dd>${kd(r.push)} / ${kd(r.hold)}</dd>
+      <dt>Close / mid / long</dt><dd>${kd(r.close)} / ${kd(r.mid)} / ${kd(r.long)}</dd>
       <dt>Rank if the assumptions change</dt><dd>#${r.rank_range[0]} to #${r.rank_range[1]} (median #${r.rank_median})</dd>
-      <dt>Close / mid / long</dt><dd>${pct(r.close)} / ${pct(r.mid)} / ${pct(r.long)}</dd>
     </dl>
     <h3>Best setup</h3><dl class="kv">${setup}</dl>
-    <h3>Chance to win, by distance</h3>
+    <h3>Chance to win one fight, by distance</h3>
+    <div class="legend"><span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="var(--series-1)" stroke-width="2"/></svg>Pushing</span><span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="var(--series-1)" stroke-width="2" stroke-dasharray="5 3"/></svg>Holding an angle</span></div>
     <div class="chart" id="chart"></div>
     <dl class="kv">
       <dt>Aim time</dt><dd>${r.ads.toFixed(2)} s</dd>
@@ -225,16 +312,17 @@ function show(r) {
       <dt>Reload (empty)</dt><dd>${r.reload.toFixed(2)} s</dd>
       <dt>Fire rate</dt><dd>${Array.isArray(r.firerate) ? r.firerate.join(" / ") : r.firerate} rpm</dd>
     </dl>
-    <details><summary>Per distance: chance, time to kill, fire mode</summary>
-      <table><tr><th>Studs</th><th>Win</th><th>Median kill time</th><th>Fired as</th></tr>${rows}</table>
-      <p class="muted">Kill time: from the first shot to the kill (bullet travel included), plus half the aim time, minus the walking-speed head start; – means it usually doesn't kill there in one magazine.</p>
+    <details><summary>Per distance: chances, time to kill, rounds, fire mode</summary>
+      <table><tr><th>Studs</th><th>Push</th><th>Hold</th><th>Kill time</th><th>Rounds</th><th>Fired as</th></tr>${rows}</table>
+      <p class="muted">Push / hold: the chance to win one fight there. Kill time (pushing): from the start of the fight to the kill, half the aim time and bullet travel included; rounds: the median it takes, misses included; – means it usually doesn't kill there in one magazine.</p>
     </details>
-    <details><summary>Score if the assumptions change</summary>
-      <table><tr><th>Change</th><th>Score</th><th>±</th></tr>${sens}</table>
+    <details><summary>Score and rank if the assumptions change</summary>
+      <table><tr><th>Change</th><th>Score</th><th>±</th><th>Rank</th></tr>${sens}</table>
     </details>
     ${sibs}`;
   drawChart(el("chart"), r);
-  if (matchMedia("(max-width: 1000px)").matches) el("panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  el("closep").addEventListener("click", () => { el("panel").classList.remove("open"); current = null; render(); });
+  if (view === "tiers" && matchMedia("(max-width: 1000px)").matches) el("panel").scrollIntoView({ behavior: "smooth", block: "start" });
   el("panel").querySelectorAll("[data-go]").forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();
     current = a.dataset.go;
@@ -248,11 +336,14 @@ function drawChart(host, r) {
   const n = D.dists.length;
   const x = (i) => L + (i * (W - L - R)) / (n - 1);
   const y = (v) => T + (1 - v) * (H - T - B);
-  const pts = r.per_distance.map((v, i) => [x(i), y(v)]);
+  const pts = r.win_push.map((v, i) => [x(i), y(v)]);
+  const ptsH = r.win_hold.map((v, i) => [x(i), y(v)]);
   const grid = [0, 0.25, 0.5, 0.75, 1].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" ${v === 0.5 ? 'stroke-dasharray="4 3" stroke="var(--text-secondary)"' : ""}/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="var(--text-secondary)">${v * 100}%</text>`).join("");
   const xl = D.dists.map((d, i) => `<text x="${x(i)}" y="${H - 12}" font-size="11" text-anchor="middle" fill="var(--text-secondary)">${d}</text>`).join("");
-  const line = `<path d="M${pts.map((p) => p.join(",")).join("L")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>`;
-  const dots = pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`).join("");
+  const line = `<path d="M${pts.map((p) => p.join(",")).join("L")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>`
+    + `<path d="M${ptsH.map((p) => p.join(",")).join("L")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round"/>`;
+  const dots = pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`).join("")
+    + ptsH.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--surface-1)" stroke="var(--series-1)" stroke-width="2"/>`).join("");
   const hits = pts.map((p, i) => `<rect x="${p[0] - (W - L - R) / (2 * (n - 1))}" y="${T}" width="${(W - L - R) / (n - 1)}" height="${H - T - B}" fill="transparent" data-i="${i}"/>`).join("");
   host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chance to win by distance for ${esc(r.name)}">${grid}${xl}<text x="${W - R}" y="${H - 1}" font-size="11" text-anchor="end" fill="var(--text-secondary)">studs</text><text x="${L + 4}" y="${y(0.5) - 4}" font-size="10" fill="var(--text-secondary)">even fight</text>${line}${dots}${hits}</svg><div class="tip"></div>`;
   const tip = host.querySelector(".tip");
@@ -260,7 +351,7 @@ function drawChart(host, r) {
     rc.addEventListener("mousemove", () => {
       const i = +rc.dataset.i;
       const t = r.t1[i];
-      tip.innerHTML = `<b>${D.dists[i]} studs</b><br>Win ${pct(r.per_distance[i])}<br>Kill time ${t == null || t >= 7.99 ? "–" : t.toFixed(2) + " s"}<br>${esc(r.modes[i])}`;
+      tip.innerHTML = `<b>${D.dists[i]} studs</b><br>Pushing: wins ${pct(r.win_push[i])}<br>Holding: wins ${pct(r.win_hold[i])}<br>Kill time ${t == null || t >= 7.99 ? "–" : t.toFixed(2) + " s"}, ${r.shots[i] || "–"} rounds<br>${esc(r.modes[i])}`;
       tip.style.display = "block";
       const px = (pts[i][0] / W) * host.clientWidth;
       tip.style.left = Math.min(px + 10, host.clientWidth - 110) + "px";
@@ -280,7 +371,7 @@ el("convsum").innerHTML = D.convsum;
   const body = Object.entries(D.class_role).map(([c, v]) => `<tr><td>${esc(className(c))}</td>${v.map((n) => `<td>${n || ""}</td>`).join("")}</tr>`).join("");
   el("roles").innerHTML = D.roles_text + `<div class="scroll"><table>${head}${body}</table></div>`;
 }
-render();
+setView(view);
 if (params.get("gun") && byId[params.get("gun")]) { current = params.get("gun"); render(); show(byId[current]); }
 </script>
 </body>
