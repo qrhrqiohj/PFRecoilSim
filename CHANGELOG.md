@@ -10,6 +10,9 @@
   every core, either way.
 - Re-checked everything against freshly made Python answers: 23 Rust tests, 46 Python tests, and 1,259
   requests through the WebAssembly engine with 0 differences.
+- README: the folder layout lists the Rust engine's files (each with the Python module it ports), the
+  tests and examples, `docs/` and `tools/CheckSave.lua`; "Verified against the game" says how the Rust
+  engine is held to the Python one.
 
 ---
 

@@ -169,6 +169,13 @@ game's own modules:
 
 Run the tests with `python -m unittest discover tests`.
 
+The app itself runs the Rust engine, which is held to the Python one: `python tools/golden.py
+sim` writes what the Python engine answers (simulations, searches, kill tables, exports, the
+changelog, error messages) to `crates/golden/`, and the Rust engine must give the same answers,
+both natively (`cargo test --release -p recoilsim-core`) and as the built WebAssembly in Node
+(`python tools/build_wasm.py`). `tools/build_site.py` refuses to build the site from an engine
+that hasn't passed. `docs/RUST_PLAN.md` has the details and timings.
+
 ### Limits
 
 * Center spread: the values (`centerspread` on guns, and the ammo / choke
@@ -705,17 +712,48 @@ RecoilSim/
   UpdateTest.bat           refresh the test place's data from Studio
   run.py                   launcher (any OS)
   requirements.txt         numpy, for the developer tools only (golden.py, tests)
-  Cargo.toml               the Rust workspace
+  README.md, CHANGELOG.md  this guide; what changed, newest first
+  Cargo.toml, Cargo.lock   the Rust workspace (rustfmt.toml: its formatting)
   crates/
-    recoilsim-core/        the engine: everything the page asks, in Rust (see
-                           docs/RUST_PLAN.md for what each file ports)
-    recoilsim-wasm/        the engine for the browser (WebAssembly); check_node.js holds
-                           it to the golden files, answer_node.js writes the site's
-                           ready-made answers
+    recoilsim-core/        the engine: everything the page asks, in Rust. Each file says
+                           which Python module it ports (docs/RUST_PLAN.md has the plan)
+      src/
+        lib.rs             the list of modules
+        api.rs             every request the page sends the engine (webapi.py)
+        value.rs           Lua-style tables (lua.py)
+        modifiers.rs       the attachment stat-modifier pipeline (modifiers.py)
+        gamedata.rs        loads data, compiles gun + attachments (gamedata.py)
+        models.rs          gun + attachment models, where bullets leave the gun (models.py)
+        recoil.rs          a compiled recoil table, read like simulate.py reads it
+        springs.rs         the game's damped springs in closed form (springs.py)
+        plan.rs            when each shot fires, frame by frame (simulate.py)
+        simulate.rs        firing, recoil, spread, ballistics, hitboxes (simulate.py)
+        analysis.rs        stats, kill times, heatmaps from the raw shots (analysis.py)
+        evaluate.rs        scores one setup for the search (optimizer.py)
+        search.rs          the best-setup search (optimizer.py)
+        batch.rs           every-gun tables and export jobs (export.py)
+        sheets.rs          .csv / .xlsx out, and a sheet read back in (export.py)
+        killprofiles.rs    what the Kill ranges page needs per setup (killprofiles.py)
+        diff.rs            the changelog between two data sets (diff.py)
+        edit.rs            the Gun stats and Recoil tabs' edits (statdefs.py,
+                           stat_edit.py, recoil_edit.py)
+        statlua.rs         the game's gun stats text format (stat_lua.py)
+        recoil_fit.rs      the recoil designer's fitting (recoil_fit.py)
+        rng.rs             numpy's random numbers, bit for bit (PCG64 + SeedSequence)
+        np.rs              numpy's sums, rounded the way numpy rounds them
+        pyround.rs         Python's round(x, n), exactly
+      tests/               golden_sim.rs: every gun against the Python engine's results;
+                           numpy_rng.rs: the random numbers against numpy's own
+      examples/            bench.rs times the engine; searchcli.rs runs a search natively
+                           on every core
+    recoilsim-wasm/        the engine for the browser (WebAssembly)
+      src/lib.rs           what the page and its workers call
+      check_node.js        holds the built engine to the golden files, in Node
+      answer_node.js       writes the site's ready-made answers
     golden/                what the Python engine answers, for the Rust tests to match
                            (not in git: `python tools/golden.py sim` writes it)
   recoilsim/               the Python engine: the reference the Rust one is checked
-                           against (tools/golden.py, tests/); the app doesn't run it
+                           against (tools/golden.py, tests/). The app runs only server.py
     lua.py                 Lua-table helpers (1-based arrays, mixed tables)
     modifiers.py           port of the attachment stat-modifier pipeline
     gamedata.py            loads data, compiles gun + attachments, recoil edits
@@ -731,6 +769,7 @@ RecoilSim/
     analysis.py            stats, kill times, recoil-control path, heatmaps
     optimizer.py           best-setup search
     export.py              tables for Sheets / Excel / CSV and the every-gun export jobs
+    killprofiles.py        what the Kill ranges page needs to know about every setup
     models.py              assembles gun + attachment models like the game
     webapi.py              the Python engine's JSON API (golden files, tests)
     server.py              the local app's web server: serves the page, switches live /
@@ -744,7 +783,8 @@ RecoilSim/
     recoil.js              the Recoil tab (view / edit / export / import recoil)
     designer.js            the recoil designer
     gunstats.js            the Gun stats tab's editable list of every stat
-    diff.js                the Diff window (changelog live -> test)
+    diff.js                the Diff window: shows the engine's changelog (live -> test)
+                           and compares it with an older one pasted in (Diff diff)
     session.js             exporting / importing a session (Settings)
     finder.js              best setup finder
     export.js              export dialog
@@ -752,7 +792,8 @@ RecoilSim/
     killrange.js, kill.*   the Kill ranges window; kill-worker.js filters its tables
     engine/                the built Rust engine (tools/build_wasm.py writes it)
     hosted/                the engine in workers (engine-worker.js), the page's requests
-                           to it (hosted.js), the site's visitor count (visitors.js)
+                           to it and the site's ready-made answers (hosted.js), the
+                           site's visitor count (visitors.js)
   data/game_data.json.gz   exported guns and attachments (live game)
   data/models.json.gz      exported gun, attachment and sight models (live game)
   data/test/               the same two files for the test place
@@ -761,9 +802,13 @@ RecoilSim/
     update.py              what the Update .bat files run: fills in the exporter,
                            waits for Studio and writes the data files
     StudioExporter.lua     the exporter pasted into Studio's Command Bar
+    CheckSave.lua          checks a saved copy of the test place has usable gun data
     compact_export.py      shrinks a raw export into the two data files
     golden.py              writes crates/golden/ from the Python engine
     build_wasm.py          builds the engine, checks it in Node, copies it to web/engine
     build_site.py          builds the site (dist/); publish_site.py publishes it
-  tests/                   checks against reference results from Studio
+  tests/                   test_sim.py: the Python engine against reference results from
+                           Studio (fixtures/)
+  docs/                    RUST_PLAN.md: the Rust rewrite, what each part ports and how
+                           fast it is; rust-prototype/: the first speed tests
 ```
