@@ -1,5 +1,5 @@
 /* RecoilSim front-end — the Diff window: a changelog prod -> test place, in the
-   layout the community writes its test place changelogs in (recoilsim/diff.py makes it). */
+   layout the community writes its test place changelogs in (the engine's diff.rs makes it). */
 "use strict";
 
 const diff = { data: null, text: "", mode: "diff", old: "" };

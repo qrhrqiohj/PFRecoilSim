@@ -11,7 +11,9 @@ heatmap, or let the optimiser find the best attachment setup for a range.
 ## Quick start (Windows)
 
 1. Install Python 3.9 or newer from python.org (tick "Add python.exe to PATH").
-2. Double-click **RecoilSim.bat**. The first time it offers to install `numpy`.
+2. Double-click **RecoilSim.bat**. Nothing else to install: the simulator is the same
+   Rust engine as the site's (WebAssembly, in `web/engine/`), and Python only serves the
+   page and keeps your data files.
 3. Your browser opens the range at `http://127.0.0.1:8765/`. Keep the black
    console window open while you use it; close it to quit.
 
@@ -37,7 +39,7 @@ back everything from last time:
 * the simulation that was on screen (it's run again: results that size aren't
   stored);
 * edited recoil (Recoil tab), per gun;
-* the setup finder's goal, scenario, sight, recoil control, depth, exclusions
+* the setup finder's goal, scenario, sight, recoil control, exclusions
   and its **results** (the last few guns searched);
 * every export option (scenario, goal, guns, exclusions, locks…), finished or
   stopped **every-gun tables**, and an imported sheet.
@@ -368,8 +370,7 @@ The finder has everything that affects the search in one place:
   The export's own exclusions work the same way.
   *Restore built-in list* undoes your changes. Your list is kept on this computer and is
   used by every gun whose own exclusions you haven't changed, and by the export.
-* **Search**: *Thorough* (default, described below), *Standard* or *Quick*, and
-  how many setups to list: a preset, *All* (every distinct setup the search
+* **Search**: how many setups to list (every search is the full one, described below): a preset, *All* (every distinct setup the search
   finds; slower) or *Custom…* for your own number.
 * **Tie-breakers** decide between setups that are equal on the goal (for the
   First STK goals: the same range). *Default* is the built-in order: First STK
@@ -525,7 +526,7 @@ cancels part of the camera climb but adds random kick. At 0 % recoil control
 that nets out as "less recoil"; at 100 % it's worse than Full Stock. Set
 *Recoil control* to how well you (or your players) control recoil.
 
-The *Stop* button cancels the search and stops its worker processes at once.
+The *Stop* button cancels the search and stops its workers at once.
 
 Search stages use 200 mag dumps per setup with the same random numbers for
 every setup; finalists get 3 000. Because every setup in a stage fires the
@@ -543,8 +544,8 @@ tracker or a laser that does nothing next to the attachments that matter.
 
 The results table shows each
 setup's difference to #1 measured on those shared mag dumps, with the noise of
-that difference (grey = within noise). The simulations run in background worker
-processes (one per CPU core but one), so the range stays responsive. On test
+that difference (grey = within noise). The simulations run in background web workers
+(see *The hosted version* for how many), so the range stays responsive. On test
 guns the finder's pick matched (within noise) a brute-force search over every
 distinct combination.
 
@@ -559,9 +560,9 @@ aim point on the target plane (bullets that fly off count as 25 studs), and
 averages it. Unlike "% on target", it still separates setups when every
 bullet lands on the body, so tight, centred patterns win.
 
-*Thorough* uses up to 3 000 combinations, 200 mags per setup and 3 000 for the
-finalists. *Standard* uses 1 200 / 150 / 1 500 and *Quick* 300 / 80 / 500 with
-fewer refinement starts; quick is what the every-gun export uses by default.
+Every search, in the finder and in the every-gun export, uses up to 3 000 combinations,
+200 mags per setup and 3 000 for the finalists (the smaller "standard" and "quick" depths were
+removed once the Rust engine made the full search fast).
 
 ## Export (Google Sheets / Excel / CSV)
 
@@ -582,7 +583,7 @@ What you can export:
 
 | Table | Options |
 |---|---|
-| **Best setups · your guns** | A toggle list of guns (all by default; click a class to toggle all of it, *Pick guns* to choose single guns, or search), goal (the finder's goals plus **First STK range (auto: limb or torso)**: every setup is scored aiming at the limbs and at the torso and keeps the better of the two (fewer shots, then more range), so RIP slugs count on the limbs and .50 BMG slugs on the torso of the same gun; the goal column names the part, e.g. *2-shot: 50.5 (limb)*), which lists (lowest spread / lowest climb / best overall; only *best overall* by default, and fewer lists search faster), slot cards with the same **Exclude** / **Lock** buttons as the finder (a lock applies to every gun that can use that attachment; exclusions start from the same default joke list, with gun-specific entries such as the M231's Heavy Buffer; *Reset all* works the same way), setups per gun (a preset, *All* or your own number), search depth (*Thorough* by default), tie-breakers (shared with the finder), and the scenario (including game FPS, input and bullet drop) (range, aim point, stance, sight, fire-mode preference, recoil control, enemy health). Runs the finder on each gun in the background; the preview fills in as guns finish, it shows the time left, *Stop* keeps what's done, and everything done so far can be exported at any time. Columns: class, unlock rank, gun, list (only when you export several lists), # (only with several setups per gun), the five slots, spread, climb, the goal value, **First STK range (limb / torso / head)** (one column each, the finder's First STK logic: the fewest shots to kill that part and the range it holds over, e.g. *2-shot: 87.9*), **handling vs the bare gun** (every gun), the **average one-shot range** aiming at the limbs / torso / head (only for setups that fire pellets — shotguns or a buckshot conversion), average distance from the aim point, TTK, **On target (n st)** (n = the scenario range), headshot rate, kills per mag, and the fire mode actually used. Anything a row doesn't have reads **N/A** (an empty attachment slot stays blank). |
+| **Best setups · your guns** | A toggle list of guns (all by default; click a class to toggle all of it, *Pick guns* to choose single guns, or search), goal (the finder's goals plus **First STK range (auto: limb or torso)**: every setup is scored aiming at the limbs and at the torso and keeps the better of the two (fewer shots, then more range), so RIP slugs count on the limbs and .50 BMG slugs on the torso of the same gun; the goal column names the part, e.g. *2-shot: 50.5 (limb)*), which lists (lowest spread / lowest climb / best overall; only *best overall* by default, and fewer lists search faster), slot cards with the same **Exclude** / **Lock** buttons as the finder (a lock applies to every gun that can use that attachment; exclusions start from the same default joke list, with gun-specific entries such as the M231's Heavy Buffer; *Reset all* works the same way), setups per gun (a preset, *All* or your own number), tie-breakers (shared with the finder), and the scenario (including game FPS, input and bullet drop) (range, aim point, stance, sight, fire-mode preference, recoil control, enemy health). Runs the finder on each gun in the background; the preview fills in as guns finish, it shows the time left, *Stop* keeps what's done, and everything done so far can be exported at any time. Columns: class, unlock rank, gun, list (only when you export several lists), # (only with several setups per gun), the five slots, spread, climb, the goal value, **First STK range (limb / torso / head)** (one column each, the finder's First STK logic: the fewest shots to kill that part and the range it holds over, e.g. *2-shot: 87.9*), **handling vs the bare gun** (every gun), the **average one-shot range** aiming at the limbs / torso / head (only for setups that fire pellets — shotguns or a buckshot conversion), average distance from the aim point, TTK, **On target (n st)** (n = the scenario range), headshot rate, kills per mag, and the fire mode actually used. Anything a row doesn't have reads **N/A** (an empty attachment slot stays blank). |
 | **Best setups · one gun** | The latest finder results for the range's gun (or, if it has none, the last gun you searched): which lists (best overall by default), how many setups, and an optional second sheet (Excel) with every attachment's effect on its own. |
 | **Gun stats · every gun** | Classes, your own list of ranges, enemy health, and column groups: basics, fire rates, damage & multipliers, damage at each range, shots to kill (head / torso / limb) at each range, bullet speed & penetration, handling. Instant. Optionally adds **simulated accuracy** for every gun (hit rate, headshots, distance from aim, climb, spread, TTK, kills and damage per mag) for a scenario (including FPS and bullet drop) and number of mags you choose. |
 | **Damage by range** | For the current setup, either the **shots-to-kill breakpoints** (default: one row per body part and range band where shots to kill stays the same, with the damage at each end; the last band's *To* reads *inf*) or damage and shots to kill every *n* studs, up to a range you choose. |
@@ -659,7 +660,9 @@ spread counts, the short list and each of its rules, what's included, and the fi
 The address bar holds all of it, so *Copy link* shares exactly that table, and **Try**
 opens a row on the range. Single bullets are exact (from the damage curve); pellets are
 simulated and can be up to about 10 % off for setups with few projectiles.
-`recoilsim/killprofiles.py` prepares the data (about a minute after each update).
+The engine works the tables out in the browser the first time the page opens after an
+update (about 5 seconds per data set; the local app keeps them next to the data, the site
+has them ready-made).
 
 ## The hosted version
 
@@ -671,11 +674,14 @@ ID). Nothing else is sent. They can be wrong or missing if a service is down, an
 anyone could fake them.
 
 `python tools/publish_site.py` builds `dist/` and publishes it to the `gh-pages` branch
-of PFRecoilSim (nothing else is touched). There is no server: the same Python engine
-runs in the visitor's browser (Pyodide, loaded from jsDelivr), so nothing they do leaves
-their computer. Live / test data is each visitor's own choice (`?data=test` links to
-the test place). Searches use several workers where the browser supports it (Chrome and
-Edge 137+), otherwise one; `?workers=0` forces one.
+of PFRecoilSim (nothing else is touched). There is no server: the Rust engine runs in the
+visitor's browser as WebAssembly (`web/engine/`, nothing loaded from other sites), so
+nothing they do leaves their computer. The local app is the same page on the same
+engine. Live / test data is each visitor's own choice (`?data=test` links to
+the test place). Searches score setups in helper workers side by side: as many as the
+computer has cores but 2 and GB of memory but 1, at most 6 (each engine takes about
+240 MB; they start with the first search and close after 90 s idle). `?workers=N` sets
+how many, `?workers=0` none. This holds for the local app too.
 
 ## Folder layout
 
@@ -685,8 +691,17 @@ RecoilSim/
   UpdateProd.bat           refresh the live game's data from Studio
   UpdateTest.bat           refresh the test place's data from Studio
   run.py                   launcher (any OS)
-  requirements.txt
-  recoilsim/
+  requirements.txt         numpy, for the developer tools only (golden.py, tests)
+  Cargo.toml               the Rust workspace
+  crates/
+    recoilsim-core/        the engine: everything the page asks, in Rust (see
+                           docs/RUST_PLAN.md for what each file ports)
+    recoilsim-wasm/        the engine for the browser (WebAssembly); check_node.js holds
+                           it to the golden files, answer_node.js writes the site's
+                           ready-made answers
+    golden/                what the Python engine answers, for the Rust tests to match
+  recoilsim/               the Python engine: the reference the Rust one is checked
+                           against (tools/golden.py, tests/); the app doesn't run it
     lua.py                 Lua-table helpers (1-based arrays, mixed tables)
     modifiers.py           port of the attachment stat-modifier pipeline
     gamedata.py            loads data, compiles gun + attachments, recoil edits
@@ -703,7 +718,9 @@ RecoilSim/
     optimizer.py           best-setup search
     export.py              tables for Sheets / Excel / CSV and the every-gun export jobs
     models.py              assembles gun + attachment models like the game
-    server.py              local web server + JSON API
+    webapi.py              the Python engine's JSON API (golden files, tests)
+    server.py              the local app's web server: serves the page, switches live /
+                           test data, keeps the kill tables and changelog (stdlib only)
   web/                     the range UI (no internet needed)
     index.html, style.css  layout and look
     renderer.js            WebGL renderer for the range and gun models
@@ -718,6 +735,10 @@ RecoilSim/
     finder.js              best setup finder
     export.js              export dialog
     main.js                start-up and wiring
+    killrange.js, kill.*   the Kill ranges window; kill-worker.js filters its tables
+    engine/                the built Rust engine (tools/build_wasm.py writes it)
+    hosted/                the engine in workers (engine-worker.js), the page's requests
+                           to it (hosted.js), the site's visitor count (visitors.js)
   data/game_data.json.gz   exported guns and attachments (live game)
   data/models.json.gz      exported gun, attachment and sight models (live game)
   data/test/               the same two files for the test place
@@ -727,5 +748,8 @@ RecoilSim/
                            waits for Studio and writes the data files
     StudioExporter.lua     the exporter pasted into Studio's Command Bar
     compact_export.py      shrinks a raw export into the two data files
+    golden.py              writes crates/golden/ from the Python engine
+    build_wasm.py          builds the engine, checks it in Node, copies it to web/engine
+    build_site.py          builds the site (dist/); publish_site.py publishes it
   tests/                   checks against reference results from Studio
 ```

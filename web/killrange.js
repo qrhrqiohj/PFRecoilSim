@@ -59,6 +59,29 @@
   let pool = [];
   const worker = () => new Worker(new URL(H ? H.killWorker : "kill-worker.js", document.baseURI));
   function msg(t, err) { const m = $("msg"); m.textContent = t || ""; m.classList.toggle("hidden", !t); m.classList.toggle("err", !!err); }
+  // the local app works a data set's tables out with the engine, once per game update, and keeps
+  // them (the site has them ready-made)
+  const ready = {};
+  function ensure(src) {
+    if (!(H && H.local)) return Promise.resolve();
+    const abs = (p) => new URL(p, document.baseURI).href, url = abs(kill[src]);
+    return ready[src] || (ready[src] = (async () => {
+      const r = await fetch(url);
+      if (r.status === 200) return;
+      if (r.status !== 202) throw new Error(`couldn't load the gun data (${r.status})`);
+      const { stamp } = await r.json();
+      msg("Working out every gun setup for this game update (once, a few seconds)…");
+      const data = await new Promise((ok, bad) => {
+        const w = new Worker(abs(H.worker));
+        const done = (f, v) => { w.terminate(); f(v); };
+        w.onmessage = ({ data: m }) => { if (m.t === "kill") done(ok, m.data); else if (m.t === "fail") done(bad, new Error(m.error)); };
+        w.onerror = (e) => done(bad, new Error(e.message || "the engine couldn't start"));
+        w.postMessage({ t: "boot", cfg: { role: "kill", source: src, host: {}, data: { game: abs(H.data[src].game), models: abs(H.data[src].models) }, rust: { js: abs(H.rust.js), wasm: abs(H.rust.wasm) } } });
+      });
+      const p = await fetch(`${url}?stamp=${encodeURIComponent(stamp)}`, { method: "POST", body: data });
+      if (!p.ok) throw new Error(((await p.json().catch(() => ({}))).error) || `couldn't keep the tables (${p.status})`);
+    })().catch((e) => { delete ready[src]; throw e; }));
+  }
   let calcKey = "", timer = null;
   function calc() {
     clearTimeout(timer);
@@ -69,6 +92,11 @@
     const id = ++run;
     if (!cols.length) { rows = []; $("prog").classList.add("hidden"); msg("Turn on at least one kill with at least one hit."); return render(); }
     if (!kill[S.src]) { rows = []; msg("That game data isn't available.", true); return render(); }
+    if (H && H.local && !ready[S.src + "!"]) {
+      ensure(S.src).then(() => { ready[S.src + "!"] = true; if (id === run) { calcKey = ""; calc(); } }, (e) => { if (id === run) fail(e.message); });
+      $("tbl").parentElement.classList.add("stale");
+      return;
+    }
     // pellets take real work: share the guns out over several workers. Everything else is instant.
     const parts = spec.nopel && spec.spread !== "all" ? 1 : N;
     while (pool.length < parts) pool.push(worker());
@@ -248,8 +276,7 @@
   (async function init() {
     if (window.parent !== window) document.body.classList.add("embed");
     try {
-      if (H) { sources = H.sources; kill = H.kill; }
-      else { const i = await (await fetch("/api/kill_info")).json(); sources = i.sources; kill = i.kill; }
+      sources = H.sources; kill = H.kill;  // the local app and the site both write HOSTED_CFG
     } catch (e) { msg("Couldn't reach RecoilSim. Is its window still open?", true); }
     readHash();
     if (!kill[S.src]) S.src = kill.prod ? "prod" : "test";

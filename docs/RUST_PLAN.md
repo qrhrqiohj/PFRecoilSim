@@ -5,28 +5,78 @@ the simulation hot loop (`docs/rust-prototype/`).*
 
 ## Status
 
-**Phases 1 and 2 are done and live, and most of phase 3 (4 December 2026).** The site's pattern view,
-gun stats, gun info, the finder's option groups and the whole best-setup search run on the Rust
-engine, and **the page starts without Python**: it's ready as soon as the Rust engine is. Python starts
-in a worker of its own a moment later, in the background, for what's left: the 3D view's model, the
-Recoil and Gun stats tabs (and anything edited in them), the every-gun export and sheet import.
+**Done: every phase, 0 to 5 (5 December 2026).** Everything the page does runs on the Rust engine, on
+the site and in the local app alike: the simulator, gun stats and info, the 3D view's model, every
+search and every-gun export, the Recoil and Gun stats editors (Lua text in and out, checks, blank
+stats), the recoil designer's fitting, sheet import, the Kill ranges tables and the changelog. **No
+Python runs in the browser any more (Pyodide is gone), and the local app runs no Python engine**:
+its server (`recoilsim/server.py`, Python's standard library only) serves the page and the data
+files, switches live / test data and keeps what the engine works out once per game update.
 
-### Phase 3 so far: the page starts on Rust
+The Python engine (`recoilsim/`) stays as the reference: `tools/golden.py` writes what it answers
+to `crates/golden/`, and the Rust engine has to give the same, natively (`cargo test`) and as
+WebAssembly (`check_node.js`), before the site is built. numpy is only needed for that.
 
-- `/api/weapon` (a gun's info: fire modes, attachments in loadout order with kills / test flags,
-  conflicts, one-shot damage, pellet conversions) and `/api/attachment_groups` (the finder's groups)
-  are in `api.rs`. Checked: **every gun's** `/api/weapon` (302 + 307) and 5 `attachment_groups`
-  requests (locks, empty locks, no locks) in the golden files.
-- `/api/catalog` and `/api/attachments_all` are the same for every visitor, so `tools/build_site.py`
-  works them out with the Python engine itself (`start_answers`: set up exactly as the site's Python
-  is) and the page reads them from files (`f/prod-catalog.<hash>.json`, 5 KB gzipped;
-  `attachments_all` 41 KB gzipped, only fetched by the export dialog).
-- `engine-worker.js`: the main worker starts only Rust. A request it can't answer comes back marked
-  `py`, and `hosted.js` sends it to the **py worker** (Python only), started 1.5 s after the page is
-  ready, or at once if something needs it sooner. Without the Rust engine (`?rust=0`, a site built
-  without it, or Rust failing to start) the main worker runs Python as before.
-- Left of phase 3: `/api/model` (the 3D view, `models.py`'s scene) and the every-gun export in Rust;
-  then Python would start only for the editors (phase 4).
+Every search is the full ("thorough") one: the "standard" and "quick" depths and their buttons are
+gone (the finder, every-gun exports, saved settings and links). The every-gun "best setup" export
+used "quick" by default; it now does the full search for every gun.
+
+### Phase 3: everything the page needs at start
+
+- `/api/model` (the 3D view: gun, attachment and sight models put together as the game does,
+  `models.rs`), checked for every case in the golden files to 1.1e-5 (one QBZ-95 sight position
+  rounds the other way at the 5th decimal: 0.48474 vs 0.48475).
+- The every-gun export (`batch.rs`: `BatchJob`, the "stats" and "best" kinds, with the same rows,
+  columns, sorting and table as `export.py`), and `/api/export/stats`, `/api/export/file` (the
+  table as xlsx / csv / tsv, `sheets.rs`).
+
+### Phase 4: the editors
+
+- Recoil tab: `/api/recoil`, `/api/recoil/lua` (the game's recoil text), `/api/recoil/parse`,
+  `/api/recoil/path`; Gun stats tab: `/api/gunstats`, `/api/gunstats/check`, `/api/gunstats/lua`,
+  `/api/gunstats/parse`, `/api/gunstats/blank` (`edit.rs`, `statlua.rs`), with Python's error
+  messages word for word and the same 400 / 500 split (2,686 + 2,726 golden cases).
+- The recoil designer's fitting, `/api/recoil/fit` (`recoil_fit.rs`): same fits, same RMS, same
+  layer counts (18 / 18 cases), 18–30x faster ("auto": 5.0 s → 0.23 s).
+- `/api/import_sheet` (xlsx / csv / tsv in, `sheets.rs`).
+
+### Phase 5: the local app on the same engine
+
+The plan said PyO3 (Rust inside Python). Simpler and better: the local app is now **the site's page
+with the site's WebAssembly engine**, served by a small local server. One engine, one page, and the
+local app gets helper workers for searches exactly like the site. The server keeps two things the
+engine works out once per data update, stamped with a hash of the data and the engine so they're
+redone when either changes:
+
+- the Kill ranges tables (`kill_profiles.json.gz` next to the data; `killprofiles.rs`, was
+  `killprofiles.py`): 118 s in Python, 5–6 s now, worked out in a worker the first time the page
+  opens after an update;
+- the changelog (`data/changelog.json`; `diff.rs`, was `diff.py`): 4 s in Python, ~2 s now.
+
+The site has both ready-made: `tools/build_site.py` runs them through the built engine in Node
+(`answer_node.js`), as it does for the gun list.
+
+### Audit (5 December 2026)
+
+Every Python endpoint has a Rust answer or a page-side one: `/api/optimize`, `/api/batch`,
+`/api/job`, `/api/optimize/cancel` are the Rust `SearchJob` / `BatchJob` in workers (`hosted.js`),
+`/api/diff` the Rust changelog, `/api/source` the live / test switch. Nothing in the browser or the
+local server imports the Python engine.
+
+Speed-ups found on the way, none of which change any answer:
+
+- **WebAssembly memory grown in big steps** (`crates/recoilsim-wasm/src/lib.rs`, `chunky`). Each
+  `memory.grow` costs about 1 ms in V8 on Windows however much it grows, and Rust's allocator grows
+  64 KB at a time: the changelog's 600 MB took ~10,000 grows. Now an allocation that grows memory
+  takes a block of an eighth of the memory so far (8–64 MB) and frees it for what comes next.
+  Changelog in the browser 19 s → 2.3 s; Kill ranges tables 12.6 s → 5.0 s (Node, cold); the
+  Node check's 1,239 requests 42.9 s → 17–18 s. Memory: about +13 MB per engine.
+- The default exclusion map is worked out once per data set, not per search (`gamedata.rs`
+  `exclude_map`).
+- Lua-style tables: `#t` and turning a table into JSON take a fast path when the array part is in
+  order (`value.rs`).
+- The kill tables compile setups without the fire pose (`skip_pose`) and work it out only where
+  the table needs it.
 
 ### Phase 2: the search (`crates/recoilsim-core/src/search.rs`)
 
@@ -67,6 +117,14 @@ are all floats (14 groups vs 15: one more setup tried in Python, same result).
 | `evaluate.rs` | `optimizer.evaluate` | scoring one search candidate (every goal) |
 | `api.rs` | `webapi.py` | `/api/simulate`, `/api/stats`, `/api/oneshot_info`, `/api/weapon`, `/api/attachment_groups` (phase 3), answered exactly as Python does |
 | `search.rs` | `optimizer.py` | the best-setup search (phase 2) |
+| `batch.rs` | `export.py` (jobs) | the every-gun export jobs, "stats" and "best" (phase 3) |
+| `sheets.rs` | `export.py` (files) | tables to .csv / .xlsx, sheets (CSV / TSV / .xlsx) read back (phases 3–4) |
+| `edit.rs`, `statlua.rs` | `recoil_edit.py`, `stat_edit.py`, `stat_lua.py`, `statdefs.py` | the Recoil and Gun stats editors, the game's text formats (phase 4) |
+| `recoil_fit.rs` | `recoil_fit.py` | the recoil designer's fitting (phase 4) |
+| `killprofiles.rs` | `killprofiles.py` | the Kill ranges tables (phase 5) |
+| `diff.rs` | `diff.py` | the changelog live → test place (phase 5) |
+
+All of it: ~15,000 lines of Rust for ~8,500 of Python.
 
 ### How it's checked
 
@@ -79,7 +137,12 @@ are all floats (14 groups vs 15: one more setup tried in Python, same result).
 - **every gun with every single attachment** compiled (41,135 + 41,941 pairs): identical;
 - **search evaluations** (17 + 17, every goal, edited guns included): to 1e-9;
 - **the page's requests** (14 + 14, and every gun's `/api/weapon`): to 1e-9;
-- **whole searches** (9 + 9) and **every gun's option groups** (604 + 614): see phase 2.
+- **whole searches** (9 + 9) and **every gun's option groups** (604 + 614): see phase 2;
+- **the editors' requests** (2,686 + 2,726), **exports** (38 + 38: every-gun jobs, tables, files,
+  sheet import) and **the recoil designer** (27 + 27): to 1e-9, files byte for byte;
+- **the Kill ranges tables** (15,436 + 15,469 setups): identical (poses to 2e-6), and **the
+  changelog** (1,495 lines): identical, line for line;
+- **numpy's argsort** on arrays full of ties and NaN: the same order as numpy's generic sort.
 
 `python tools/build_wasm.py` then builds the WebAssembly module and runs the request and evaluation
 cases again through it in Node (the browser's floating-point maths: same answers). In practice the
@@ -88,23 +151,22 @@ summation order), which never changed a search's choices in the tests below.
 
 **The site won't ship a Rust engine that wasn't checked.** `tools/build_site.py` builds it with
 `build_wasm.py` (and its checks), and refuses if the Python engine's code changed since the golden
-files were made (`crates/golden/engine_hash.txt`). Without the Rust toolchain, or with
-`RECOILSIM_NO_RUST=1`, it builds the site without Rust (Python does everything, as before).
+files were made (`crates/golden/engine_hash.txt`). There's no site without it: without the Rust
+toolchain the build stops.
 
-### How the site uses it
+### How the page uses it
 
-- `web/hosted/engine-worker.js` loads the module (`recoilsim_wasm.<hash>.js` / `.wasm`) next to
-  Python. Page requests the Rust engine has go to it; it answers **501** for anything it can't do
-  (edited guns, other endpoints) and Python answers instead. If Rust fails to start or crashes, Python
-  does everything from then on.
-- **Searches and exports:** the Python job still drives the search, but every candidate is scored by
-  Rust: on the helper workers (Rust only, no Python in them) when the browser has JSPI, else right in
-  the job's worker. Edited guns go to Rust as their edited data (`GameData.edits_json()`).
-- **Searches (phase 2):** the job's worker starts only Rust and runs the search itself
-  (`runRustSearch`); exports and searches of edited guns start Python in that worker on demand.
-- `?rust=0` in the address makes the page use Python for everything (to compare).
-- Deviation from the plan below: phase 1 is on by default, not behind `?engine=rust`, because it
-  falls back to Python for anything it doesn't do and matched Python on everything tested.
+- `web/hosted/engine-worker.js` runs the engine (`recoilsim_wasm.<hash>.js` / `.wasm` on the site,
+  `web/engine/` in the local app) in a worker. Roles: **main** answers the page's requests; **job**
+  runs a search or every-gun export (`SearchJob` / `BatchJob`) and hands setups to the **eval**
+  helpers to score side by side; **kill** and **diff** (local app only) work out the Kill ranges
+  tables and the changelog once per data update.
+- `web/hosted/hosted.js` answers the page's `fetch("/api/...")` from those workers, in the local
+  app and on the site alike (`HOSTED_CFG.local` tells them apart: the local app asks its server for
+  the live / test switch and for the kept tables and changelog).
+- Helpers: as many as the computer has cores but 2 and GB of memory but 1, at most 6; they start
+  with the first search and stop after 90 s idle (`?workers=N` sets how many).
+- There's nothing to fall back to any more: the engine either starts or the page says it couldn't.
 
 ### Measured (this PC, Chrome, local build of the site)
 
@@ -122,6 +184,12 @@ files were made (`crates/golden/engine_hash.txt`). Without the Rust toolchain, o
 | **page ready to use** (engine started; files from the browser's cache) | 3.3 s (`?rust=0`), ~4.5 s on the live site | **phase 3: 0.35 s** (Python ready in its own worker ~3.4 s later, in the background) |
 | a gun's info (`/api/weapon`) | – | 50–80 ms the first time (every attachment compiled to find pellet conversions), ~1.5 ms after |
 | the finder's option groups (`/api/attachment_groups`) | – | ~30 ms |
+| **5 December, everything on Rust:** page ready (engine started) | | 0.8 s from navigation (engine 0.3 s) |
+| AK-47 full search, 6 helpers, first search (helpers start with it) / again | 44.7 s (AK12, Python) | 3.7 s / 3.2 s |
+| Kill ranges tables, one data set | 118 s (local app, Python) | ~5 s (in a worker; the site has them ready-made) |
+| changelog live → test place | 4 s (Python) | 2.3 s in the browser (19 s before memory grew in big steps) |
+| recoil designer fit ("auto") | 5.0 s | 0.23 s (native) |
+| local app needs | Python + numpy | Python (standard library) |
 
 Native Rust (`cargo run --release --example bench`): AK12 3,000 mags 14.5 ms (Python 169 ms), one
 search candidate 1.2 ms (Python ~30 ms), First STK R870 candidate 7.8 ms.
@@ -314,12 +382,12 @@ web/hosted/
 
 | Phase | Work | Done when |
 |---|---|---|
-| **0** | Install the toolchain, set up the crate skeleton, the golden-test exporter and the PCG64 port | Rust draws numpy's exact numbers for a seed |
-| **1** | Data loading, compile, `plan_shots`, springs, `simulate` (all fire modes, hip fire, center spread, pellets, pose), `summarize`; route `/api/simulate` and `/api/stats` to Rust behind `?engine=rust` | Every gun's bare setup matches Python; pattern view runs on Rust |
-| **2** | Scoring (`score_runs`, one-shot / STK profiles), optimizer state machine, JS worker pool; `/api/optimize` on Rust | Top-10s match Python for a sample of guns and goals; search time measured |
-| **3** | Endpoints the page needs at start (`catalog`, `weapon`, `attachments_all`, `oneshot_info`, `attachment_groups`, `model`), every-gun export | **The site boots without Pyodide**; Pyodide only loads for editors |
-| **4** | Stat and recoil editors (Lua text in and out, fitting, sheet import): port, or load Pyodide only when one is opened | Nothing in normal use loads Python |
-| **5** *(optional)* | Local app on the Rust core (PyO3), with searches on every core | One engine everywhere |
+| **0** ✅ | Install the toolchain, set up the crate skeleton, the golden-test exporter and the PCG64 port | Rust draws numpy's exact numbers for a seed |
+| **1** ✅ | Data loading, compile, `plan_shots`, springs, `simulate` (all fire modes, hip fire, center spread, pellets, pose), `summarize`; route `/api/simulate` and `/api/stats` to Rust behind `?engine=rust` | Every gun's bare setup matches Python; pattern view runs on Rust |
+| **2** ✅ | Scoring (`score_runs`, one-shot / STK profiles), optimizer state machine, JS worker pool; `/api/optimize` on Rust | Top-10s match Python for a sample of guns and goals; search time measured |
+| **3** ✅ | Endpoints the page needs at start (`catalog`, `weapon`, `attachments_all`, `oneshot_info`, `attachment_groups`, `model`), every-gun export | **The site boots without Pyodide**; Pyodide only loads for editors |
+| **4** ✅ | Stat and recoil editors (Lua text in and out, fitting, sheet import): port, or load Pyodide only when one is opened | Nothing in normal use loads Python |
+| **5** ✅ *(optional)* | Local app on the Rust core (PyO3), with searches on every core | One engine everywhere (done as: the local app runs the site's WebAssembly engine) |
 
 Phases 0–2 hold most of the risk and most of the gain. Each is a long session or two of work and
 can be checked against Python before anything goes live. Phase 1 can be live behind the flag while
@@ -362,10 +430,10 @@ phase 2 is built.
 
 1. ~~**OK to install the Rust toolchain on this PC?**~~ Yes, installed 4 December. (rustup, the wasm32 target and wasm-bindgen-cli,
    all from the official Rust sources.)
-2. **Local app:** should it eventually run the Rust engine too (phase 5), or stay Python and only be
-   checked against it?
-3. **Editors** (stat / recoil Lua, fitting, sheet import): port them, or keep them in Python and load
-   Pyodide only when one is opened?
+2. ~~**Local app:** should it eventually run the Rust engine too (phase 5)?~~ Yes (5 December): it
+   runs the site's WebAssembly engine.
+3. ~~**Editors:** port them, or load Pyodide only when one is opened?~~ Ported (phase 4); Pyodide is
+   gone.
 
 ## Prototype
 

@@ -18,7 +18,7 @@ const ex = {
   table: null,          // what the buttons export right now
   jobs: {},             // running / finished every-gun jobs by kind
   o: {
-    allBest: { classes: null, guns: null, metric: "accuracy", shotguns: "oneshot", oneshotChance: 80, lists: ["combined"], excl: null, locks: {}, perGun: 1, depth: "thorough", distance: 50, aim_point: "torso", stance: "stand", aiming: true, fire: "default", comp: 100, health: 100, fps: 60, drop: false },
+    allBest: { classes: null, guns: null, metric: "accuracy", shotguns: "oneshot", oneshotChance: 80, lists: ["combined"], excl: null, locks: {}, perGun: 1, distance: 50, aim_point: "torso", stance: "stand", aiming: true, fire: "default", comp: 100, health: 100, fps: 60, drop: false },
     gunBest: { lists: ["combined"], top: 10, breakdown: true },
     allStats: { classes: null, distances: "0, 25, 50, 100, 200", health: 100, groups: ["basics", "firing", "damage", "ranges", "stk", "ballistics"], sim: false, distance: 50, aim_point: "torso", stance: "stand", aiming: true, fire: "default", comp: 100, runs: 300, fps: 60, drop: false },
     damage: { mode: "breaks", step: 5, max: 0, health: 100 },
@@ -234,7 +234,6 @@ function renderExport() {
       + ((isStk(o.metric) || (o.shotguns || "oneshot") === "oneshot") ? optField("Counts as a one-shot", optSelect("oneshotChance", o.oneshotChance || 80, [[50, "50% of shots"], [80, "80% of shots"], [95, "95% of shots"]]), "How reliably the first shot has to kill at a range for it to count.") : "")
       + exSlotsHtml(o)
       + optField("Setups per gun", optCount("perGun", o.perGun, [[1, "1"], [3, "3"], [5, "5"], [10, "10"], [0, "All"]]), "All lists every distinct setup the search finds for each gun (much slower).")
-      + optField("Search depth", optSelect("depth", o.depth, [["quick", "Quick"], ["standard", "Standard"], ["thorough", "Thorough (slow)"]]), "Quick tests fewer combinations and mags per gun. Thorough is the same depth as the Best setup finder.")
       + optField("Skip restricted", `<label class="switch"><input type="checkbox" data-restricted="1" ${skipRestricted() ? "checked" : ""}><span></span><em>${skipRestricted() ? "Skipped" : "Included"}</em></label>`, "Leaves out setups with attachments the game doesn't allow together on that gun. Two you lock yourself are kept. Shared with the Best setup finder.")
       + optField("Tie-breakers", `<div class="tiebox-host" data-goal="${esc(o.metric + (!isStk(o.metric) && (o.shotguns || "oneshot") === "oneshot" ? "+os" : ""))}">${tiebreakHtml(o.metric + (!isStk(o.metric) && (o.shotguns || "oneshot") === "oneshot" ? "+os" : ""))}</div>`, "What decides between setups that are equal on the goal (for First STK goals: the same range). Default keeps the built-in order; Custom lets you pick and order your own. Shared with the Best setup finder.")
       + scenarioFields(o);
@@ -611,7 +610,7 @@ async function startExportJob() {
   const key = jobKey(), kind = ex.kind;
   const o = ex.o[kind];
   const body = kind === "allBest"
-    ? { kind: "best", classes: null, weapons: o.guns, metric: o.metric, shotguns: o.shotguns || "oneshot", lists: o.lists, per_gun: o.perGun, depth: o.depth, settings: batchSettings(o), firemode_pref: o.fire,
+    ? { kind: "best", classes: null, weapons: o.guns, metric: o.metric, shotguns: o.shotguns || "oneshot", lists: o.lists, per_gun: o.perGun, settings: batchSettings(o), firemode_pref: o.fire,
       exclude_tokens: exclTokens(o), locks: o.locks, tiebreak: tiebreakList(), skip_restricted: skipRestricted() }
     : { kind: "stats", classes: o.classes, distances: parseDistances(o.distances), groups: o.groups, runs: o.runs, settings: batchSettings(o), firemode_pref: o.fire };
   try {

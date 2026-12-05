@@ -9,6 +9,5 @@ publish.workspace = true
 [dependencies]
 # preserve_order: tables keep the order Python dicts have; float_roundtrip: numbers parse exactly as Python reads them
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
-
-[dev-dependencies]
+# zip files (.xlsx export and import): pure Rust (miniz_oxide), so it builds for WebAssembly too
 flate2 = "1"

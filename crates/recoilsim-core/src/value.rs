@@ -212,11 +212,16 @@ impl Table {
     }
     /// Lua `#t`: the border of the array part.
     pub fn length(&self) -> usize {
-        let mut n = 0i64;
+        // the array part usually comes first, in order: 1..n without searching
+        let mut n = self.in_order() as i64;
         while self.contains(&Key::Int(n + 1)) {
             n += 1;
         }
         n as usize
+    }
+    /// How many items from the start have the keys 1, 2, 3...
+    fn in_order(&self) -> usize {
+        self.items.iter().enumerate().take_while(|(i, (k, _))| matches!(k, Key::Int(x) if *x == *i as i64 + 1)).count()
     }
     /// The keys in Luau's iteration order: the array part, then the other numbers (sorted),
     /// then everything else as inserted (lua.pairs).
@@ -345,6 +350,9 @@ pub fn to_plain(v: &Lv) -> Value {
                 return Value::Array(vec![]);
             }
             if n == t.len() {
+                if t.in_order() == n {
+                    return Value::Array(t.items.iter().map(|(_, x)| to_plain(x)).collect());
+                }
                 return Value::Array((1..=n as i64).map(|i| to_plain(t.gi(i))).collect());
             }
             let mut m = Map::new();

@@ -784,11 +784,9 @@ impl<'e> Search<'e> {
             st.step_done = already;
             st.batch = (progress.0, progress.1, setups.len(), 0);
         }
-        let mut settings = self.settings.clone();
-        if let Some(m) = settings.as_object_mut() {
-            m.remove("recoil_overrides");
-            m.remove("stat_overrides");
-        }
+        // the edits stay in: whoever scores these (this engine or a helper's) takes them from the
+        // settings (cached: unchanged edits cost nothing)
+        let settings = self.settings.clone();
         let args: Vec<Value> = setups
             .iter()
             .map(|a| json!([self.weapon, a.to_json(), settings, self.metric, runs, seed.to_string(), want_summary]))
@@ -977,17 +975,8 @@ fn value_of(r: &Row, crit: &str) -> f64 {
 /// The search: request as the page sends it to /api/optimize -> OptimizeJob.result.
 pub async fn run_search(eng: Rc<RefCell<Engine>>, request: &Value, ev: &dyn Evaluator, status: Rc<RefCell<Status>>) -> Result<Value, String> {
     let request = request.as_object().ok_or("the search request isn't an object")?;
-    // a named depth fills in the search sizes
-    let depth = request.get("depth").and_then(Value::as_str).filter(|s| !s.is_empty()).unwrap_or("thorough");
+    // every search is the full one; a request may still set the sizes (the golden tests do)
     let mut req = Map::new();
-    let preset: &[(&str, i64)] = match depth {
-        "standard" => &[("exhaustive_max", 1200), ("max_combos", 1200), ("runs_search", 150), ("runs_final", 1500), ("keep_per_slot", 5), ("refine_starts", 3), ("expand_top", 5)],
-        "quick" => &[("exhaustive_max", 300), ("max_combos", 300), ("runs_search", 80), ("runs_final", 500), ("keep_per_slot", 3), ("refine_starts", 2), ("expand_top", 0)],
-        _ => &[],
-    };
-    for (k, v) in preset {
-        req.insert(k.to_string(), json!(v));
-    }
     for (k, v) in request {
         req.insert(k.clone(), v.clone());
     }
@@ -999,6 +988,10 @@ pub async fn run_search(eng: Rc<RefCell<Engine>>, request: &Value, ev: &dyn Eval
     let weapon = req.get("weapon").and_then(Value::as_str).ok_or("KeyError: 'weapon'")?.to_string();
     if !eng.borrow().gd.has_weapon(&weapon) {
         return Err(format!("KeyError: '{weapon}'"));
+    }
+    // edited recoil and stats come with the settings (webapi.handle -> GameData.set_edits)
+    if let Some(s) = req.get("settings").and_then(Value::as_object) {
+        eng.borrow_mut().set_edits_from(s);
     }
     let tiebreak = req.get("tiebreak").and_then(Value::as_array).map(|a| {
         a.iter().filter_map(Value::as_str).filter(|t| tiebreak_def(t).is_some()).map(str::to_string).collect::<Vec<_>>()
@@ -1195,9 +1188,14 @@ pub async fn run_search(eng: Rc<RefCell<Engine>>, request: &Value, ev: &dyn Eval
                         ix
                     }
                 };
+                // an empty slot is the group without an option (rep None), whether or not "none"
+                // itself is among its members (it isn't when "none" is excluded)
                 let ranked: Vec<Group> = ordered
                     .iter()
-                    .map(|i| groups[sl].iter().find(|g| g.members.contains(&entries[*i].0)).unwrap().clone())
+                    .filter_map(|i| {
+                        let att = &entries[*i].0;
+                        groups[sl].iter().find(|g| g.members.contains(att) || (att.is_none() && g.rep.is_none())).cloned()
+                    })
                     .collect();
                 let mut lst: Vec<Group> = ranked.into_iter().take(keep.max(0) as usize).collect();
                 if let Some(empty) = groups[sl].iter().find(|g| g.rep.is_none()) {

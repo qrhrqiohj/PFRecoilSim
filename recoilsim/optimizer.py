@@ -111,14 +111,6 @@ REFINE_STARTS = 5       # local-search starting points
 EXPAND_TOP = 10         # every one-slot swap of this many leading setups per list is tried
 TOP_N = 10              # setups listed
 
-# search depth presets (the finder defaults to "thorough"; every-gun exports to "quick")
-DEPTHS = {
-    "thorough": {},
-    "standard": {"exhaustive_max": 1200, "max_combos": 1200, "runs_search": 150, "runs_final": 1500,
-                 "keep_per_slot": 5, "refine_starts": 3, "expand_top": 5},
-    "quick": {"exhaustive_max": 300, "max_combos": 300, "runs_search": 80, "runs_final": 500,
-              "keep_per_slot": 3, "refine_starts": 2, "expand_top": 0},
-}
 
 
 def _str_keys(o):
@@ -527,8 +519,9 @@ class OptimizeJob:
     def __init__(self, gd: GameData, request: dict, pool=None):
         self.id = uuid.uuid4().hex[:12]
         self.gd = gd
-        # a named depth ("quick" / "standard" / "thorough") fills in the search sizes
-        self.req = {**DEPTHS.get(request.get("depth") or "thorough", {}), **request}
+        # every search is the full one (the sizes above); a request may still set them (tests do,
+        # to keep the golden files quick to make)
+        self.req = dict(request)
         self.pool = pool
         self.progress = 0.0
         self.stage = "starting"
@@ -852,7 +845,10 @@ class OptimizeJob:
                         finalists[s] = groups[s]
                         continue
                     ordered = sorted(slot_rankings[s], key=order_key) if order_key else slot_rankings[s]
-                    ranked = [next(g for g in groups[s] if e["attachment"] in g["members"]) for e in ordered]
+                    # an empty slot is the group without an option (rep None), whether or not "none"
+                    # itself is among its members (it isn't when "none" is excluded)
+                    ranked = [next(g for g in groups[s] if e["attachment"] in g["members"]
+                                   or (e["attachment"] is None and g["rep"] is None)) for e in ordered]
                     lst = ranked[:keep]
                     empty = next((g for g in groups[s] if g["rep"] is None), None)
                     if empty is not None and empty not in lst:

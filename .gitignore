@@ -4,6 +4,7 @@ dist/
 .claude/
 data/source.json
 kill_profiles.*
+data/changelog.*
 tools/_export_*.lua
 2 shot tierlist/
 tierlist-site/

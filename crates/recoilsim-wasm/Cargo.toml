@@ -9,6 +9,9 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+std_alloc = []  # the standard allocator instead of src/lib.rs's chunky one (to compare)
+
 [dependencies]
 recoilsim-core = { path = "../recoilsim-core" }
 js-sys = "0.3"

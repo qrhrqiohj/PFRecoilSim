@@ -103,6 +103,11 @@ pub struct GameData {
     /// edited guns (the Recoil and Gun stats tabs, worked out by the Python side): their own
     /// data and animations instead of the game's
     edits: HashMap<String, (Lv, Map<String, Value>)>,
+    /// compile without working out where shots leave the gun (killprofiles: only some setups need
+    /// it); the setups compiled meanwhile are dropped when it's turned off (clear_cache)
+    pub skip_pose: bool,
+    /// batch::default_exclude_map, worked out once (it reads only the game's own data)
+    pub exclude_map: std::cell::OnceCell<Map<String, Value>>,
 }
 
 impl GameData {
@@ -130,6 +135,8 @@ impl GameData {
             base_stats: HashMap::new(),
             models: models.map(ModelLibrary::new),
             edits: HashMap::new(),
+            skip_pose: false,
+            exclude_map: std::cell::OnceCell::new(),
         })
     }
 
@@ -192,6 +199,12 @@ impl GameData {
         }
     }
 
+    /// Forgets every compiled setup.
+    pub fn clear_cache(&mut self) {
+        self.cache.clear();
+        self.base_stats.clear();
+    }
+
     pub fn clear_edits(&mut self) {
         if !self.edits.is_empty() {
             self.set_edits(HashMap::new());
@@ -205,6 +218,16 @@ impl GameData {
 
     pub fn unlock_rank(&self, weapon: &str) -> Option<f64> {
         self.unlock_map("ranks").and_then(|m| m.get(weapon)).and_then(Value::as_f64)
+    }
+
+    /// The rank as the data has it (an integer or not), null when the gun isn't unlocked by rank.
+    pub fn unlock_rank_raw(&self, weapon: &str) -> Value {
+        self.unlock_map("ranks").and_then(|m| m.get(weapon)).cloned().unwrap_or(Value::Null)
+    }
+
+    /// Kills an attachment needs by default, as the data has it (null when not listed).
+    pub fn att_kills_raw(&self, att: &str) -> Value {
+        self.unlock_map("attKills").and_then(|m| m.get(att)).cloned().unwrap_or(Value::Null)
     }
 
     pub fn kill_req(&self, weapon: &str, slot: &str, att: &str) -> i64 {
@@ -516,7 +539,7 @@ impl GameData {
             anims,
             pose: None,
         };
-        if self.models.is_some() {
+        if self.models.is_some() && !self.skip_pose {
             cfg.pose = fire_pose(self, weapon, &atts, &cfg.stats);
         }
         let cfg = Rc::new(cfg);

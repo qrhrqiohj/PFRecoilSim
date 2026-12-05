@@ -17,11 +17,30 @@ sys.path.insert(0, str(ROOT))
 from recoilsim.analysis import kill_stats, mean_path  # noqa: E402
 from recoilsim.gamedata import GameData  # noqa: E402
 from recoilsim.export import BatchJob, gun_stats_sheet, pick_firemode, to_csv, to_xlsx  # noqa: E402
-from recoilsim.optimizer import DEPTHS, OptimizeJob, default_excludes_for  # noqa: E402
+from recoilsim.optimizer import OptimizeJob, default_excludes_for  # noqa: E402
 from recoilsim.simulate import SimSettings, classify_hits, interpolate_damage, plan_shots, simulate  # noqa: E402
 
 FIX = Path(__file__).resolve().parent / "fixtures"
 GD = GameData()
+# small searches for the tests (every search is thorough now: this is the old "quick" depth)
+QUICK = {"exhaustive_max": 300, "max_combos": 300, "runs_search": 80, "runs_final": 500,
+         "keep_per_slot": 3, "refine_starts": 2, "expand_top": 0}
+
+
+class small_searches:
+    """BatchJob runs each gun's search with the full sizes: small ones here (as tools/golden.py does)."""
+    def __init__(self, sizes):
+        self.sizes = sizes
+
+    def __enter__(self):
+        self.orig, sizes, orig = OptimizeJob.__init__, self.sizes, OptimizeJob.__init__
+
+        def init(job, gd, req, pool=None):
+            orig(job, gd, {**req, **sizes}, pool=pool)
+        OptimizeJob.__init__ = init
+
+    def __exit__(self, *exc):
+        OptimizeJob.__init__ = self.orig
 
 
 def _strip_delay(o):
@@ -285,10 +304,10 @@ class Export(unittest.TestCase):
 
     def test_batch_jobs(self):
         guns = GD.weapon_names()[:2]
-        best = BatchJob(GD, {"kind": "best", "weapons": guns, "depth": "quick", "per_gun": 2, "lists": ["spread"],
-                             "settings": {"distance": 50, "compensation": 100}, "runs_search": 20, "runs_final": 40,
-                             "exhaustive_max": 40, "max_combos": 40})
-        best._run()
+        best = BatchJob(GD, {"kind": "best", "weapons": guns, "per_gun": 2, "lists": ["spread"],
+                             "settings": {"distance": 50, "compensation": 100}})
+        with small_searches({**QUICK, "runs_search": 20, "runs_final": 40, "exhaustive_max": 40, "max_combos": 40}):
+            best._run()
         self.assertIsNone(best.error)
         self.assertEqual(len(best.rows), 4)
         self.assertTrue(all(len(r) == len(best.columns) for r in best.rows))
@@ -310,10 +329,11 @@ class Export(unittest.TestCase):
         self.assertIn("Heavy Buffer", default_excludes_for(GD, "COLT SMG 635", ["Heavy Buffer"])["Other"])
 
     def test_batch_locks_lists_and_exclusions(self):
-        job = BatchJob(GD, {"kind": "best", "weapons": ["AK47"], "depth": "quick", "per_gun": 3, "lists": ["combined"],
+        job = BatchJob(GD, {"kind": "best", "weapons": ["AK47"], "per_gun": 3, "lists": ["combined"],
                             "locks": {"Ammo": "", "Optics": "No Such Sight"}, "exclude_tokens": ["Compensator"],
                             "settings": {"distance": 50, "compensation": 100}})
-        job._run()
+        with small_searches(QUICK):
+            job._run()
         self.assertIsNone(job.error)
         names = [c["name"] for c in job.columns]
         self.assertNotIn("List", names)  # one list: no constant "List" column
@@ -362,11 +382,10 @@ class Export(unittest.TestCase):
         self.assertAlmostEqual(a[0], b[0], places=9)
         self.assertAlmostEqual(a[5]["climb"], b[5]["climb"], places=9)
 
-    def test_depth_presets(self):
-        job = OptimizeJob(GD, {"weapon": "AK47", "depth": "quick"})
-        self.assertEqual(job.req["runs_search"], DEPTHS["quick"]["runs_search"])
-        job = OptimizeJob(GD, {"weapon": "AK47", "depth": "quick", "runs_search": 7})
-        self.assertEqual(job.req["runs_search"], 7)  # explicit values win
+    def test_search_sizes(self):
+        job = OptimizeJob(GD, {"weapon": "AK47", **QUICK, "runs_search": 7})
+        self.assertEqual(job.req["runs_search"], 7)  # sizes given are used; a depth isn't a thing any more
+        self.assertNotIn("max_combos", OptimizeJob(GD, {"weapon": "AK47", "depth": "quick"}).req)
 
 
 class OneShotAndClimb(unittest.TestCase):
@@ -419,7 +438,7 @@ class OneShotAndClimb(unittest.TestCase):
     def test_stk_recoil_before_handling(self):
         # single bullet, several shots (AK-47 torso): equal ranges are ranked by recoil first
         job = OptimizeJob(GD, {"weapon": "AK47", "metric": "stk_torso", "settings": {"compensation": 100},
-                               "depth": "quick", "lists": ["combined"], "top_n": 6})
+                               **QUICK, "lists": ["combined"], "top_n": 6})
         job._optimize()
         rows = job.result["lists"]["combined"]
         band = rows[0]["summary"]["oneshot_band"]
@@ -443,7 +462,7 @@ class OneShotAndClimb(unittest.TestCase):
     def test_custom_tiebreak_keeps_handling_attachments(self):
         # accuracy goal + handling as a tie-breaker: equal-accuracy setups go to the better handling
         job = OptimizeJob(GD, {"weapon": "TYPE 88", "metric": "accuracy", "settings": {"compensation": 100},
-                               "depth": "quick", "lists": ["combined"], "top_n": 4, "tiebreak": ["handling", "recoil"]})
+                               **QUICK, "lists": ["combined"], "top_n": 4, "tiebreak": ["handling", "recoil"]})
         job._optimize()
         rows = job.result["lists"]["combined"]
         best = round(rows[0]["score"], 4)
@@ -563,7 +582,7 @@ class OneShotAndClimb(unittest.TestCase):
         self.assertEqual(_Allowed([["B", "Z"]], groups, {"Barrel": "B", "Ammo": "Z"})({"Barrel": "B", "Ammo": "Z"}), {"Barrel": "B", "Ammo": "Z"})
         gd = GameData()
         for skip in (True, False):
-            job = OptimizeJob(gd, {"weapon": "GSH-18", "metric": "accuracy", "settings": {"distance": 50, "compensation": 100}, "depth": "quick",
+            job = OptimizeJob(gd, {"weapon": "GSH-18", "metric": "accuracy", "settings": {"distance": 50, "compensation": 100}, **QUICK,
                                    "runs_search": 20, "runs_final": 40, "locked": {"Optics": "", "Other": ""}, "skip_restricted": skip,
                                    "exclude": default_excludes_for(gd, "GSH-18")})
             job._optimize()
@@ -597,7 +616,7 @@ class OneShotAndClimb(unittest.TestCase):
 
     def test_shotgun_goal(self):
         job = OptimizeJob(GD, {"weapon": "SAWED OFF", "metric": "stk_torso", "settings": {"compensation": 100},
-                               "depth": "quick", "lists": ["combined"], "top_n": 3})
+                               **QUICK, "lists": ["combined"], "top_n": 3})
         job._optimize()
         best = job.result["lists"]["combined"][0]
         self.assertGreater(best["score"], job.result["baseline"]["score"])

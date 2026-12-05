@@ -1,5 +1,5 @@
 /* Kill ranges: how far any mix of head / torso / limb hits still kills, for every
-   setup in a data set's kill profiles (recoilsim/killprofiles.py). Runs in a worker;
+   setup in a data set's kill profiles (the engine's killprofiles.rs). Runs in a worker;
    the page (killrange.js) sends a spec and gets one row per setup back. */
 "use strict";
 const MAX = 2000, LIFE = 2, GAP = 0.01, R2 = 0.1 * 0.1 + 1e-12, EPS = 1e-9;
@@ -238,7 +238,7 @@ self.onmessage = async (e) => {
   try {
     if (!loaded.has(m.url)) {
       const r = await fetch(m.url);
-      if (!r.ok) throw new Error(`couldn't load the gun data (${r.status})`);
+      if (r.status !== 200) throw new Error(`couldn't load the gun data (${r.status})`);  // (202: the local app hasn't got them)
       let buf = new Uint8Array(await r.arrayBuffer());
       if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
       loaded.set(m.url, JSON.parse(new TextDecoder().decode(buf)));

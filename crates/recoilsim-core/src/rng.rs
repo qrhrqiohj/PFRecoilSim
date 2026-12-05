@@ -233,6 +233,51 @@ impl Generator {
         low + i64::from(self.bounded_lemire_u32(rng as u32))
     }
 
+    /// `choice(n, size, replace=False)` (shuffled, as numpy's default): a tail shuffle of
+    /// 0..n, or Floyd's algorithm when few are taken from many, as numpy picks them.
+    pub fn choice_no_replace(&mut self, n: usize, size: usize) -> Vec<usize> {
+        assert!(size <= n && n <= u32::MAX as usize, "choice: bad sizes");
+        let bounded = |g: &mut Self, rng: usize| if rng == 0 { 0 } else { g.bounded_lemire_u32(rng as u32) as usize };
+        if n > 10000 && size > n / 50 {
+            let mut idx: Vec<usize> = (0..n).collect();
+            let first = (n - size).max(1);
+            for i in (first..n).rev() {
+                let j = bounded(self, i);
+                idx.swap(i, j);
+            }
+            return idx.split_off(n - size);
+        }
+        let mut mask = (1.2 * size as f64) as u64;
+        for sh in [1, 2, 4, 8, 16, 32] {
+            mask |= mask >> sh;
+        }
+        let mut table = vec![u64::MAX; mask as usize + 1];
+        let mut out = vec![0usize; size];
+        for j in n - size..n {
+            let val = bounded(self, j) as u64;
+            let mut loc = val & mask;
+            while table[loc as usize] != u64::MAX && table[loc as usize] != val {
+                loc = (loc + 1) & mask;
+            }
+            if table[loc as usize] == u64::MAX {
+                table[loc as usize] = val;
+                out[j + size - n] = val as usize;
+            } else {
+                loc = j as u64 & mask;
+                while table[loc as usize] != u64::MAX {
+                    loc = (loc + 1) & mask;
+                }
+                table[loc as usize] = j as u64;
+                out[j + size - n] = j;
+            }
+        }
+        for i in (1..size).rev() {
+            let j = bounded(self, i);
+            out.swap(i, j);
+        }
+        out
+    }
+
     fn bounded_lemire_u32(&mut self, rng: u32) -> u32 {
         if rng == u32::MAX {
             return self.bits.next_u32();

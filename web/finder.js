@@ -22,7 +22,7 @@ HINT_SETS.goal = Object.assign(GOAL_HINTS, {
 });
 const isStk = (m) => m === "stk_torso" || m === "stk_head" || m === "stk_limb" || m === "stk_auto";  // stk_auto: export only
 
-const finder = { comp: 100, aiming: true, depth: "thorough", top: 10, metric: "accuracy", tab: "spread", weapon: null, info: null };
+const finder = { comp: 100, aiming: true, top: 10, metric: "accuracy", tab: "spread", weapon: null, info: null };
 let optGroups = null;       // {slot: [{rep, members, no_effect}]} from the server
 const optLocks = new Map(); // slot -> attachment locked for the search ("" = empty slot)
 let optLocksWeapon = null;
@@ -36,7 +36,7 @@ function finderScenarioState() {
     shots: $("oShots").value, trigger: $("oTrigger").value, health: $("oHealth").value, fps: $("oFps").value, drop: $("oDrop").checked };
 }
 function finderUiState() {
-  return { metric: $("metric").value, oneshotChance: $("oneshotChance").value, optComp: +$("optComp").value, optAiming: finder.aiming, optDepth: finder.depth, optTop: finder.top, optTab: finder.tab,
+  return { metric: $("metric").value, oneshotChance: $("oneshotChance").value, optComp: +$("optComp").value, optAiming: finder.aiming, optTop: finder.top, optTab: finder.tab,
     optScenario: finderScenarioState() };
 }
 function applyFinderUi(u) {
@@ -46,7 +46,6 @@ function applyFinderUi(u) {
   if (u.oneshotChance) $("oneshotChance").value = u.oneshotChance;
   if (u.optComp != null) { setRange("optComp", u.optComp); $("optCompVal").textContent = `${u.optComp}%`; }
   if (u.optAiming != null) { finder.aiming = u.optAiming; setOptAim(u.optAiming ? "aim" : "hip"); }
-  if (u.optDepth) { finder.depth = u.optDepth; $("optDepth").value = u.optDepth; }
   if (u.optTop != null) setFinderTop(u.optTop);
   if (u.optTab) finder.tab = u.optTab;
   const sc = u.optScenario;
@@ -161,7 +160,6 @@ function initFinder() {
   $("oHealth").addEventListener("change", refreshGoalOptions);
   $("optComp").addEventListener("input", () => { paintRange($("optComp")); $("optCompVal").textContent = `${$("optComp").value}%`; });
   $("optComp").addEventListener("change", () => saveSettings());
-  $("optDepth").addEventListener("change", () => { finder.depth = $("optDepth").value; saveSettings(); });
   $("optTop").addEventListener("change", () => {
     const v = $("optTop").value;
     if (v === "custom") { $("optTopN").classList.remove("hidden"); $("optTopN").value = finder.top || 10; $("optTopN").focus(); finder.top = +$("optTopN").value; }
@@ -446,7 +444,7 @@ async function runOptimizer() {
   try {
     const { id } = await api("/api/optimize", {
       weapon, metric: $("metric").value, settings: scenario, locked, exclude: excludesFor(weapon),
-      depth: finder.depth, top_n: finder.top, tiebreak: tiebreakList(), skip_restricted: skipRestricted(),
+      top_n: finder.top, tiebreak: tiebreakList(), skip_restricted: skipRestricted(),
     });
     optJobId = id;
     const poll = async () => {

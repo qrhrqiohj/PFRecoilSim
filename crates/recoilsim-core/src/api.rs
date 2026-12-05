@@ -1,6 +1,7 @@
-//! The page's requests the Rust engine answers, shaped exactly as recoilsim/webapi.py answers
-//! them, so the front end can't tell which engine replied. Requests it can't answer (edited guns,
-//! endpoints not ported yet) return code 501 and go to the Python engine.
+//! Every request the page sends the engine (`Engine::request`), answered exactly as
+//! recoilsim/webapi.py did (the golden tests hold it to that). Whoever runs the engine (the site's
+//! workers, the local app) answers the few that are about the app around it: which data set,
+//! jobs' status, the changelog file.
 
 use serde_json::{Map, Value, json};
 
@@ -15,6 +16,7 @@ use crate::pyround::{np_round, round};
 use crate::simulate::{SimResult, damage_graph, interpolate_damage, simulate};
 use crate::value::{jget_or, jnum, jtruthy};
 
+#[derive(Debug)]
 pub struct ApiError {
     pub code: u16,
     pub msg: String,
@@ -30,6 +32,14 @@ pub const CHUNK_BULLETS: usize = 250_000;
 pub struct Engine {
     pub gd: GameData,
     entropy: u64,
+    /// the edits (Recoil / Gun stats tabs) the game data has in now, as the request sent them
+    edit_sig: String,
+    /// the Gun stats tab's edits, checked (stat_edit.sanitize): {weapon: {key: value}}
+    pub stat_overrides: std::collections::HashMap<String, Map<String, Value>>,
+    /// what /api/catalog says about the app around the engine: source, sources, source_locked,
+    /// version (set by whoever runs it: the site's worker, the local app)
+    pub host: Map<String, Value>,
+    all_atts: Option<Value>,
 }
 
 fn body_atts(body: &Value) -> Atts {
@@ -45,17 +55,198 @@ fn f_or(s: &Map<String, Value>, k: &str, d: f64) -> f64 {
     }
 }
 
-/// Does a request carry edits (Recoil / Gun stats tabs) for this gun? Those stay with Python.
-pub fn has_edits(body: &Value, weapon: &str) -> bool {
-    let Some(s) = body.get("settings").and_then(Value::as_object) else { return false };
-    ["recoil_overrides", "stat_overrides"].iter().any(|k| {
-        s.get(*k).and_then(Value::as_object).and_then(|m| m.get(weapon)).is_some_and(jtruthy)
-    })
+/// An answer to any request: code, bytes, content type and extra headers.
+pub struct Reply {
+    pub code: u16,
+    pub body: Vec<u8>,
+    pub ctype: String,
+    pub extra: Map<String, Value>,
+}
+
+impl Reply {
+    fn json(code: u16, v: &Value) -> Reply {
+        Reply { code, body: v.to_string().into_bytes(), ctype: "application/json".into(), extra: Map::new() }
+    }
+}
+
+/// A sanitize error as webapi's 500 shows it: "ValueError: ..." unless it says what it is.
+pub fn py_err(e: String) -> String {
+    if e.starts_with("AttributeError: ") { e } else { format!("ValueError: {e}") }
+}
+
+fn need_str<'a>(body: &'a Value, k: &str) -> Result<&'a str, ApiError> {
+    body.get(k).and_then(Value::as_str).ok_or_else(|| err(500, format!("KeyError: '{k}'")))
 }
 
 impl Engine {
     pub fn new(gd: GameData) -> Engine {
-        Engine { gd, entropy: 0x9e37_79b9_7f4a_7c15 }
+        Engine {
+            gd,
+            entropy: 0x9e37_79b9_7f4a_7c15,
+            edit_sig: String::new(),
+            stat_overrides: Default::default(),
+            host: Map::new(),
+            all_atts: None,
+        }
+    }
+
+    /// Any request (webapi.handle): method, path, query, raw body -> the answer. JSON bodies go
+    /// to `handle`; this adds the GETs and the requests whose body or answer isn't JSON.
+    pub fn request(&mut self, method: &str, path: &str, q: &Map<String, Value>, raw: &[u8]) -> Reply {
+        let r = self.request_inner(method, path, q, raw);
+        r.unwrap_or_else(|e| Reply::json(e.code, &json!({"error": e.msg})))
+    }
+
+    fn request_inner(&mut self, method: &str, path: &str, q: &Map<String, Value>, raw: &[u8]) -> Result<Reply, ApiError> {
+        let qs = |k: &str| q.get(k).and_then(Value::as_str);
+        if method == "GET" {
+            return match path {
+                "/api/catalog" => Ok(Reply::json(200, &self.catalog())),
+                "/api/attachments_all" => Ok(Reply::json(200, &self.all_attachments())),
+                "/api/weapon" => {
+                    let name = qs("name").ok_or_else(|| err(500, "KeyError: 'name'"))?.to_string();
+                    if !self.gd.has_weapon(&name) {
+                        return Err(err(500, format!("KeyError: '{name}'")));
+                    }
+                    Ok(Reply::json(200, &self.weapon_info(&name)?))
+                }
+                _ => Err(err(404, "unknown endpoint")),
+            };
+        }
+        if path == "/api/import_sheet" {
+            // a sheet exported before (CSV / TSV / .xlsx) back into the export preview
+            if raw.len() > 30_000_000 {
+                return Err(err(413, "file too large"));
+            }
+            return crate::sheets::read_sheet(raw, qs("name").unwrap_or("sheet"))
+                .map(|v| Reply::json(200, &clean(v)))
+                .map_err(|e| err(400, format!("Couldn't read that file: {e}")));
+        }
+        let body: Value = if raw.iter().all(u8::is_ascii_whitespace) {
+            json!({})
+        } else {
+            serde_json::from_slice(raw).map_err(|e| err(500, format!("JSONDecodeError: {e}")))?
+        };
+        if path == "/api/export/file" {
+            let (data, ctype, extra) = crate::sheets::file(&body).map_err(|e| err(500, e))?;
+            return Ok(Reply { code: 200, body: data, ctype, extra });
+        }
+        self.handle(method, path, &body).map(|v| Reply::json(200, &v))
+    }
+
+    /// /api/catalog: the guns by class and what the page needs to know about the engine.
+    pub fn catalog(&mut self) -> Value {
+        let classes: Map<String, Value> =
+            crate::batch::catalog(&self.gd).into_iter().map(|(c, l)| (c, Value::Array(l))).collect();
+        let metrics: Map<String, Value> = ["accuracy", "ttk", "damage", "dps", "headshots", "hits", "stk_torso", "stk_head", "stk_limb"]
+            .iter()
+            .filter_map(|m| crate::search::metric_info(m).map(|(l, lower)| (m.to_string(), json!({"label": l, "better": if lower { "lower" } else { "higher" }}))))
+            .collect();
+        let aim: Map<String, Value> = crate::simulate::AIM_POINTS.iter().map(|(k, v)| (k.to_string(), json!(v))).collect();
+        let hitboxes: Vec<Value> = crate::simulate::HITBOXES.iter().map(|h| json!([h.0, h.1, h.2, h.3, h.4, h.5])).collect();
+        let h = |k: &str, d: Value| self.host.get(k).cloned().unwrap_or(d);
+        json!({
+            "classes": classes, "meta": self.gd.meta, "source": h("source", json!("prod")), "sources": h("sources", json!({})),
+            "source_locked": h("source_locked", json!(false)), "version": h("version", Value::Null),
+            "metrics": metrics, "aim_points": aim, "stances": ["stand", "crouch", "prone"], "slots": crate::gamedata::SLOTS,
+            "hitboxes": hitboxes, "default_excludes": crate::batch::default_exclude_map(&self.gd),
+            "hitbox_radius": crate::simulate::HITBOX_RADIUS,
+        })
+    }
+
+    /// webapi.App.all_attachments: every attachment any gun can use, per slot, with the guns
+    /// that use it (for the every-gun export's exclusions and locks).
+    pub fn all_attachments(&mut self) -> Value {
+        if let Some(v) = &self.all_atts {
+            return v.clone();
+        }
+        use crate::gamedata::{SLOTS, class_index};
+        // (slot, name) -> name, displayname, gun display names, gun ids; in the order first seen
+        let mut seen: Vec<((String, String), String, Vec<String>, Vec<String>)> = vec![];
+        let mut at: std::collections::HashMap<(String, String), usize> = Default::default();
+        for w in self.gd.weapon_names() {
+            let disp = self.gd.raw_displayname(&w);
+            for (slot, opts) in self.gd.attachment_options(&w) {
+                for o in opts.as_array().into_iter().flatten() {
+                    let key = (slot.clone(), o["name"].as_str().unwrap_or("").to_string());
+                    let i = *at.entry(key.clone()).or_insert_with(|| {
+                        seen.push((key.clone(), o["displayname"].as_str().unwrap_or("").to_string(), vec![], vec![]));
+                        seen.len() - 1
+                    });
+                    seen[i].2.push(disp.clone());
+                    seen[i].3.push(w.clone());
+                }
+            }
+        }
+        let mut out: Map<String, Value> = SLOTS.iter().map(|s| (s.to_string(), json!([]))).collect();
+        let mut lists: Vec<Vec<(usize, String, Value)>> = vec![vec![]; SLOTS.len()];
+        for ((slot, name), dn, guns, ids) in seen {
+            let Some(si) = SLOTS.iter().position(|s| *s == slot) else { continue };
+            let mut gun_list = guns.clone();
+            gun_list.sort();
+            let mut pairs: Vec<(String, String)> = ids.into_iter().zip(guns.iter().cloned()).collect();
+            pairs.sort_by(|a, b| {
+                let (ca, cb) = (self.gd.weapon_class(&a.0), self.gd.weapon_class(&b.0));
+                (class_index(&ca), &ca).cmp(&(class_index(&cb), &cb)).then_with(|| self.gd.cmp_rank(&a.0, &b.0))
+            });
+            let e = json!({"name": name, "displayname": dn, "guns": guns.len(),
+                           "only": if guns.len() == 1 { json!(guns[0]) } else { Value::Null },
+                           "gun_list": gun_list, "gun_ids": pairs.iter().map(|(w, d)| json!([w, d])).collect::<Vec<_>>()});
+            lists[si].push((guns.len(), dn.to_lowercase(), e));
+        }
+        for (si, mut l) in lists.into_iter().enumerate() {
+            l.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+            out.insert(SLOTS[si].to_string(), Value::Array(l.into_iter().map(|x| x.2).collect()));
+        }
+        let v = Value::Object(out);
+        self.all_atts = Some(v.clone());
+        v
+    }
+
+    /// GameData.set_edits: the edited recoil and stats a request's settings carry, checked as
+    /// Python checks them, become the guns' own data (attachments still apply on top). Nothing
+    /// is redone while the edits stay the same.
+    pub fn set_edits_from(&mut self, settings: &Map<String, Value>) {
+        let pick = |k: &str| settings.get(k).filter(|v| jtruthy(v)).cloned().unwrap_or_else(|| json!({}));
+        let (ro, so) = (pick("recoil_overrides"), pick("stat_overrides"));
+        let sig = format!("{ro}|{so}");
+        if sig == self.edit_sig {
+            return;
+        }
+        self.edit_sig = sig;
+        let mut recoil = std::collections::HashMap::new();
+        for (w, rec) in ro.as_object().into_iter().flatten() {
+            if self.gd.has_weapon(w) && jtruthy(rec)
+                && let Ok(c) = crate::edit::sanitize_recoil(rec)
+            {
+                recoil.insert(w.clone(), c);
+            }
+        }
+        let mut stats = std::collections::HashMap::new();
+        for (w, e) in so.as_object().into_iter().flatten() {
+            if self.gd.has_weapon(w) {
+                let e = crate::edit::sanitize_stats(&self.gd, w, e);
+                if !e.is_empty() {
+                    stats.insert(w.clone(), e);
+                }
+            }
+        }
+        let mut edits = std::collections::HashMap::new();
+        let guns: std::collections::BTreeSet<&String> = recoil.keys().chain(stats.keys()).collect();
+        for w in guns {
+            let raw = &self.gd.raw_weapons[w.as_str()];
+            let mut data = raw.get("data").and_then(Value::as_object).cloned().unwrap_or_default();
+            let mut anims = raw.get("anims").and_then(Value::as_object).cloned().unwrap_or_default();
+            if let Some(c) = recoil.get(w) {
+                data.insert("recoil".into(), crate::edit::recoil_to_raw(c));
+            }
+            if let Some(e) = stats.get(w) {
+                crate::edit::apply_stats(&mut data, &mut anims, e);
+            }
+            edits.insert(w.clone(), (Value::Object(data), anims));
+        }
+        self.stat_overrides = stats;
+        self.gd.set_edits(edits);
     }
 
     /// A fresh random seed when the request gives none (the caller stirs in real entropy).
@@ -256,13 +447,9 @@ impl Engine {
                 (0..nb).filter(|b| res.impacts[b * 2].is_finite() && res.impacts[b * 2 + 1].is_finite()).collect();
             if fin_idx.len() > 30000 {
                 // a fixed random sample of 30000 for the point cloud (display only)
-                let mut g = crate::rng::Generator::new(0);
-                let n = fin_idx.len();
-                for i in 0..30000 {
-                    let j = i + (g.random() * (n - i) as f64) as usize;
-                    fin_idx.swap(i, j.min(n - 1));
-                }
-                fin_idx.truncate(30000);
+                // (np.random.default_rng(0).choice(len(fin), 30000, replace=False), as webapi.py)
+                let pick = crate::rng::Generator::new(0).choice_no_replace(fin_idx.len(), 30000);
+                fin_idx = pick.into_iter().map(|i| fin_idx[i]).collect();
             }
             out["cloud"] = Value::Array(
                 fin_idx
@@ -340,6 +527,7 @@ impl Engine {
         let atts = atts_from_json(a.get(1));
         let empty = Map::new();
         let settings = a.get(2).and_then(Value::as_object).unwrap_or(&empty);
+        self.set_edits_from(settings);
         let metric = a.get(3).and_then(Value::as_str).unwrap_or("accuracy");
         let runs = a.get(4).and_then(jnum).unwrap_or(200.0) as usize;
         let seed = a.get(5).and_then(seed_words);
@@ -359,13 +547,14 @@ impl Engine {
 
     pub fn handle(&mut self, method: &str, path: &str, body: &Value) -> Result<Value, ApiError> {
         if method != "POST" {
-            return Err(err(501, "not in the Rust engine"));
+            return Err(err(404, "unknown endpoint"));
         }
         // /api/weapon names its gun "name"
         let key = if path == "/api/weapon" { "name" } else { "weapon" };
         let weapon = body.get(key).and_then(Value::as_str).unwrap_or("");
-        if !weapon.is_empty() && has_edits(body, weapon) {
-            return Err(err(501, "edited gun: the Python engine"));
+        // edited recoil and stats (Recoil and Gun stats tabs) come with every request's settings
+        if let Some(s) = body.get("settings").and_then(Value::as_object) {
+            self.set_edits_from(s);
         }
         if !weapon.is_empty() && !self.gd.has_weapon(weapon) {
             return Err(err(500, format!("KeyError: '{weapon}'")));
@@ -381,9 +570,116 @@ impl Engine {
                                 "pellets": jget_or(&cfg.stats, "pelletcount", 1.0).trunc()})))
             }
             "/api/weapon" if !weapon.is_empty() => self.weapon_info(weapon),
+            "/api/model" if !weapon.is_empty() => {
+                let atts = body_atts(body);
+                let cfg = self.compile(weapon, &atts)?;
+                let scene = crate::models::weapon_scene(&self.gd, weapon, &atts, &cfg.stats);
+                Ok(clean(json!({"scene": scene})))
+            }
             "/api/attachment_groups" if !weapon.is_empty() => self.attachment_groups(weapon, body),
-            _ => Err(err(501, "not in the Rust engine")),
+            "/api/gunstats" if !weapon.is_empty() => self.stat_table(weapon, &body_atts(body)),
+            "/api/gunstats/check" if !weapon.is_empty() => {
+                let key = need_str(body, "key")?;
+                let game = crate::edit::game_value(&self.gd, weapon, key);
+                match crate::edit::clean(key, body.get("value").unwrap_or(&Value::Null), &game) {
+                    Ok(v) => Ok(clean(json!({"value": v}))),
+                    Err(e) => Err(err(400, e)),
+                }
+            }
+            "/api/gunstats/lua" if !weapon.is_empty() => {
+                let (text, missing) = crate::statlua::to_lua(&self.gd, self.stat_overrides.get(weapon), weapon, body.get("extra"));
+                Ok(json!({"text": text, "missing": missing}))
+            }
+            "/api/gunstats/parse" if !weapon.is_empty() => {
+                let text = body.get("text").and_then(Value::as_str).unwrap_or("");
+                crate::statlua::read(&self.gd, weapon, text).map(clean).map_err(|e| err(400, format!("Couldn't read those stats: {e}")))
+            }
+            "/api/gunstats/blank" if !weapon.is_empty() => Ok(json!({"edit": crate::statlua::blank(&self.gd, weapon)})),
+            "/api/export/stats" => Ok(clean(crate::batch::export_stats(self, body))),
+            "/api/recoil" if !weapon.is_empty() =>Ok(json!({"recoil": crate::edit::base_recoil(&self.gd, weapon)})),
+            "/api/recoil/lua" => {
+                let rec = body.get("recoil").ok_or_else(|| err(500, "KeyError: 'recoil'"))?;
+                let c = crate::edit::sanitize_recoil(rec).map_err(|e| err(500, py_err(e)))?;
+                Ok(json!({"text": crate::edit::recoil_to_lua(&c)}))
+            }
+            "/api/recoil/path" if !weapon.is_empty() => crate::recoil_fit::preview_path(self, body).map_err(|(c, m)| err(c, m)),
+            "/api/recoil/fit" if !weapon.is_empty() => crate::recoil_fit::fit_recoil(self, body).map_err(|(c, m)| err(c, m)),
+            "/api/recoil/parse" => {
+                let text = body.get("text").and_then(Value::as_str).unwrap_or("");
+                crate::edit::recoil_from_lua(text)
+                    .map(|r| json!({"recoil": r}))
+                    .map_err(|e| err(400, format!("Couldn't read that recoil: {e}")))
+            }
+            _ => Err(err(404, "unknown endpoint")),
         }
+    }
+
+    /// stat_edit.table: every stat of a gun for the Gun stats tab: the game's value, the edited
+    /// one, and what it comes to with the attachments on.
+    pub fn stat_table(&mut self, weapon: &str, atts: &Atts) -> Result<Value, ApiError> {
+        use crate::edit::{ANIMS, GROUPS, NOT_STATS, OTHER, RELOAD, STATS, anim_seconds, py_eq};
+        let cfg = self.compile(weapon, atts)?;
+        let bare = self.compile(weapon, &Atts::new())?;
+        let raw = &self.gd.raw_weapons[weapon];
+        let empty = Map::new();
+        let edit = self.stat_overrides.get(weapon).unwrap_or(&empty);
+        let data = raw.get("data").and_then(Value::as_object).unwrap_or(&empty);
+        let mut rows: Vec<Vec<Value>> = vec![vec![]; GROUPS.len()];
+        let mut unset = vec![];
+        let null = Value::Null;
+        let mut add = |group: &str, key: &str, label: &str, kind: &str, game: &Value, value: &Value, fin: &Value, plain: &Value| {
+            let changed = !py_eq(fin, plain);
+            let g = GROUPS.iter().position(|x| *x == group).unwrap_or(GROUPS.len() - 1);
+            rows[g].push(json!({"key": key, "label": label, "kind": kind, "game": game, "value": value,
+                                "edited": edit.contains_key(key), "final": if changed { fin.clone() } else { Value::Null },
+                                "changed": changed}));
+        };
+        for (k, label, kind, _d, group) in STATS {
+            let mut game = data.get(*k).cloned().unwrap_or(Value::Null);
+            let mut value = edit.get(*k).or(data.get(*k)).cloned().unwrap_or(Value::Null);
+            if *k == "multlimb" && game.is_null() && !edit.contains_key(*k) {
+                game = json!(1);
+                value = json!(1);
+            }
+            let fin = cfg.stats.get(*k).unwrap_or(&null);
+            let plain = bare.stats.get(*k).unwrap_or(&null);
+            if game.is_null() && value.is_null() && fin.is_null() {
+                unset.push(json!({"key": k, "label": label, "kind": kind, "group": group}));
+                continue;
+            }
+            add(group, k, label, kind, &game, &value, fin, plain);
+        }
+        let mut keys: Vec<&String> = data.keys().filter(|k| crate::edit::stat_def(k).is_none() && !NOT_STATS.contains(&k.as_str())).collect();
+        keys.sort();
+        for k in keys {
+            let value = edit.get(k).unwrap_or(&data[k]);
+            add(OTHER, k, k, "json", &data[k], value, cfg.stats.get(k).unwrap_or(&null), bare.stats.get(k).unwrap_or(&null));
+        }
+        let mut anims: Vec<(&String, &Value)> = raw.get("anims").and_then(Value::as_object).into_iter().flatten().collect();
+        let pos = |n: &str| ANIMS.iter().position(|a| a.0 == n);
+        anims.sort_by(|a, b| {
+            let ka = (pos(a.0).is_none(), pos(a.0).unwrap_or(0), a.0);
+            let kb = (pos(b.0).is_none(), pos(b.0).unwrap_or(0), b.0);
+            ka.cmp(&kb)
+        });
+        for (n, a) in anims {
+            let Some(t) = anim_seconds(Some(a)).filter(|t| *t != 0.0) else { continue };
+            let key = format!("@{n}");
+            let label = crate::edit::anim_label(n).map(str::to_string).unwrap_or_else(|| format!("{n} animation"));
+            let tv = json!(t);
+            add(if pos(n).is_some() { RELOAD } else { OTHER }, &key, &label, "sec", &tv, edit.get(&key).unwrap_or(&tv), &null, &null);
+        }
+        let groups: Vec<Value> = GROUPS
+            .iter()
+            .zip(rows)
+            .filter(|(_, r)| !r.is_empty())
+            .map(|(g, r)| json!({"name": g, "rows": r}))
+            .collect();
+        Ok(clean(json!({
+            "weapon": weapon, "edited": edit.len(), "groups": groups, "unset": unset,
+            "firemodes": cfg.stats.get("firemodes").cloned().unwrap_or(Value::Null),
+            "conversion": if cfg.displayname != bare.displayname { json!(cfg.displayname) } else { Value::Null },
+        })))
     }
 
     /// webapi.App.weapon_info: what the page shows and offers for a gun.
@@ -455,11 +751,11 @@ impl Engine {
 fn stk_bands(graph: &[(f64, f64)], mult: f64, pellets: f64, health: f64, max_d: f64) -> Value {
     let mut bands: Vec<Map<String, Value>> = vec![];
     let (mut d, step) = (0.0f64, 0.25);
-    let mut prev: Option<Option<i64>> = None;
+    let mut prev: Option<i64> = None; // Python's None: no band while nothing does damage
     while d <= max_d + 1e-9 {
         let dmg = interpolate_damage(graph, d) * mult * pellets;
         let k = if dmg > 0.0 { Some((health / dmg - 1e-9).ceil() as i64) } else { None };
-        if prev != Some(k) {
+        if prev != k {
             if let Some(last) = bands.last_mut() {
                 last.insert("to".into(), json!(round(d, 2)));
             }
@@ -468,7 +764,7 @@ fn stk_bands(graph: &[(f64, f64)], mult: f64, pellets: f64, health: f64, max_d: 
             b.insert("to".into(), Value::Null);
             b.insert("stk".into(), json!(k));
             bands.push(b);
-            prev = Some(k);
+            prev = k;
         }
         d += step;
     }

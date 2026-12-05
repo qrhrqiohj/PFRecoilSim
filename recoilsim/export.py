@@ -17,7 +17,7 @@ from xml.sax.saxutils import escape
 
 from .analysis import METRICS, STK_METRICS, one_shot_part
 from .gamedata import SLOTS
-from .optimizer import DEPTHS, Cancelled, OptimizeJob, _eval_task, default_excludes_for, evaluate
+from .optimizer import Cancelled, OptimizeJob, _eval_task, default_excludes_for, evaluate
 from .simulate import firemode_label, interpolate_damage
 
 
@@ -166,7 +166,8 @@ def to_xlsx(sheets) -> bytes:
     def style_for(c):
         t, d = c["type"], c.get("d")
         if t == "pct":
-            code = "0." + "0" * (d if d is not None else 1) + "%" if (d or 1) > 0 else "0%"
+            d = 1 if d is None else d  # 0 decimals: "0%" (not "0.%", which shows "45.%")
+            code = "0." + "0" * d + "%" if d > 0 else "0%"
         elif t in ("num", "ms"):
             code = "0." + "0" * d if d else "0"
         elif t == "int":
@@ -516,7 +517,6 @@ class BatchJob:
         lists = [l for l in (self.req.get("lists") or ["spread", "climb", "combined"]) if l in LIST_LABEL]
         per_gun = int(self.req.get("per_gun", 1))  # 0 or less = every setup the search lists
         per_gun = per_gun if per_gun > 0 else None
-        depth = DEPTHS.get(self.req.get("depth", "quick"), DEPTHS["quick"])
         mcol, mval = metric_col(metric)
         aim_col = metric != "accuracy"  # the goal column already is the average distance from the aim point
         # guns that can one-shot the torso (shotguns included) are ranked by how far
@@ -554,7 +554,7 @@ class BatchJob:
             req = {"weapon": name, "metric": gun_metric, "settings": settings, "locked": self._locks_for(name),
                    "exclude": default_excludes_for(self.gd, name, self.req.get("exclude_tokens")),
                    "lists": lists, "top_n": max(per_gun, 3) if per_gun else 0, "tiebreak": self.req.get("tiebreak"),
-                   "skip_restricted": self.req.get("skip_restricted", True), **depth}
+                   "skip_restricted": self.req.get("skip_restricted", True)}
             job = OptimizeJob(self.gd, req, pool=self.pool)
             self.current = job
             self.stage = f"{disp} ({i + 1}/{len(guns)})"

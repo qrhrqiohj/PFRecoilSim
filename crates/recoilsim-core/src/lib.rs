@@ -3,17 +3,24 @@
 //! in tests/ check this crate gives the same.
 
 pub mod analysis;
+pub mod batch;
+pub mod diff;
 pub mod api;
+pub mod edit;
 pub mod evaluate;
 pub mod gamedata;
+pub mod killprofiles;
 pub mod models;
 pub mod modifiers;
 pub mod np;
 pub mod plan;
 pub mod pyround;
 pub mod recoil;
+pub mod recoil_fit;
 pub mod rng;
 pub mod search;
+pub mod sheets;
 pub mod simulate;
 pub mod springs;
+pub mod statlua;
 pub mod value;

@@ -270,11 +270,11 @@ function renderSource() {
     b.setAttribute("aria-pressed", b.dataset.v === cur);
     b.title = cat.source_locked ? "Started with --data: the version can't be changed here."
       : !info.available ? `No ${name.toLowerCase()} data yet: run ${bat}`
-        : `${name}: guns and attachments from ${when(info) || "an unknown date"}.${window.HOSTED ? "" : ` ${bat} refreshes them.`}${b.dataset.v === cur ? "" : "\nSwitching reloads the page and keeps your setup where the gun still exists."}`;
+        : `${name}: guns and attachments from ${when(info) || "an unknown date"}.${window.HOSTED && !window.HOSTED.local ? "" : ` ${bat} refreshes them.`}${b.dataset.v === cur ? "" : "\nSwitching reloads the page and keeps your setup where the gun still exists."}`;
   });
   $("sourceSeg").dataset.on = cur;
   const v = (window.HOSTED && window.HOSTED.version) || cat.version, d = (k) => when((cat.sources || {})[k] || {});
-  $("siteVersion").innerHTML = `<b>RecoilSim ${esc(v ? v.version : "")}</b>${v ? ` · build ${esc(v.build)}` : ""}${window.HOSTED ? "" : " · on this computer"}<br>Prod data: ${esc(d("prod") || "none")} · Test place data: ${esc(d("test") || "none")}`;
+  $("siteVersion").innerHTML = `<b>RecoilSim ${esc(v ? v.version : "")}</b>${v ? ` · build ${esc(v.build)}` : ""}${window.HOSTED && !window.HOSTED.local ? "" : " · on this computer"}<br>Prod data: ${esc(d("prod") || "none")} · Test place data: ${esc(d("test") || "none")}`;
   document.title = cur === "test" ? "RecoilSim (test place)" : "RecoilSim";
 }
 function wireSource() {

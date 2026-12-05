@@ -147,3 +147,143 @@ mod tests {
         assert_eq!(arange(0.0, 0.75, 0.25), vec![0.0, 0.25, 0.5]);
     }
 }
+
+/// numpy's `Tag::less` for doubles: NaN sorts last.
+#[inline]
+fn nan_less(a: f64, b: f64) -> bool {
+    a < b || (b.is_nan() && !a.is_nan())
+}
+
+/// `np.argsort(v)` (kind "quicksort") as numpy's generic code does it (npysort/quicksort.cpp,
+/// `aquicksort_`): an introsort, median-of-3 partitions, insertion sort up to 16 elements,
+/// heapsort past the depth limit. Equal values come out in the order this gives (not stable past
+/// 16 elements). This is what numpy does without its AVX2 / AVX-512 sorts: the site's old
+/// Python engine (Pyodide) did exactly this.
+pub fn argsort(v: &[f64]) -> Vec<usize> {
+    const SMALL_QUICKSORT: usize = 15;
+    let num = v.len();
+    let mut t: Vec<usize> = (0..num).collect();
+    if num < 2 {
+        return t;
+    }
+    let mut stack: Vec<(usize, usize, i32)> = vec![];
+    let (mut pl, mut pr) = (0usize, num - 1);
+    let mut cdepth = 2 * (usize::BITS - 1 - num.leading_zeros()) as i32;
+    loop {
+        if cdepth < 0 {
+            aheapsort(v, &mut t[pl..=pr]);
+        } else {
+            while pr - pl > SMALL_QUICKSORT {
+                let pm = pl + ((pr - pl) >> 1);
+                if nan_less(v[t[pm]], v[t[pl]]) {
+                    t.swap(pm, pl);
+                }
+                if nan_less(v[t[pr]], v[t[pm]]) {
+                    t.swap(pr, pm);
+                }
+                if nan_less(v[t[pm]], v[t[pl]]) {
+                    t.swap(pm, pl);
+                }
+                let vp = v[t[pm]];
+                let mut pi = pl;
+                let mut pj = pr - 1;
+                t.swap(pm, pj);
+                loop {
+                    loop {
+                        pi += 1;
+                        if !nan_less(v[t[pi]], vp) {
+                            break;
+                        }
+                    }
+                    loop {
+                        pj -= 1;
+                        if !nan_less(vp, v[t[pj]]) {
+                            break;
+                        }
+                    }
+                    if pi >= pj {
+                        break;
+                    }
+                    t.swap(pi, pj);
+                }
+                let pk = pr - 1;
+                t.swap(pi, pk);
+                // the larger part waits on the stack
+                cdepth -= 1;
+                if pi - pl < pr - pi {
+                    stack.push((pi + 1, pr, cdepth));
+                    pr = pi - 1;
+                } else {
+                    stack.push((pl, pi - 1, cdepth));
+                    pl = pi + 1;
+                }
+            }
+            // insertion sort
+            for pi in pl + 1..=pr {
+                let vi = t[pi];
+                let vp = v[vi];
+                let mut pj = pi;
+                while pj > pl && nan_less(vp, v[t[pj - 1]]) {
+                    t[pj] = t[pj - 1];
+                    pj -= 1;
+                }
+                t[pj] = vi;
+            }
+        }
+        match stack.pop() {
+            Some((l, r, d)) => {
+                pl = l;
+                pr = r;
+                cdepth = d;
+            }
+            None => break,
+        }
+    }
+    t
+}
+
+/// numpy's `aheapsort_` on a slice of indices.
+fn aheapsort(v: &[f64], tosort: &mut [usize]) {
+    let n0 = tosort.len();
+    // 1-based heap indexing, as numpy's
+    let a = |t: &[usize], i: usize| t[i - 1];
+    let mut n = n0;
+    let mut l = n >> 1;
+    while l > 0 {
+        let tmp = a(tosort, l);
+        let (mut i, mut j) = (l, l << 1);
+        while j <= n {
+            if j < n && nan_less(v[a(tosort, j)], v[a(tosort, j + 1)]) {
+                j += 1;
+            }
+            if nan_less(v[tmp], v[a(tosort, j)]) {
+                tosort[i - 1] = a(tosort, j);
+                i = j;
+                j += j;
+            } else {
+                break;
+            }
+        }
+        tosort[i - 1] = tmp;
+        l -= 1;
+    }
+    while n > 1 {
+        let tmp = a(tosort, n);
+        tosort[n - 1] = a(tosort, 1);
+        n -= 1;
+        let (mut i, mut j) = (1usize, 2usize);
+        while j <= n {
+            if j < n && nan_less(v[a(tosort, j)], v[a(tosort, j + 1)]) {
+                j += 1;
+            }
+            if nan_less(v[tmp], v[a(tosort, j)]) {
+                tosort[i - 1] = a(tosort, j);
+                i = j;
+                j += j;
+            } else {
+                break;
+            }
+        }
+        tosort[i - 1] = tmp;
+    }
+}

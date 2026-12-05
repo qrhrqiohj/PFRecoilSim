@@ -139,12 +139,19 @@ pub struct ModelLibrary {
     weapons: Map<String, Value>,
     attachments: Map<String, Value>,
     shared: Map<String, Value>,
+    meshes: Map<String, Value>,
 }
 
 impl ModelLibrary {
     pub fn new(v: Value) -> ModelLibrary {
-        let get = |k: &str| as_map(v.get(k));
-        ModelLibrary { weapons: get("weapons"), attachments: get("attachments"), shared: get("shared") }
+        let Value::Object(mut v) = v else {
+            return ModelLibrary { weapons: Map::new(), attachments: Map::new(), shared: Map::new(), meshes: Map::new() };
+        };
+        let mut take = |k: &str| match v.remove(k) {
+            Some(Value::Object(m)) => m,
+            _ => Map::new(),
+        };
+        ModelLibrary { weapons: take("weapons"), attachments: take("attachments"), shared: take("shared"), meshes: take("meshes") }
     }
 
     pub fn has_weapon(&self, w: &str) -> bool {
@@ -502,4 +509,56 @@ pub fn fire_pose(gd: &GameData, weapon: &str, atts: &Atts, stats: &Map<String, V
         hip: pose(&EYE4, barrel),
         aim: ap.v10.as_ref().and_then(|v| pose(v, ap.sight.as_ref())),
     })
+}
+
+/// models.weapon_scene: the gun's parts in main-part space and where it sits in front of the
+/// camera at the hip and aimed, for the 3D view. None without a model.
+pub fn weapon_scene(gd: &GameData, weapon: &str, atts: &Atts, stats: &Map<String, Value>) -> Option<Value> {
+    let lib = gd.models.as_ref()?;
+    let built = construct_weapon(gd, weapon, atts, stats)?;
+    let main_inv = cf_inv(&built.main.m);
+    let mut out_parts = vec![];
+    let mut meshes = Map::new();
+    for p in &built.parts {
+        let t = p.t.or_else(|| p.rec.get("t").and_then(Value::as_f64)).unwrap_or(0.0);
+        if t >= 0.99 {
+            continue;
+        }
+        let mut rec = p.rec.as_object().cloned().unwrap_or_default();
+        rec.remove("cf");
+        rec.insert("n".into(), Value::String(p.n.clone()));
+        if let Some(t) = p.t {
+            rec.insert("t".into(), t.into());
+        }
+        if let Some(c) = &p.c {
+            rec.insert("c".into(), Value::String(c.clone()));
+        }
+        rec.insert("cf".into(), cf_to(&mul4(&main_inv, &p.m)).into());
+        if let Some(mid) = rec.get("mid").and_then(Value::as_str)
+            && let Some(m) = lib.meshes.get(mid)
+        {
+            meshes.insert(mid.to_string(), m.clone());
+        }
+        out_parts.push(Value::Object(rec));
+    }
+    let ap = aim_pose(stats, &built.parts, &built.main);
+    let hip = ap.mainoffset;
+    let aim = ap.v10.as_ref().map(|v| mul4(&ap.mainoffset, v)).unwrap_or(hip);
+    let pos = |m: &M4| vec![m[0][3], m[1][3], m[2][3]];
+    let muzzle = find(&built.parts, str_of(stats, "barrel").unwrap_or("Flame"))
+        .map(|b| pos(&mul4(&main_inv, &b.m)))
+        .unwrap_or_else(|| vec![0.0, 0.2, -3.0]);
+    let sight = ap.sight.as_ref().map(|s| pos(&mul4(&main_inv, &s.m)));
+    let zoom = stats.get("zoom").filter(|v| jtruthy(v)).and_then(Value::as_f64).unwrap_or(1.0);
+    Some(serde_json::json!({
+        "parts": out_parts,
+        "meshes": meshes,
+        "hip": cf_to(&hip),
+        "aim": cf_to(&aim),
+        "muzzle": muzzle,
+        "sight": sight,
+        "zoom": zoom,
+        "blackscope": stats.get("blackscope").is_some_and(jtruthy),
+        "real_meshes": !lib.meshes.is_empty(),
+    }))
 }

@@ -5,7 +5,8 @@
 Needs the Rust toolchain (rustup, the wasm32-unknown-unknown target) and wasm-bindgen-cli at the
 exact version crates/recoilsim-wasm pins (cargo install wasm-bindgen-cli --version <it>).
 Writes <out>/web (for pages: ES module + .wasm), <out>/worker (a classic script for web
-workers: tools/build_site.py puts it on the site) and <out>/node (for checks), then runs
+workers: tools/build_site.py puts it on the site; web/engine/ gets a copy for the local app) and
+<out>/node (for checks), then runs
 crates/recoilsim-wasm/check_node.js on the build: numpy's random numbers, and the page's
 requests and search evaluations against the Python engine's (crates/golden/).
 """
@@ -60,8 +61,14 @@ def main():
         shutil.rmtree(d, ignore_errors=True)
         run(wb, wasm, "--target", flag, "--out-dir", d)
     run("node", ROOT / "crates" / "recoilsim-wasm" / "check_node.js", out / "node")
+    # the local app's copy (python run.py loads it; kept in the repository so the app runs without
+    # the Rust toolchain)
+    eng = ROOT / "web" / "engine"
+    eng.mkdir(exist_ok=True)
+    for f in ("recoilsim_wasm.js", "recoilsim_wasm_bg.wasm"):
+        shutil.copyfile(out / "worker" / f, eng / f)
     size = (out / "web" / "recoilsim_wasm_bg.wasm").stat().st_size
-    print(f"built {out / 'web'} ({size / 1024:.0f} KB of wasm)")
+    print(f"built {out / 'web'} and web/engine ({size / 1024:.0f} KB of wasm)")
 
 
 if __name__ == "__main__":

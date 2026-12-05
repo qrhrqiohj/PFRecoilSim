@@ -5,6 +5,71 @@
 use recoilsim_core::rng::Generator;
 use wasm_bindgen::prelude::*;
 
+/// Growing WebAssembly memory costs about a millisecond each time, however much it grows (V8 on
+/// Windows), and the standard allocator grows it 64 KB at a time: the 600 MB the changelog uses
+/// took ~10,000 grows, 20 of its 24 seconds. So whenever an allocation has to grow memory, this
+/// takes a big block straight away (an eighth of the memory so far, 8 to 64 MB) and frees it
+/// (unless it grew by that much anyway): the
+/// allocator keeps it for what comes next. Nothing is written to it, so it costs no RAM until used,
+/// and what's allocated where doesn't change any answer.
+#[cfg(target_arch = "wasm32")]
+mod chunky {
+    use core::arch::wasm32::memory_size;
+    use std::alloc::{GlobalAlloc, Layout, System};
+
+    pub struct Chunky;
+
+    /// after an allocation that grew memory from `before` pages: unless it grew by a big block
+    /// anyway, take one
+    unsafe fn reserve(before: usize) {
+        let have = memory_size(0) * 65536;
+        let want = (have / 8).clamp(8 << 20, 64 << 20);
+        if have - before * 65536 >= want {
+            return;
+        }
+        let l = unsafe { Layout::from_size_align_unchecked(want, 16) };
+        let p = unsafe { System.alloc(l) };
+        if !p.is_null() {
+            unsafe { System.dealloc(p, l) };
+        }
+    }
+
+    unsafe impl GlobalAlloc for Chunky {
+        unsafe fn alloc(&self, l: Layout) -> *mut u8 {
+            let before = memory_size(0);
+            let p = unsafe { System.alloc(l) };
+            if memory_size(0) != before {
+                unsafe { reserve(before) };
+            }
+            p
+        }
+        unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 {
+            let before = memory_size(0);
+            let p = unsafe { System.alloc_zeroed(l) };
+            if memory_size(0) != before {
+                unsafe { reserve(before) };
+            }
+            p
+        }
+        unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
+            let before = memory_size(0);
+            let q = unsafe { System.realloc(p, l, n) };
+            if memory_size(0) != before {
+                unsafe { reserve(before) };
+            }
+            q
+        }
+        unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+            unsafe { System.dealloc(p, l) }
+        }
+    }
+}
+
+// (`--features std_alloc` builds without it, to compare)
+#[cfg(all(target_arch = "wasm32", not(feature = "std_alloc")))]
+#[global_allocator]
+static ALLOC: chunky::Chunky = chunky::Chunky;
+
 /// The engine's version, to tell which build a page loaded.
 #[wasm_bindgen]
 pub fn engine_version() -> String {
@@ -28,21 +93,35 @@ pub fn numpy_integers(seed_words: &[u32], low: i64, high: i64, n: usize) -> Vec<
     (0..n).map(|_| g.integers(low, high)).collect()
 }
 
+/// The changelog between two versions of the game data (unzipped game_data JSON, old then new),
+/// as JSON (diff::changelog).
+#[wasm_bindgen]
+pub fn changelog(old: &[u8], new: &[u8]) -> Result<String, JsError> {
+    reserve((old.len() + new.len()) * 12);
+    let load = |b: &[u8], what: &str| -> Result<GameData, JsError> {
+        let raw: Value = serde_json::from_slice(b).map_err(|e| JsError::new(&format!("{what} game data: {e}")))?;
+        GameData::from_json(raw, None).map_err(|e| JsError::new(&e))
+    };
+    Ok(recoilsim_core::diff::changelog(load(old, "live")?, load(new, "test place")?).to_string())
+}
+
 use recoilsim_core::api::Engine;
+use recoilsim_core::batch::{BatchState, run_batch};
 use recoilsim_core::search::{BoxFut, EvalOut, Evaluator, Status, run_search};
 use std::cell::RefCell;
 use std::rc::Rc;
 use recoilsim_core::gamedata::GameData;
 use serde_json::{Map, Value};
-use std::collections::HashMap;
 
 /// The engine a page's worker keeps: game data loaded once, compiled setups cached.
-/// Every call answers with JSON text and sets `code` (200, or the error's HTTP code: 501 means
-/// "not in the Rust engine, ask the Python one").
+/// `request` answers every request the page sends (webapi.handle) with the body's bytes and
+/// sets `code`, `ctype` and `extra` (more headers, JSON).
 #[wasm_bindgen]
 pub struct RustEngine {
     e: Rc<RefCell<Engine>>,
     code: u16,
+    ctype: String,
+    extra: String,
     k: Option<Vec<u8>>,
 }
 
@@ -65,7 +144,13 @@ impl RustEngine {
             Some(serde_json::from_slice(models).map_err(|e| JsError::new(&format!("models: {e}")))?)
         };
         let gd = GameData::from_json(raw, models).map_err(|e| JsError::new(&e))?;
-        Ok(RustEngine { e: Rc::new(RefCell::new(Engine::new(gd))), code: 200, k: None })
+        Ok(RustEngine { e: Rc::new(RefCell::new(Engine::new(gd))), code: 200, ctype: "application/json".into(), extra: "{}".into(), k: None })
+    }
+
+    /// The Kill ranges page's tables of this data (killprofiles::build), as JSON. For an engine
+    /// of its own (the game's guns, no edits): the setups compiled meanwhile leave its cache.
+    pub fn kill_profiles(&self, source: &str) -> String {
+        recoilsim_core::killprofiles::build(&mut self.e.borrow_mut().gd, source).to_string()
     }
 
     /// HTTP code of the last call.
@@ -74,35 +159,46 @@ impl RustEngine {
         self.code
     }
 
+    /// Content type of the last request's answer.
+    #[wasm_bindgen(getter)]
+    pub fn ctype(&self) -> String {
+        self.ctype.clone()
+    }
+
+    /// More headers of the last request's answer (a download's file name...), as JSON.
+    #[wasm_bindgen(getter)]
+    pub fn extra(&self) -> String {
+        self.extra.clone()
+    }
+
     /// Mix in randomness (for requests that don't give a seed).
     pub fn stir(&mut self, lo: u32, hi: u32) {
         self.e.borrow_mut().stir(((hi as u64) << 32) | lo as u64);
     }
 
-    /// A page request (webapi.handle): method, path, JSON body -> JSON answer.
+    /// What /api/catalog says about the app around the engine (source, sources, source_locked,
+    /// version), as JSON.
+    pub fn set_host(&mut self, host: &str) -> Result<(), JsError> {
+        let v: Value = serde_json::from_str(host).map_err(|e| JsError::new(&format!("host: {e}")))?;
+        self.e.borrow_mut().host = v.as_object().cloned().unwrap_or_default();
+        Ok(())
+    }
+
+    /// A page request (webapi.handle): method, path, the query string's values as JSON, the
+    /// body's bytes -> the answer's bytes.
+    pub fn request(&mut self, method: &str, path: &str, query: &str, raw: &[u8]) -> Vec<u8> {
+        let q: Map<String, Value> = serde_json::from_str(if query.trim().is_empty() { "{}" } else { query }).unwrap_or_default();
+        let r = self.e.borrow_mut().request(method, path, &q, raw);
+        self.code = r.code;
+        self.ctype = r.ctype;
+        self.extra = Value::Object(r.extra).to_string();
+        r.body
+    }
+
+    /// A POST request with a JSON body -> JSON text (`request` for scripts and checks).
     pub fn handle(&mut self, method: &str, path: &str, body: &str) -> String {
-        let body: Value = if body.trim().is_empty() {
-            Value::Object(Map::new())
-        } else {
-            match serde_json::from_str(body) {
-                Ok(v) => v,
-                Err(e) => {
-                    self.code = 400;
-                    return err_json(&format!("bad JSON: {e}"));
-                }
-            }
-        };
-        let r = self.e.borrow_mut().handle(method, path, &body);
-        match r {
-            Ok(v) => {
-                self.code = 200;
-                v.to_string()
-            }
-            Err(e) => {
-                self.code = e.code;
-                err_json(&e.msg)
-            }
-        }
+        let out = self.request(method, path, "{}", body.as_bytes());
+        String::from_utf8(out).unwrap_or_else(|_| err_json("not text"))
     }
 
     /// One search candidate (optimizer._eval_task's args as JSON) -> its result as JSON; a First
@@ -133,21 +229,6 @@ impl RustEngine {
     /// The last eval's kill matrix (row-major, one byte per cell), once.
     pub fn take_k(&mut self) -> Option<Vec<u8>> {
         self.k.take()
-    }
-
-    /// Edited guns, as GameData.edits_json() gives them: {weapon: [data, animations]}.
-    pub fn set_edits(&mut self, edits: &str) -> Result<(), JsError> {
-        let v: Value = serde_json::from_str(edits).map_err(|e| JsError::new(&format!("edits: {e}")))?;
-        let mut out = HashMap::new();
-        if let Value::Object(m) = v {
-            for (w, x) in m {
-                let data = x.get(0).cloned().unwrap_or(Value::Null);
-                let anims = x.get(1).and_then(Value::as_object).cloned().unwrap_or_default();
-                out.insert(w, (data, anims));
-            }
-        }
-        self.e.borrow_mut().gd.set_edits(out);
-        Ok(())
     }
 
     /// The guns in the data, sorted.
@@ -247,6 +328,45 @@ impl SearchJob {
                 Ok(v) => Ok(JsValue::from_str(&v.to_string())),
                 Err(e) => Err(JsValue::from_str(&e)),
             }
+        })
+    }
+}
+
+/// An every-gun job (export.BatchJob: stats or best setups for every gun) on this engine, run like
+/// SearchJob: `run(evalBatch)` returns a Promise of the final status' JSON (error included);
+/// `status(withTable)` can be read while it runs.
+#[wasm_bindgen]
+pub struct BatchJob {
+    eng: Rc<RefCell<Engine>>,
+    state: Rc<RefCell<BatchState>>,
+    req: Value,
+}
+
+#[wasm_bindgen]
+impl BatchJob {
+    #[wasm_bindgen(constructor)]
+    pub fn new(engine: &RustEngine, request: &str) -> Result<BatchJob, JsError> {
+        let req: Value = serde_json::from_str(request).map_err(|e| JsError::new(&format!("bad JSON: {e}")))?;
+        Ok(BatchJob { eng: engine.e.clone(), state: Rc::new(RefCell::new(BatchState::default())), req })
+    }
+
+    /// BatchJob.status(with_table) as JSON (no id / elapsed: the worker adds them).
+    pub fn status(&self, with_table: bool) -> String {
+        recoilsim_core::api::clean(self.state.borrow().status(with_table)).to_string()
+    }
+
+    /// One setup of the current scoring is done.
+    pub fn item_done(&self) {
+        self.state.borrow().item_done();
+    }
+
+    pub fn run(&self, eval_batch: js_sys::Function) -> js_sys::Promise {
+        let (eng, state, req) = (self.eng.clone(), self.state.clone(), self.req.clone());
+        wasm_bindgen_futures::future_to_promise(async move {
+            let ev = JsEvaluator(eval_batch);
+            run_batch(eng, &req, &ev, state.clone()).await;
+            let st = recoilsim_core::api::clean(state.borrow().status(true));
+            Ok(JsValue::from_str(&st.to_string()))
         })
     }
 }

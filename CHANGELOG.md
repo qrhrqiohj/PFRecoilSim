@@ -1,3 +1,34 @@
+# RecoilSim changelog — 5 December 2026 session
+
+- **Rust engine, everything** (`docs/RUST_PLAN.md`, phases 3–5). The whole engine is in Rust now, and Python
+  doesn't run in the page any more, on the site or in the local app:
+  - the 3D view's model, the every-gun export, export files (.xlsx / .csv) and sheet import;
+  - the Recoil and Gun stats editors (the game's text formats in and out, checks, blank stats) and the recoil
+    designer's fitting, 18–30x faster (the "auto" fit 5.0 s → 0.23 s);
+  - the Kill ranges tables (118 s in Python → ~5 s) and the changelog (4 s → ~2 s).
+  Each is checked against the Python engine, which stays as the reference (`tools/golden.py`,
+  `crates/golden/`): the same answers to 1e-9, files byte for byte, error messages word for word.
+- **The site no longer loads Pyodide** (Python in the browser, from jsDelivr): nothing comes from other sites any
+  more but the visitor count.
+- **The local app runs the site's engine** (phase 5). `RecoilSim.bat` / `run.py` serve the same page with the same
+  WebAssembly engine; the server only serves files, switches live / test data and keeps the Kill ranges tables
+  and the changelog, which the page works out the first time it needs them after an update (a few seconds).
+  **numpy isn't needed to run it any more** (only for the developer tools). Searches use helper workers as on
+  the site (up to 6), instead of Python processes.
+- **One search depth: the full one.** "Quick" and "Standard" are gone from the finder and the export, as are
+  their buttons; every search tries everything (up to 3,000 combinations, 200 mags per setup, 3,000 for the
+  finalists). The every-gun "best setup" export, which used "quick", now does the full search for every gun.
+- Faster: the engine grows its memory in big steps (each step costs ~1 ms in the browser however big it is,
+  and the default grew 64 KB at a time): the changelog takes 2.3 s in the browser (was 19 s), the Kill ranges
+  tables 5 s (was 12.6 s). The default exclusions are worked out once per data set, not per search.
+- Fixed: exports with 0 decimals wrote percentages as `0.%` (Sheets showed "45.%"); now `0%`.
+- Fixed: a search with "none" excluded from a slot could stop with an error in its swap checks.
+- Fixed (local app): the Kill ranges page and Diff logged "404" errors in the browser console the first time
+  after an update (the server now says 202, "not worked out yet").
+- The ? help's build hash includes the Rust engine's code.
+
+---
+
 # RecoilSim changelog — 30 November 2026 session
 
 - **Hosted version** (`web/hosted/`, `tools/build_site.py`, `tools/publish_site.py`). The JSON API moved out

@@ -4,7 +4,7 @@
    each with its recovery springs) plus a pattern: one target per shot of the
    magazine — where it should land, how much that counts, and how widely it may
    spread (a ring). "Combine Recoil" fits the camera's pitch / yaw layers to the
-   pattern (the server's recoil_fit.py); the Gun & view tab edits the other
+   pattern (the engine's recoil_fit.rs); the Gun & view tab edits the other
    parts directly. Whatever the working table does is always shown: where each
    shot lands (orange), its spread, and the motion over time. */
 "use strict";

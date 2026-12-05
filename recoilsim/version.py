@@ -14,6 +14,7 @@ def build():
     h = hashlib.sha1()
     files = [p for p in (ROOT / "recoilsim").glob("*.py") if p.name != "__init__.py"]
     files += [p for p in (ROOT / "web").rglob("*") if p.suffix in (".js", ".css", ".html")]
+    files += [p for p in (ROOT / "crates").glob("*/src/*.rs")]  # the engine
     files += [p for d in (ROOT / "data", ROOT / "data" / "test") for p in d.glob("*.json.gz") if not p.name.startswith("kill_")]
     for p in sorted(files, key=lambda p: p.relative_to(ROOT).as_posix()):
         h.update(p.relative_to(ROOT).as_posix().encode() + b"\0" + p.read_bytes().replace(b"\r\n", b"\n") + b"\0")
