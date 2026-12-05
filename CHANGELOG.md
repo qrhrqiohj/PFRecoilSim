@@ -1,3 +1,17 @@
+# RecoilSim changelog — 5 December 2026 (tier list)
+
+- **Tier list of every gun** (`docs/tierlist/index.html`): 276 live guns plus 213 conversions and variant barrels /
+  trigger groups, each with the setup that wins it the most fights, ranked by how often it wins a straight fight
+  against the rest of the game at 10-300 studs. The fights are simulated with the engine: recoil, spread, pellets,
+  damage falloff, bullet travel, aim time, human aim error (a flick that settles, a strafing target), tap and burst
+  fire, and a second enemy right after the first, so magazine size and reload time count. Lists: every gun,
+  primaries, secondaries, each game class, three roles found from where each gun is strong, and close / mid / long
+  range. Every ranking is checked again under 16 changed assumptions. Best overall: the Jury.
+- `crates/recoilsim-core/examples/tierlist.rs` does the scoring and searches (about 25 minutes on 12 cores);
+  `docs/tierlist/variants.py` picks what gets scored, `analyse.py` builds the page.
+
+---
+
 # RecoilSim changelog — 5 December 2026 (later)
 
 - **First visits are faster.** The page no longer waits for the engine to show the gun: the gun list and the

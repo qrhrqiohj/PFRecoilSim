@@ -745,7 +745,7 @@ RecoilSim/
       tests/               golden_sim.rs: every gun against the Python engine's results;
                            numpy_rng.rs: the random numbers against numpy's own
       examples/            bench.rs times the engine; searchcli.rs runs a search natively
-                           on every core
+                           on every core; tierlist.rs scores every gun for docs/tierlist/
     recoilsim-wasm/        the engine for the browser (WebAssembly)
       src/lib.rs           what the page and its workers call
       check_node.js        holds the built engine to the golden files, in Node
@@ -811,4 +811,6 @@ RecoilSim/
                            Studio (fixtures/)
   docs/                    RUST_PLAN.md: the Rust rewrite, what each part ports and how
                            fast it is; rust-prototype/: the first speed tests
+    tierlist/              the tier list: every gun at its best setup, scored on how often
+                           it wins a fight (index.html; README.md says how to run it again)
 ```

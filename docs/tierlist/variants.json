@@ -1,0 +1,6669 @@
+[
+{
+"id": "1858 CARBINE",
+"weapon": "1858 CARBINE",
+"class": "CARBINE",
+"name": "1858 CARBINE",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+".36 Caliber C"
+],
+[
+"Ammo",
+"1858C Snake Shot"
+]
+]
+},
+{
+"id": "1858 CARBINE | .36 Caliber",
+"weapon": "1858 CARBINE",
+"class": "CARBINE",
+"name": "1858 CARBINE (.36 Caliber)",
+"lock": [
+"Ammo",
+".36 Caliber C"
+],
+"exclude": [
+[
+"Ammo",
+"1858C Snake Shot"
+]
+]
+},
+{
+"id": "1858 CARBINE | Snake Shot",
+"weapon": "1858 CARBINE",
+"class": "CARBINE",
+"name": "1858 CARBINE (Snake Shot)",
+"lock": [
+"Ammo",
+"1858C Snake Shot"
+],
+"exclude": [
+[
+"Ammo",
+".36 Caliber C"
+]
+]
+},
+{
+"id": "1858 NEW ARMY",
+"weapon": "1858 NEW ARMY",
+"class": "REVOLVERS",
+"name": "1858 NEW ARMY",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"1858 Snake Shot"
+],
+[
+"Ammo",
+".36 Caliber NA"
+]
+]
+},
+{
+"id": "1858 NEW ARMY | Snake Shot",
+"weapon": "1858 NEW ARMY",
+"class": "REVOLVERS",
+"name": "1858 NEW ARMY (Snake Shot)",
+"lock": [
+"Ammo",
+"1858 Snake Shot"
+],
+"exclude": [
+[
+"Ammo",
+".36 Caliber NA"
+]
+]
+},
+{
+"id": "1858 NEW ARMY | .36 Caliber",
+"weapon": "1858 NEW ARMY",
+"class": "REVOLVERS",
+"name": "1858 NEW ARMY (.36 Caliber)",
+"lock": [
+"Ammo",
+".36 Caliber NA"
+],
+"exclude": [
+[
+"Ammo",
+"1858 Snake Shot"
+]
+]
+},
+{
+"id": "AA-12",
+"weapon": "AA-12",
+"class": "SHOTGUN",
+"name": "AA-12",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AEK-919K",
+"weapon": "AEK-919K",
+"class": "MACHINE PISTOLS",
+"name": "AEK-919K",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AEK-971",
+"weapon": "AEK-971",
+"class": "ASSAULT RIFLE",
+"name": "AEK-971",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AEK 556 Conversion"
+]
+]
+},
+{
+"id": "AEK-971 | 5.56x45mm",
+"weapon": "AEK-971",
+"class": "ASSAULT RIFLE",
+"name": "AEK-971 (5.56x45mm)",
+"lock": [
+"Ammo",
+"AEK 556 Conversion"
+],
+"exclude": []
+},
+{
+"id": "AEK-973",
+"weapon": "AEK-973",
+"class": "CARBINE",
+"name": "AEK-973S",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AEK-999",
+"weapon": "AEK-999",
+"class": "LMG",
+"name": "AEK-999",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AG-3",
+"weapon": "AG-3",
+"class": "BATTLE RIFLE",
+"name": "GUSTAV 66",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AK-12M",
+"weapon": "AK-12M",
+"class": "ASSAULT RIFLE",
+"name": "AK-12M",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AK-15",
+"weapon": "AK-15",
+"class": "ASSAULT RIFLE",
+"name": "AK-15",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AK-19",
+"weapon": "AK-19",
+"class": "ASSAULT RIFLE",
+"name": "AK-19",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AK-308",
+"weapon": "AK-308",
+"class": "BATTLE RIFLE",
+"name": "AK-308",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AK103",
+"weapon": "AK103",
+"class": "ASSAULT RIFLE",
+"name": "AK-103",
+"lock": null,
+"exclude": [
+[
+"Barrel",
+"AK109 BARS Barrel"
+],
+[
+"Ammo",
+"103 5.56 Conversion"
+]
+]
+},
+{
+"id": "AK103 | BARS Barrel",
+"weapon": "AK103",
+"class": "ASSAULT RIFLE",
+"name": "AK-103 (BARS Barrel)",
+"lock": [
+"Barrel",
+"AK109 BARS Barrel"
+],
+"exclude": [
+[
+"Ammo",
+"103 5.56 Conversion"
+]
+]
+},
+{
+"id": "AK103 | 6.5 Grendel",
+"weapon": "AK103",
+"class": "ASSAULT RIFLE",
+"name": "AK-103 (6.5 Grendel)",
+"lock": [
+"Ammo",
+"103 5.56 Conversion"
+],
+"exclude": [
+[
+"Barrel",
+"AK109 BARS Barrel"
+]
+]
+},
+{
+"id": "AK105",
+"weapon": "AK105",
+"class": "CARBINE",
+"name": "AK-105",
+"lock": null,
+"exclude": [
+[
+"Barrel",
+"AK107 BARS Barrel"
+],
+[
+"Ammo",
+"105 5.56 Conversion"
+]
+]
+},
+{
+"id": "AK105 | BARS Barrel",
+"weapon": "AK105",
+"class": "CARBINE",
+"name": "AK-105 (BARS Barrel)",
+"lock": [
+"Barrel",
+"AK107 BARS Barrel"
+],
+"exclude": [
+[
+"Ammo",
+"105 5.56 Conversion"
+]
+]
+},
+{
+"id": "AK105 | 5.56x45mm",
+"weapon": "AK105",
+"class": "CARBINE",
+"name": "AK-105 (5.56x45mm)",
+"lock": [
+"Ammo",
+"105 5.56 Conversion"
+],
+"exclude": [
+[
+"Barrel",
+"AK107 BARS Barrel"
+]
+]
+},
+{
+"id": "AK12",
+"weapon": "AK12",
+"class": "ASSAULT RIFLE",
+"name": "AK-12",
+"lock": null,
+"exclude": [
+[
+"Barrel",
+"AK12 BARS Barrel"
+]
+]
+},
+{
+"id": "AK12 | BARS Barrel",
+"weapon": "AK12",
+"class": "ASSAULT RIFLE",
+"name": "AK-12 (BARS Barrel)",
+"lock": [
+"Barrel",
+"AK12 BARS Barrel"
+],
+"exclude": []
+},
+{
+"id": "AK12BR",
+"weapon": "AK12BR",
+"class": "LMG",
+"name": "AK-12BR",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AK12BR 7.62 Conversion"
+]
+]
+},
+{
+"id": "AK12BR | 7.62x39mm",
+"weapon": "AK12BR",
+"class": "LMG",
+"name": "AK-12BR (7.62x39mm)",
+"lock": [
+"Ammo",
+"AK12BR 7.62 Conversion"
+],
+"exclude": []
+},
+{
+"id": "AK12C",
+"weapon": "AK12C",
+"class": "CARBINE",
+"name": "AK-9",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AK12 9x39 Conversion"
+]
+]
+},
+{
+"id": "AK12C | 7.62x39mm",
+"weapon": "AK12C",
+"class": "CARBINE",
+"name": "AK-9 (7.62x39mm)",
+"lock": [
+"Ammo",
+"AK12 9x39 Conversion"
+],
+"exclude": []
+},
+{
+"id": "AK47",
+"weapon": "AK47",
+"class": "ASSAULT RIFLE",
+"name": "AK-47",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AK74",
+"weapon": "AK74",
+"class": "ASSAULT RIFLE",
+"name": "AK-74",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AKM",
+"weapon": "AKM",
+"class": "ASSAULT RIFLE",
+"name": "AKM",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AKM .366 (Slugs)"
+],
+[
+"Ammo",
+"AKM .366 (Buckshot)"
+]
+]
+},
+{
+"id": "AKM | .366 SP",
+"weapon": "AKM",
+"class": "ASSAULT RIFLE",
+"name": "AKM (.366 SP)",
+"lock": [
+"Ammo",
+"AKM .366 (Slugs)"
+],
+"exclude": [
+[
+"Ammo",
+"AKM .366 (Buckshot)"
+]
+]
+},
+{
+"id": "AKM | .366 Shot",
+"weapon": "AKM",
+"class": "ASSAULT RIFLE",
+"name": "AKM (.366 Shot)",
+"lock": [
+"Ammo",
+"AKM .366 (Buckshot)"
+],
+"exclude": [
+[
+"Ammo",
+"AKM .366 (Slugs)"
+]
+]
+},
+{
+"id": "AKU12",
+"weapon": "AKU12",
+"class": "CARBINE",
+"name": "AK-12U",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AKU 9mm Conversion"
+]
+]
+},
+{
+"id": "AKU12 | 9x19mm",
+"weapon": "AKU12",
+"class": "CARBINE",
+"name": "AK-12U (9x19mm)",
+"lock": [
+"Ammo",
+"AKU 9mm Conversion"
+],
+"exclude": []
+},
+{
+"id": "ALIEN",
+"weapon": "ALIEN",
+"class": "PISTOLS",
+"name": "ALIEN",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AM III",
+"weapon": "AM III",
+"class": "PISTOLS",
+"name": "AUTOMAG III",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AutoMag .50 AE Conversion"
+],
+[
+"Ammo",
+"AutoMag .45 WinMag Conversion"
+]
+]
+},
+{
+"id": "AM III | .50 AE",
+"weapon": "AM III",
+"class": "PISTOLS",
+"name": "AUTOMAG III (.50 AE)",
+"lock": [
+"Ammo",
+"AutoMag .50 AE Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AutoMag .45 WinMag Conversion"
+]
+]
+},
+{
+"id": "AM III | .45 WinMag",
+"weapon": "AM III",
+"class": "PISTOLS",
+"name": "AUTOMAG III (.45 WinMag)",
+"lock": [
+"Ammo",
+"AutoMag .45 WinMag Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AutoMag .50 AE Conversion"
+]
+]
+},
+{
+"id": "AN-94",
+"weapon": "AN-94",
+"class": "ASSAULT RIFLE",
+"name": "AN-94",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AN 7.62x39 Conversion"
+]
+]
+},
+{
+"id": "AN-94 | 7.62x39mm",
+"weapon": "AN-94",
+"class": "ASSAULT RIFLE",
+"name": "AN-94 (7.62x39mm)",
+"lock": [
+"Ammo",
+"AN 7.62x39 Conversion"
+],
+"exclude": []
+},
+{
+"id": "ARM PISTOL",
+"weapon": "ARM PISTOL",
+"class": "MACHINE PISTOLS",
+"name": "ARM PISTOL",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AS VAL",
+"weapon": "AS VAL",
+"class": "ASSAULT RIFLE",
+"name": "AS VAL",
+"lock": null,
+"exclude": []
+},
+{
+"id": "ASMI",
+"weapon": "ASMI",
+"class": "MACHINE PISTOLS",
+"name": "ASMI",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AUG A1",
+"weapon": "AUG A1",
+"class": "ASSAULT RIFLE",
+"name": "UAR A1",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AUG 9MM Conversion"
+]
+]
+},
+{
+"id": "AUG A1 | .22 LR",
+"weapon": "AUG A1",
+"class": "ASSAULT RIFLE",
+"name": "UAR A1 (.22 LR)",
+"lock": [
+"Ammo",
+"AUG 9MM Conversion"
+],
+"exclude": []
+},
+{
+"id": "AUG A2",
+"weapon": "AUG A2",
+"class": "ASSAULT RIFLE",
+"name": "F90 MBR",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AUG A2 7.62x39 Conversion"
+]
+]
+},
+{
+"id": "AUG A2 | .224 Valkyrie",
+"weapon": "AUG A2",
+"class": "ASSAULT RIFLE",
+"name": "F90 MBR (.224 Valkyrie)",
+"lock": [
+"Ammo",
+"AUG A2 7.62x39 Conversion"
+],
+"exclude": []
+},
+{
+"id": "AUG A3",
+"weapon": "AUG A3",
+"class": "CARBINE",
+"name": "UAR A3",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AUG A3 7.62x39 Conversion"
+],
+[
+"Ammo",
+"AUG .300 Conversion"
+]
+]
+},
+{
+"id": "AUG A3 | 7.62x39mm",
+"weapon": "AUG A3",
+"class": "CARBINE",
+"name": "UAR A3 (7.62x39mm)",
+"lock": [
+"Ammo",
+"AUG A3 7.62x39 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AUG .300 Conversion"
+]
+]
+},
+{
+"id": "AUG A3 | .300 BLK",
+"weapon": "AUG A3",
+"class": "CARBINE",
+"name": "UAR A3 (.300 BLK)",
+"lock": [
+"Ammo",
+"AUG .300 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AUG A3 7.62x39 Conversion"
+]
+]
+},
+{
+"id": "AUG A3 PARA",
+"weapon": "AUG A3 PARA",
+"class": "PDW",
+"name": "UAR A3 PARA",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AUG 40 S&W Conversion"
+]
+]
+},
+{
+"id": "AUG A3 PARA | .40 S&W",
+"weapon": "AUG A3 PARA",
+"class": "PDW",
+"name": "UAR A3 PARA (.40 S&W)",
+"lock": [
+"Ammo",
+"AUG 40 S&W Conversion"
+],
+"exclude": []
+},
+{
+"id": "AUG A3M2",
+"weapon": "AUG A3M2",
+"class": "DMR",
+"name": "UAR A3M2",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AUG HBAR",
+"weapon": "AUG HBAR",
+"class": "LMG",
+"name": "UAR HBAR",
+"lock": null,
+"exclude": []
+},
+{
+"id": "AWS",
+"weapon": "AWS",
+"class": "SNIPER RIFLE",
+"name": "AWS",
+"lock": null,
+"exclude": []
+},
+{
+"id": "BALLISTA",
+"weapon": "BALLISTA",
+"class": "SNIPER RIFLE",
+"name": "BALLISTA",
+"lock": null,
+"exclude": []
+},
+{
+"id": "BEOWULF ECR",
+"weapon": "BEOWULF ECR",
+"class": "BATTLE RIFLE",
+"name": "NEOWULF ECR",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"ECR 410"
+],
+[
+"Ammo",
+"ECR .458 Conversion"
+],
+[
+"Ammo",
+"ECR 5.56 Conversion"
+]
+]
+},
+{
+"id": "BEOWULF ECR | .410 Bore",
+"weapon": "BEOWULF ECR",
+"class": "BATTLE RIFLE",
+"name": "NEOWULF ECR (.410 Bore)",
+"lock": [
+"Ammo",
+"ECR 410"
+],
+"exclude": [
+[
+"Ammo",
+"ECR .458 Conversion"
+],
+[
+"Ammo",
+"ECR 5.56 Conversion"
+]
+]
+},
+{
+"id": "BEOWULF ECR | .458 SOCOM",
+"weapon": "BEOWULF ECR",
+"class": "BATTLE RIFLE",
+"name": "NEOWULF ECR (.458 SOCOM)",
+"lock": [
+"Ammo",
+"ECR .458 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"ECR 410"
+],
+[
+"Ammo",
+"ECR 5.56 Conversion"
+]
+]
+},
+{
+"id": "BEOWULF ECR | 5.56x45mm",
+"weapon": "BEOWULF ECR",
+"class": "BATTLE RIFLE",
+"name": "NEOWULF ECR (5.56x45mm)",
+"lock": [
+"Ammo",
+"ECR 5.56 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"ECR 410"
+],
+[
+"Ammo",
+"ECR .458 Conversion"
+]
+]
+},
+{
+"id": "BEOWULF TCR",
+"weapon": "BEOWULF TCR",
+"class": "DMR",
+"name": "NEOWULF TCR",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Beowulf .458 Conversion"
+],
+[
+"Ammo",
+"TCR 5.56 Conversion"
+]
+]
+},
+{
+"id": "BEOWULF TCR | .458 SOCOM",
+"weapon": "BEOWULF TCR",
+"class": "DMR",
+"name": "NEOWULF TCR (.458 SOCOM)",
+"lock": [
+"Ammo",
+"Beowulf .458 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"TCR 5.56 Conversion"
+]
+]
+},
+{
+"id": "BEOWULF TCR | 5.56x45mm",
+"weapon": "BEOWULF TCR",
+"class": "DMR",
+"name": "NEOWULF TCR (5.56x45mm)",
+"lock": [
+"Ammo",
+"TCR 5.56 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Beowulf .458 Conversion"
+]
+]
+},
+{
+"id": "BFG 50",
+"weapon": "BFG 50",
+"class": "SNIPER RIFLE",
+"name": "BFG 50",
+"lock": null,
+"exclude": []
+},
+{
+"id": "BOOMBOX",
+"weapon": "BOOMBOX",
+"class": "BATTLE RIFLE",
+"name": "DOOMBOX",
+"lock": null,
+"exclude": []
+},
+{
+"id": "BOXY BUSTER",
+"weapon": "BOXY BUSTER",
+"class": "PISTOLS",
+"name": "BOXY BUSTER",
+"lock": null,
+"exclude": []
+},
+{
+"id": "BREN 2",
+"weapon": "BREN 2",
+"class": "ASSAULT RIFLE",
+"name": "VZ. 806",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Bren 2 7.62x39mm"
+]
+]
+},
+{
+"id": "BREN 2 | 7.62x39mm",
+"weapon": "BREN 2",
+"class": "ASSAULT RIFLE",
+"name": "VZ. 806 (7.62x39mm)",
+"lock": [
+"Ammo",
+"Bren 2 7.62x39mm"
+],
+"exclude": []
+},
+{
+"id": "BREN 2 BR",
+"weapon": "BREN 2 BR",
+"class": "BATTLE RIFLE",
+"name": "VZ. 806 BR",
+"lock": null,
+"exclude": []
+},
+{
+"id": "BREN 2 PPS",
+"weapon": "BREN 2 PPS",
+"class": "DMR",
+"name": "VZ. 806 PPS",
+"lock": null,
+"exclude": []
+},
+{
+"id": "BREN 3",
+"weapon": "BREN 3",
+"class": "ASSAULT RIFLE",
+"name": "VZ. 808",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"BREN .300 Conversion"
+]
+]
+},
+{
+"id": "BREN 3 | .300 BLK",
+"weapon": "BREN 3",
+"class": "ASSAULT RIFLE",
+"name": "VZ. 808 (.300 BLK)",
+"lock": [
+"Ammo",
+"BREN .300 Conversion"
+],
+"exclude": []
+},
+{
+"id": "BWC9",
+"weapon": "BWC9",
+"class": "PDW",
+"name": "BWC9 A",
+"lock": null,
+"exclude": []
+},
+{
+"id": "C25",
+"weapon": "C25",
+"class": "CARBINE",
+"name": "C25",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AR 20 Tact Conversion"
+]
+]
+},
+{
+"id": "C25 | .20 Tact.",
+"weapon": "C25",
+"class": "CARBINE",
+"name": "C25 (.20 Tact.)",
+"lock": [
+"Ammo",
+"AR 20 Tact Conversion"
+],
+"exclude": []
+},
+{
+"id": "C7A2",
+"weapon": "C7A2",
+"class": "ASSAULT RIFLE",
+"name": "C7A2",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+[
+"Ammo",
+"AR 20 Tact Conversion"
+]
+]
+},
+{
+"id": "C7A2 | 6.5 GRENDEL",
+"weapon": "C7A2",
+"class": "ASSAULT RIFLE",
+"name": "C7A2 (6.5 GRENDEL)",
+"lock": [
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 20 Tact Conversion"
+]
+]
+},
+{
+"id": "C7A2 | .20 Tact.",
+"weapon": "C7A2",
+"class": "ASSAULT RIFLE",
+"name": "C7A2 (.20 Tact.)",
+"lock": [
+"Ammo",
+"AR 20 Tact Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+]
+]
+},
+{
+"id": "C8A2",
+"weapon": "C8A2",
+"class": "CARBINE",
+"name": "C8A3",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+[
+"Ammo",
+"AR 20 Tact Conversion"
+]
+]
+},
+{
+"id": "C8A2 | 6.5 GRENDEL",
+"weapon": "C8A2",
+"class": "CARBINE",
+"name": "C8A3 (6.5 GRENDEL)",
+"lock": [
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 20 Tact Conversion"
+]
+]
+},
+{
+"id": "C8A2 | .20 Tact.",
+"weapon": "C8A2",
+"class": "CARBINE",
+"name": "C8A3 (.20 Tact.)",
+"lock": [
+"Ammo",
+"AR 20 Tact Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+]
+]
+},
+{
+"id": "CAN CANNON",
+"weapon": "CAN CANNON",
+"class": "CARBINE",
+"name": "COLA CANNON",
+"lock": null,
+"exclude": [
+[
+"Barrel",
+"Cannon Ball"
+],
+[
+"Barrel",
+"Golf Ball"
+],
+[
+"Barrel",
+"Marble Jar"
+],
+[
+"Barrel",
+"Tennis Balls"
+],
+[
+"Ammo",
+".17 HMR Blanks"
+],
+[
+"Ammo",
+"7.62x39 Blanks"
+],
+[
+"Ammo",
+".50 Beowulf Blanks"
+],
+[
+"Ammo",
+".223 Blanks"
+]
+]
+},
+{
+"id": "CAN CANNON | Cannon Ball",
+"weapon": "CAN CANNON",
+"class": "CARBINE",
+"name": "COLA CANNON (Cannon Ball)",
+"lock": [
+"Barrel",
+"Cannon Ball"
+],
+"exclude": [
+[
+"Barrel",
+"Golf Ball"
+],
+[
+"Barrel",
+"Marble Jar"
+],
+[
+"Barrel",
+"Tennis Balls"
+],
+[
+"Ammo",
+".17 HMR Blanks"
+],
+[
+"Ammo",
+"7.62x39 Blanks"
+],
+[
+"Ammo",
+".50 Beowulf Blanks"
+],
+[
+"Ammo",
+".223 Blanks"
+]
+]
+},
+{
+"id": "CAN CANNON | Golf Ball",
+"weapon": "CAN CANNON",
+"class": "CARBINE",
+"name": "COLA CANNON (Golf Ball)",
+"lock": [
+"Barrel",
+"Golf Ball"
+],
+"exclude": [
+[
+"Barrel",
+"Cannon Ball"
+],
+[
+"Barrel",
+"Marble Jar"
+],
+[
+"Barrel",
+"Tennis Balls"
+],
+[
+"Ammo",
+".17 HMR Blanks"
+],
+[
+"Ammo",
+"7.62x39 Blanks"
+],
+[
+"Ammo",
+".50 Beowulf Blanks"
+],
+[
+"Ammo",
+".223 Blanks"
+]
+]
+},
+{
+"id": "CAN CANNON | Marble Jar",
+"weapon": "CAN CANNON",
+"class": "CARBINE",
+"name": "COLA CANNON (Marble Jar)",
+"lock": [
+"Barrel",
+"Marble Jar"
+],
+"exclude": [
+[
+"Barrel",
+"Cannon Ball"
+],
+[
+"Barrel",
+"Golf Ball"
+],
+[
+"Barrel",
+"Tennis Balls"
+],
+[
+"Ammo",
+".17 HMR Blanks"
+],
+[
+"Ammo",
+"7.62x39 Blanks"
+],
+[
+"Ammo",
+".50 Beowulf Blanks"
+],
+[
+"Ammo",
+".223 Blanks"
+]
+]
+},
+{
+"id": "CAN CANNON | Tennis Balls",
+"weapon": "CAN CANNON",
+"class": "CARBINE",
+"name": "COLA CANNON (Tennis Balls)",
+"lock": [
+"Barrel",
+"Tennis Balls"
+],
+"exclude": [
+[
+"Barrel",
+"Cannon Ball"
+],
+[
+"Barrel",
+"Golf Ball"
+],
+[
+"Barrel",
+"Marble Jar"
+],
+[
+"Ammo",
+".17 HMR Blanks"
+],
+[
+"Ammo",
+"7.62x39 Blanks"
+],
+[
+"Ammo",
+".50 Beowulf Blanks"
+],
+[
+"Ammo",
+".223 Blanks"
+]
+]
+},
+{
+"id": "CAN CANNON | .17 HMR Blanks",
+"weapon": "CAN CANNON",
+"class": "CARBINE",
+"name": "COLA CANNON (.17 HMR Blanks)",
+"lock": [
+"Ammo",
+".17 HMR Blanks"
+],
+"exclude": [
+[
+"Barrel",
+"Cannon Ball"
+],
+[
+"Barrel",
+"Golf Ball"
+],
+[
+"Barrel",
+"Marble Jar"
+],
+[
+"Barrel",
+"Tennis Balls"
+],
+[
+"Ammo",
+"7.62x39 Blanks"
+],
+[
+"Ammo",
+".50 Beowulf Blanks"
+],
+[
+"Ammo",
+".223 Blanks"
+]
+]
+},
+{
+"id": "CAN CANNON | 7.62x39 Blanks",
+"weapon": "CAN CANNON",
+"class": "CARBINE",
+"name": "COLA CANNON (7.62x39 Blanks)",
+"lock": [
+"Ammo",
+"7.62x39 Blanks"
+],
+"exclude": [
+[
+"Barrel",
+"Cannon Ball"
+],
+[
+"Barrel",
+"Golf Ball"
+],
+[
+"Barrel",
+"Marble Jar"
+],
+[
+"Barrel",
+"Tennis Balls"
+],
+[
+"Ammo",
+".17 HMR Blanks"
+],
+[
+"Ammo",
+".50 Beowulf Blanks"
+],
+[
+"Ammo",
+".223 Blanks"
+]
+]
+},
+{
+"id": "CAN CANNON | 12.7x42mm Blanks",
+"weapon": "CAN CANNON",
+"class": "CARBINE",
+"name": "COLA CANNON (12.7x42mm Blanks)",
+"lock": [
+"Ammo",
+".50 Beowulf Blanks"
+],
+"exclude": [
+[
+"Barrel",
+"Cannon Ball"
+],
+[
+"Barrel",
+"Golf Ball"
+],
+[
+"Barrel",
+"Marble Jar"
+],
+[
+"Barrel",
+"Tennis Balls"
+],
+[
+"Ammo",
+".17 HMR Blanks"
+],
+[
+"Ammo",
+"7.62x39 Blanks"
+],
+[
+"Ammo",
+".223 Blanks"
+]
+]
+},
+{
+"id": "CAN CANNON | .223 Blanks",
+"weapon": "CAN CANNON",
+"class": "CARBINE",
+"name": "COLA CANNON (.223 Blanks)",
+"lock": [
+"Ammo",
+".223 Blanks"
+],
+"exclude": [
+[
+"Barrel",
+"Cannon Ball"
+],
+[
+"Barrel",
+"Golf Ball"
+],
+[
+"Barrel",
+"Marble Jar"
+],
+[
+"Barrel",
+"Tennis Balls"
+],
+[
+"Ammo",
+".17 HMR Blanks"
+],
+[
+"Ammo",
+"7.62x39 Blanks"
+],
+[
+"Ammo",
+".50 Beowulf Blanks"
+]
+]
+},
+{
+"id": "COBRAY TERMINATOR",
+"weapon": "COBRAY TERMINATOR",
+"class": "SHOTGUN",
+"name": "TERMINATOR 12G",
+"lock": null,
+"exclude": []
+},
+{
+"id": "COLT ACR",
+"weapon": "COLT ACR",
+"class": "ASSAULT RIFLE",
+"name": "M16A2E2 ACR",
+"lock": null,
+"exclude": []
+},
+{
+"id": "COLT LMG",
+"weapon": "COLT LMG",
+"class": "LMG",
+"name": "LSV M/04",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+[
+"Ammo",
+"Colt LMG 25-45 Conversion"
+]
+]
+},
+{
+"id": "COLT LMG | 6.5 GRENDEL",
+"weapon": "COLT LMG",
+"class": "LMG",
+"name": "LSV M/04 (6.5 GRENDEL)",
+"lock": [
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Colt LMG 25-45 Conversion"
+]
+]
+},
+{
+"id": "COLT LMG | .20 Tactical",
+"weapon": "COLT LMG",
+"class": "LMG",
+"name": "LSV M/04 (.20 Tactical)",
+"lock": [
+"Ammo",
+"Colt LMG 25-45 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+]
+]
+},
+{
+"id": "COLT MARS",
+"weapon": "COLT MARS",
+"class": "PDW",
+"name": "MARS",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"CMARS 9x30 Conversion"
+]
+]
+},
+{
+"id": "COLT MARS | 9x30mm MARS",
+"weapon": "COLT MARS",
+"class": "PDW",
+"name": "MARS (9x30mm MARS)",
+"lock": [
+"Ammo",
+"CMARS 9x30 Conversion"
+],
+"exclude": []
+},
+{
+"id": "COLT SMG 635",
+"weapon": "COLT SMG 635",
+"class": "PDW",
+"name": "XM633 DOE",
+"lock": null,
+"exclude": []
+},
+{
+"id": "COMP 1022",
+"weapon": "COMP 1022",
+"class": "SNIPER RIFLE",
+"name": "RCS-10/22",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+".17 HMR (Ruger)"
+],
+[
+"Ammo",
+".22 Win Magnum (Ruger)"
+]
+]
+},
+{
+"id": "COMP 1022 | .17 HMR",
+"weapon": "COMP 1022",
+"class": "SNIPER RIFLE",
+"name": "RCS-10/22 (.17 HMR)",
+"lock": [
+"Ammo",
+".17 HMR (Ruger)"
+],
+"exclude": [
+[
+"Ammo",
+".22 Win Magnum (Ruger)"
+]
+]
+},
+{
+"id": "COMP 1022 | .22 Win. Magnum",
+"weapon": "COMP 1022",
+"class": "SNIPER RIFLE",
+"name": "RCS-10/22 (.22 Win. Magnum)",
+"lock": [
+"Ammo",
+".22 Win Magnum (Ruger)"
+],
+"exclude": [
+[
+"Ammo",
+".17 HMR (Ruger)"
+]
+]
+},
+{
+"id": "CS/LR-3",
+"weapon": "CS/LR-3",
+"class": "SNIPER RIFLE",
+"name": "CS/LR-3",
+"lock": null,
+"exclude": []
+},
+{
+"id": "CS/LR-4A",
+"weapon": "CS/LR-4A",
+"class": "SNIPER RIFLE",
+"name": "CS/LR-4A",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"CS/LR-4A .308 Winchester"
+]
+]
+},
+{
+"id": "CS/LR-4A | .308 Win.",
+"weapon": "CS/LR-4A",
+"class": "SNIPER RIFLE",
+"name": "CS/LR-4A (.308 Win.)",
+"lock": [
+"Ammo",
+"CS/LR-4A .308 Winchester"
+],
+"exclude": []
+},
+{
+"id": "ChainSAW",
+"weapon": "ChainSAW",
+"class": "LMG",
+"name": "ChainSAW",
+"lock": null,
+"exclude": []
+},
+{
+"id": "DBV12",
+"weapon": "DBV12",
+"class": "SHOTGUN",
+"name": "AK-12/76",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"DBV 30-06 Conversion"
+],
+[
+"Ammo",
+"DBV .410 Conversion"
+]
+]
+},
+{
+"id": "DBV12 | .30-06",
+"weapon": "DBV12",
+"class": "SHOTGUN",
+"name": "AK-12/76 (.30-06)",
+"lock": [
+"Ammo",
+"DBV 30-06 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"DBV .410 Conversion"
+]
+]
+},
+{
+"id": "DBV12 | .410 Bore",
+"weapon": "DBV12",
+"class": "SHOTGUN",
+"name": "AK-12/76 (.410 Bore)",
+"lock": [
+"Ammo",
+"DBV .410 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"DBV 30-06 Conversion"
+]
+]
+},
+{
+"id": "DEAGLE 44",
+"weapon": "DEAGLE 44",
+"class": "PISTOLS",
+"name": "DEAGLE L5",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Deagle 44 357"
+]
+]
+},
+{
+"id": "DEAGLE 44 | .357 Magnum",
+"weapon": "DEAGLE 44",
+"class": "PISTOLS",
+"name": "DEAGLE L5 (.357 Magnum)",
+"lock": [
+"Ammo",
+"Deagle 44 357"
+],
+"exclude": []
+},
+{
+"id": "DEAGLE 50",
+"weapon": "DEAGLE 50",
+"class": "PISTOLS",
+"name": "DEAGLE XIX",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Deagle 50 357"
+]
+]
+},
+{
+"id": "DEAGLE 50 | .440 COR-BON",
+"weapon": "DEAGLE 50",
+"class": "PISTOLS",
+"name": "DEAGLE XIX (.440 COR-BON)",
+"lock": [
+"Ammo",
+"Deagle 50 357"
+],
+"exclude": []
+},
+{
+"id": "DRAGUNOV SVDS",
+"weapon": "DRAGUNOV SVDS",
+"class": "SNIPER RIFLE",
+"name": "DRAGUNOV SVDS",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SVDS 953 Conversion"
+]
+]
+},
+{
+"id": "DRAGUNOV SVDS | 9.6x53mm",
+"weapon": "DRAGUNOV SVDS",
+"class": "SNIPER RIFLE",
+"name": "DRAGUNOV SVDS (9.6x53mm)",
+"lock": [
+"Ammo",
+"SVDS 953 Conversion"
+],
+"exclude": []
+},
+{
+"id": "DRAGUNOV SVU",
+"weapon": "DRAGUNOV SVU",
+"class": "DMR",
+"name": "DRAGUNOV SVU",
+"lock": null,
+"exclude": [
+[
+"Other",
+"SVU-A Conversion Kit"
+],
+[
+"Ammo",
+"SVU 953 Conversion"
+]
+]
+},
+{
+"id": "DRAGUNOV SVU | SVU-A Conv.",
+"weapon": "DRAGUNOV SVU",
+"class": "DMR",
+"name": "DRAGUNOV SVU (SVU-A Conv.)",
+"lock": [
+"Other",
+"SVU-A Conversion Kit"
+],
+"exclude": [
+[
+"Ammo",
+"SVU 953 Conversion"
+]
+]
+},
+{
+"id": "DRAGUNOV SVU | 9.6x53mm",
+"weapon": "DRAGUNOV SVU",
+"class": "DMR",
+"name": "DRAGUNOV SVU (9.6x53mm)",
+"lock": [
+"Ammo",
+"SVU 953 Conversion"
+],
+"exclude": [
+[
+"Other",
+"SVU-A Conversion Kit"
+]
+]
+},
+{
+"id": "DSR-50",
+"weapon": "DSR-50",
+"class": "SNIPER RIFLE",
+"name": "DSR-50",
+"lock": null,
+"exclude": []
+},
+{
+"id": "DT11 PRO",
+"weapon": "DT11 PRO",
+"class": "SHOTGUN",
+"name": "DT11",
+"lock": null,
+"exclude": []
+},
+{
+"id": "E GUN",
+"weapon": "E GUN",
+"class": "OTHER",
+"name": "COILGUN",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"e Shotgun Light Discs"
+],
+[
+"Ammo",
+"e Shotgun Heavy Discs"
+],
+[
+"Ammo",
+"e Shotgun Penny Conversion"
+]
+]
+},
+{
+"id": "E GUN | Light Discs",
+"weapon": "E GUN",
+"class": "OTHER",
+"name": "COILGUN (Light Discs)",
+"lock": [
+"Ammo",
+"e Shotgun Light Discs"
+],
+"exclude": [
+[
+"Ammo",
+"e Shotgun Heavy Discs"
+],
+[
+"Ammo",
+"e Shotgun Penny Conversion"
+]
+]
+},
+{
+"id": "E GUN | Heavy Discs",
+"weapon": "E GUN",
+"class": "OTHER",
+"name": "COILGUN (Heavy Discs)",
+"lock": [
+"Ammo",
+"e Shotgun Heavy Discs"
+],
+"exclude": [
+[
+"Ammo",
+"e Shotgun Light Discs"
+],
+[
+"Ammo",
+"e Shotgun Penny Conversion"
+]
+]
+},
+{
+"id": "E GUN | Pennies",
+"weapon": "E GUN",
+"class": "OTHER",
+"name": "COILGUN (Pennies)",
+"lock": [
+"Ammo",
+"e Shotgun Penny Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"e Shotgun Light Discs"
+],
+[
+"Ammo",
+"e Shotgun Heavy Discs"
+]
+]
+},
+{
+"id": "E SHOTGUN",
+"weapon": "E SHOTGUN",
+"class": "SHOTGUN",
+"name": "E-GUN",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"e Shotgun Light Discs"
+],
+[
+"Ammo",
+"e Shotgun Heavy Discs"
+],
+[
+"Ammo",
+"e Shotgun Penny Conversion"
+]
+]
+},
+{
+"id": "E SHOTGUN | Light Discs",
+"weapon": "E SHOTGUN",
+"class": "SHOTGUN",
+"name": "E-GUN (Light Discs)",
+"lock": [
+"Ammo",
+"e Shotgun Light Discs"
+],
+"exclude": [
+[
+"Ammo",
+"e Shotgun Heavy Discs"
+],
+[
+"Ammo",
+"e Shotgun Penny Conversion"
+]
+]
+},
+{
+"id": "E SHOTGUN | Heavy Discs",
+"weapon": "E SHOTGUN",
+"class": "SHOTGUN",
+"name": "E-GUN (Heavy Discs)",
+"lock": [
+"Ammo",
+"e Shotgun Heavy Discs"
+],
+"exclude": [
+[
+"Ammo",
+"e Shotgun Light Discs"
+],
+[
+"Ammo",
+"e Shotgun Penny Conversion"
+]
+]
+},
+{
+"id": "E SHOTGUN | Pennies",
+"weapon": "E SHOTGUN",
+"class": "SHOTGUN",
+"name": "E-GUN (Pennies)",
+"lock": [
+"Ammo",
+"e Shotgun Penny Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"e Shotgun Light Discs"
+],
+[
+"Ammo",
+"e Shotgun Heavy Discs"
+]
+]
+},
+{
+"id": "EF88",
+"weapon": "EF88",
+"class": "CARBINE",
+"name": "EF88",
+"lock": null,
+"exclude": []
+},
+{
+"id": "EXECUTIONER",
+"weapon": "EXECUTIONER",
+"class": "REVOLVERS",
+"name": "EXECUTIONER",
+"lock": null,
+"exclude": []
+},
+{
+"id": "FAL 50.00",
+"weapon": "FAL 50.00",
+"class": "BATTLE RIFLE",
+"name": "FAL 50.00",
+"lock": null,
+"exclude": []
+},
+{
+"id": "FAL 50.63 PARA",
+"weapon": "FAL 50.63 PARA",
+"class": "BATTLE RIFLE",
+"name": "FAL 50.63 PARA",
+"lock": null,
+"exclude": []
+},
+{
+"id": "FAL PARA SHORTY",
+"weapon": "FAL PARA SHORTY",
+"class": "PDW",
+"name": "FAL PARA SHORTY",
+"lock": null,
+"exclude": []
+},
+{
+"id": "FALO 50.41",
+"weapon": "FALO 50.41",
+"class": "LMG",
+"name": "FALO 50.41",
+"lock": null,
+"exclude": []
+},
+{
+"id": "FAMAS",
+"weapon": "FAMAS",
+"class": "ASSAULT RIFLE",
+"name": "FAMAS G2",
+"lock": null,
+"exclude": []
+},
+{
+"id": "FAMAS COMMANDO",
+"weapon": "FAMAS COMMANDO",
+"class": "PDW",
+"name": "FAMAS COMMANDO",
+"lock": null,
+"exclude": []
+},
+{
+"id": "FAMAS F1",
+"weapon": "FAMAS F1",
+"class": "ASSAULT RIFLE",
+"name": "FAMAS F1",
+"lock": null,
+"exclude": []
+},
+{
+"id": "FIVE SEVEN",
+"weapon": "FIVE SEVEN",
+"class": "PISTOLS",
+"name": "FIVE SEVEN",
+"lock": null,
+"exclude": []
+},
+{
+"id": "FIVE-0",
+"weapon": "FIVE-0",
+"class": "PDW",
+"name": "FIVE-0",
+"lock": null,
+"exclude": [
+[
+"Other",
+"FIVE-0 Full-Auto Trigger Group"
+],
+[
+"Ammo",
+"FIVE-0 45ACP Conversion"
+],
+[
+"Ammo",
+"FIVE-0 9mm Conversion"
+]
+]
+},
+{
+"id": "FIVE-0 | Full-Auto Conv.",
+"weapon": "FIVE-0",
+"class": "PDW",
+"name": "FIVE-0 (Full-Auto Conv.)",
+"lock": [
+"Other",
+"FIVE-0 Full-Auto Trigger Group"
+],
+"exclude": [
+[
+"Ammo",
+"FIVE-0 45ACP Conversion"
+],
+[
+"Ammo",
+"FIVE-0 9mm Conversion"
+]
+]
+},
+{
+"id": "FIVE-0 | .45 ACP",
+"weapon": "FIVE-0",
+"class": "PDW",
+"name": "FIVE-0 (.45 ACP)",
+"lock": [
+"Ammo",
+"FIVE-0 45ACP Conversion"
+],
+"exclude": [
+[
+"Other",
+"FIVE-0 Full-Auto Trigger Group"
+],
+[
+"Ammo",
+"FIVE-0 9mm Conversion"
+]
+]
+},
+{
+"id": "FIVE-0 | 9x19mm",
+"weapon": "FIVE-0",
+"class": "PDW",
+"name": "FIVE-0 (9x19mm)",
+"lock": [
+"Ammo",
+"FIVE-0 9mm Conversion"
+],
+"exclude": [
+[
+"Other",
+"FIVE-0 Full-Auto Trigger Group"
+],
+[
+"Ammo",
+"FIVE-0 45ACP Conversion"
+]
+]
+},
+{
+"id": "FT300",
+"weapon": "FT300",
+"class": "SNIPER RIFLE",
+"name": "FT300",
+"lock": null,
+"exclude": [
+[
+"Other",
+"FT300 Extended Magazine"
+],
+[
+"Ammo",
+"FT300 6XC"
+],
+[
+"Ammo",
+"FT300 308"
+],
+[
+"Ammo",
+"FT300 22LR"
+],
+[
+"Ammo",
+"FT300 7.5"
+]
+]
+},
+{
+"id": "FT300 | Marksman Kit",
+"weapon": "FT300",
+"class": "SNIPER RIFLE",
+"name": "FT300 (Marksman Kit)",
+"lock": [
+"Other",
+"FT300 Extended Magazine"
+],
+"exclude": [
+[
+"Ammo",
+"FT300 6XC"
+],
+[
+"Ammo",
+"FT300 308"
+],
+[
+"Ammo",
+"FT300 22LR"
+],
+[
+"Ammo",
+"FT300 7.5"
+]
+]
+},
+{
+"id": "FT300 | 6XC",
+"weapon": "FT300",
+"class": "SNIPER RIFLE",
+"name": "FT300 (6XC)",
+"lock": [
+"Ammo",
+"FT300 6XC"
+],
+"exclude": [
+[
+"Other",
+"FT300 Extended Magazine"
+],
+[
+"Ammo",
+"FT300 308"
+],
+[
+"Ammo",
+"FT300 22LR"
+],
+[
+"Ammo",
+"FT300 7.5"
+]
+]
+},
+{
+"id": "FT300 | .308 Win.",
+"weapon": "FT300",
+"class": "SNIPER RIFLE",
+"name": "FT300 (.308 Win.)",
+"lock": [
+"Ammo",
+"FT300 308"
+],
+"exclude": [
+[
+"Other",
+"FT300 Extended Magazine"
+],
+[
+"Ammo",
+"FT300 6XC"
+],
+[
+"Ammo",
+"FT300 22LR"
+],
+[
+"Ammo",
+"FT300 7.5"
+]
+]
+},
+{
+"id": "FT300 | .22 LR",
+"weapon": "FT300",
+"class": "SNIPER RIFLE",
+"name": "FT300 (.22 LR)",
+"lock": [
+"Ammo",
+"FT300 22LR"
+],
+"exclude": [
+[
+"Other",
+"FT300 Extended Magazine"
+],
+[
+"Ammo",
+"FT300 6XC"
+],
+[
+"Ammo",
+"FT300 308"
+],
+[
+"Ammo",
+"FT300 7.5"
+]
+]
+},
+{
+"id": "FT300 | 7.5x55mm",
+"weapon": "FT300",
+"class": "SNIPER RIFLE",
+"name": "FT300 (7.5x55mm)",
+"lock": [
+"Ammo",
+"FT300 7.5"
+],
+"exclude": [
+[
+"Other",
+"FT300 Extended Magazine"
+],
+[
+"Ammo",
+"FT300 6XC"
+],
+[
+"Ammo",
+"FT300 308"
+],
+[
+"Ammo",
+"FT300 22LR"
+]
+]
+},
+{
+"id": "G11K2",
+"weapon": "G11K2",
+"class": "ASSAULT RIFLE",
+"name": "GERAT 90",
+"lock": null,
+"exclude": []
+},
+{
+"id": "G28",
+"weapon": "G28",
+"class": "DMR",
+"name": "M28 GDMR",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"G28 308 Conversion"
+]
+]
+},
+{
+"id": "G28 | .308 Win.",
+"weapon": "G28",
+"class": "DMR",
+"name": "M28 GDMR (.308 Win.)",
+"lock": [
+"Ammo",
+"G28 308 Conversion"
+],
+"exclude": []
+},
+{
+"id": "G3",
+"weapon": "G3",
+"class": "BATTLE RIFLE",
+"name": "STG-59H",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"G3 .45 ACP Conversion"
+]
+]
+},
+{
+"id": "G3 | .45 Super",
+"weapon": "G3",
+"class": "BATTLE RIFLE",
+"name": "STG-59H (.45 Super)",
+"lock": [
+"Ammo",
+"G3 .45 ACP Conversion"
+],
+"exclude": []
+},
+{
+"id": "G36",
+"weapon": "G36",
+"class": "ASSAULT RIFLE",
+"name": "AR36",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"G36 .300 Conversion"
+]
+]
+},
+{
+"id": "G36 | .300 BLK.",
+"weapon": "G36",
+"class": "ASSAULT RIFLE",
+"name": "AR36 (.300 BLK.)",
+"lock": [
+"Ammo",
+"G36 .300 Conversion"
+],
+"exclude": []
+},
+{
+"id": "G36C",
+"weapon": "G36C",
+"class": "PDW",
+"name": "AR36C",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"G36C .300 Conversion"
+]
+]
+},
+{
+"id": "G36C | .300 BLK.",
+"weapon": "G36C",
+"class": "PDW",
+"name": "AR36C (.300 BLK.)",
+"lock": [
+"Ammo",
+"G36C .300 Conversion"
+],
+"exclude": []
+},
+{
+"id": "G36K",
+"weapon": "G36K",
+"class": "CARBINE",
+"name": "AR36K",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"G36K .300 Conversion"
+]
+]
+},
+{
+"id": "G36K | .300 BLK.",
+"weapon": "G36K",
+"class": "CARBINE",
+"name": "AR36K (.300 BLK.)",
+"lock": [
+"Ammo",
+"G36K .300 Conversion"
+],
+"exclude": []
+},
+{
+"id": "G38",
+"weapon": "G38",
+"class": "ASSAULT RIFLE",
+"name": "M38A7",
+"lock": null,
+"exclude": []
+},
+{
+"id": "GB-22",
+"weapon": "GB-22",
+"class": "PISTOLS",
+"name": "GB-22",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"GB .50 AE Conversion"
+],
+[
+"Ammo",
+"GB 12G Conversion"
+],
+[
+"Ammo",
+"GB 10mm Conversion"
+]
+]
+},
+{
+"id": "GB-22 | .50 AE",
+"weapon": "GB-22",
+"class": "PISTOLS",
+"name": "GB-22 (.50 AE)",
+"lock": [
+"Ammo",
+"GB .50 AE Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"GB 12G Conversion"
+],
+[
+"Ammo",
+"GB 10mm Conversion"
+]
+]
+},
+{
+"id": "GB-22 | Minishells",
+"weapon": "GB-22",
+"class": "PISTOLS",
+"name": "GB-22 (Minishells)",
+"lock": [
+"Ammo",
+"GB 12G Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"GB .50 AE Conversion"
+],
+[
+"Ammo",
+"GB 10mm Conversion"
+]
+]
+},
+{
+"id": "GB-22 | 10mm Auto",
+"weapon": "GB-22",
+"class": "PISTOLS",
+"name": "GB-22 (10mm Auto)",
+"lock": [
+"Ammo",
+"GB 10mm Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"GB .50 AE Conversion"
+],
+[
+"Ammo",
+"GB 12G Conversion"
+]
+]
+},
+{
+"id": "GI M1",
+"weapon": "GI M1",
+"class": "PISTOLS",
+"name": "GI M1",
+"lock": null,
+"exclude": []
+},
+{
+"id": "GLOCK 17",
+"weapon": "GLOCK 17",
+"class": "PISTOLS",
+"name": "G17",
+"lock": null,
+"exclude": []
+},
+{
+"id": "GLOCK 18",
+"weapon": "GLOCK 18",
+"class": "MACHINE PISTOLS",
+"name": "G18C",
+"lock": null,
+"exclude": []
+},
+{
+"id": "GLOCK 21",
+"weapon": "GLOCK 21",
+"class": "PISTOLS",
+"name": "G21",
+"lock": null,
+"exclude": []
+},
+{
+"id": "GLOCK 23",
+"weapon": "GLOCK 23",
+"class": "PISTOLS",
+"name": "G23",
+"lock": null,
+"exclude": []
+},
+{
+"id": "GLOCK 40",
+"weapon": "GLOCK 40",
+"class": "PISTOLS",
+"name": "G40",
+"lock": null,
+"exclude": []
+},
+{
+"id": "GLOCK 50",
+"weapon": "GLOCK 50",
+"class": "PISTOLS",
+"name": "G50",
+"lock": null,
+"exclude": []
+},
+{
+"id": "GRIZZLY",
+"weapon": "GRIZZLY",
+"class": "PISTOLS",
+"name": "GRIZZLY",
+"lock": null,
+"exclude": []
+},
+{
+"id": "GROZA-1",
+"weapon": "GROZA-1",
+"class": "CARBINE",
+"name": "GROZA-1",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Groza 5.45 Conversion"
+],
+[
+"Ammo",
+"Groza 5.56 Conversion"
+]
+]
+},
+{
+"id": "GROZA-1 | 5.45x39mm",
+"weapon": "GROZA-1",
+"class": "CARBINE",
+"name": "GROZA-1 (5.45x39mm)",
+"lock": [
+"Ammo",
+"Groza 5.45 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Groza 5.56 Conversion"
+]
+]
+},
+{
+"id": "GROZA-1 | 5.56x45mm",
+"weapon": "GROZA-1",
+"class": "CARBINE",
+"name": "GROZA-1 (5.56x45mm)",
+"lock": [
+"Ammo",
+"Groza 5.56 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Groza 5.45 Conversion"
+]
+]
+},
+{
+"id": "GROZA-4",
+"weapon": "GROZA-4",
+"class": "CARBINE",
+"name": "GROZA-4",
+"lock": null,
+"exclude": []
+},
+{
+"id": "GSH-18",
+"weapon": "GSH-18",
+"class": "PISTOLS",
+"name": "GSH-18",
+"lock": null,
+"exclude": []
+},
+{
+"id": "GSP",
+"weapon": "GSP",
+"class": "PISTOLS",
+"name": "GSP",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"GSP 32 S&W"
+],
+[
+"Ammo",
+"GSP Rat Shot"
+]
+]
+},
+{
+"id": "GSP | .32 S&W",
+"weapon": "GSP",
+"class": "PISTOLS",
+"name": "GSP (.32 S&W)",
+"lock": [
+"Ammo",
+"GSP 32 S&W"
+],
+"exclude": [
+[
+"Ammo",
+"GSP Rat Shot"
+]
+]
+},
+{
+"id": "GSP | GSP Rat Shot",
+"weapon": "GSP",
+"class": "PISTOLS",
+"name": "GSP (GSP Rat Shot)",
+"lock": [
+"Ammo",
+"GSP Rat Shot"
+],
+"exclude": [
+[
+"Ammo",
+"GSP 32 S&W"
+]
+]
+},
+{
+"id": "GYROJET CARBINE",
+"weapon": "GYROJET CARBINE",
+"class": "CARBINE",
+"name": "GYROJET CARBINE",
+"lock": null,
+"exclude": [
+[
+"Other",
+"Gyrojet Full-Auto Conversion"
+],
+[
+"Ammo",
+"Gyrojet 12mm Rockets"
+]
+]
+},
+{
+"id": "GYROJET CARBINE | Automatic",
+"weapon": "GYROJET CARBINE",
+"class": "CARBINE",
+"name": "GYROJET CARBINE (Automatic)",
+"lock": [
+"Other",
+"Gyrojet Full-Auto Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Gyrojet 12mm Rockets"
+]
+]
+},
+{
+"id": "GYROJET CARBINE | 12mm Rocket",
+"weapon": "GYROJET CARBINE",
+"class": "CARBINE",
+"name": "GYROJET CARBINE (12mm Rocket)",
+"lock": [
+"Ammo",
+"Gyrojet 12mm Rockets"
+],
+"exclude": [
+[
+"Other",
+"Gyrojet Full-Auto Conversion"
+]
+]
+},
+{
+"id": "GYROJET MARK I",
+"weapon": "GYROJET MARK I",
+"class": "PISTOLS",
+"name": "GYROJET MARK I",
+"lock": null,
+"exclude": [
+[
+"Other",
+"Gyrojet Full-Auto Conversion"
+],
+[
+"Ammo",
+"Gyrojet 12mm Rockets"
+]
+]
+},
+{
+"id": "GYROJET MARK I | Automatic",
+"weapon": "GYROJET MARK I",
+"class": "PISTOLS",
+"name": "GYROJET MARK I (Automatic)",
+"lock": [
+"Other",
+"Gyrojet Full-Auto Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Gyrojet 12mm Rockets"
+]
+]
+},
+{
+"id": "GYROJET MARK I | 12mm Rocket",
+"weapon": "GYROJET MARK I",
+"class": "PISTOLS",
+"name": "GYROJET MARK I (12mm Rocket)",
+"lock": [
+"Ammo",
+"Gyrojet 12mm Rockets"
+],
+"exclude": [
+[
+"Other",
+"Gyrojet Full-Auto Conversion"
+]
+]
+},
+{
+"id": "HARDBALLER",
+"weapon": "HARDBALLER",
+"class": "PISTOLS",
+"name": "HARDBALLER",
+"lock": null,
+"exclude": []
+},
+{
+"id": "HCAR",
+"weapon": "HCAR",
+"class": "BATTLE RIFLE",
+"name": "HCAR",
+"lock": null,
+"exclude": [
+[
+"Other",
+"HCAR Open bolt"
+]
+]
+},
+{
+"id": "HCAR | HCAR Open Bolt",
+"weapon": "HCAR",
+"class": "BATTLE RIFLE",
+"name": "HCAR (HCAR Open Bolt)",
+"lock": [
+"Other",
+"HCAR Open bolt"
+],
+"exclude": []
+},
+{
+"id": "HECATE II",
+"weapon": "HECATE II",
+"class": "SNIPER RIFLE",
+"name": "HECATE II",
+"lock": null,
+"exclude": []
+},
+{
+"id": "HENRY 45-70",
+"weapon": "HENRY 45-70",
+"class": "BATTLE RIFLE",
+"name": "HENRY 45-70",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Henry Big Boy Conversion"
+],
+[
+"Ammo",
+"Henry 30-30 Conversion"
+],
+[
+"Ammo",
+"Henry 410 Conversion"
+]
+]
+},
+{
+"id": "HENRY 45-70 | .357 Magnum",
+"weapon": "HENRY 45-70",
+"class": "BATTLE RIFLE",
+"name": "HENRY 45-70 (.357 Magnum)",
+"lock": [
+"Ammo",
+"Henry Big Boy Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Henry 30-30 Conversion"
+],
+[
+"Ammo",
+"Henry 410 Conversion"
+]
+]
+},
+{
+"id": "HENRY 45-70 | .30-30",
+"weapon": "HENRY 45-70",
+"class": "BATTLE RIFLE",
+"name": "HENRY 45-70 (.30-30)",
+"lock": [
+"Ammo",
+"Henry 30-30 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Henry Big Boy Conversion"
+],
+[
+"Ammo",
+"Henry 410 Conversion"
+]
+]
+},
+{
+"id": "HENRY 45-70 | .410 Bore",
+"weapon": "HENRY 45-70",
+"class": "BATTLE RIFLE",
+"name": "HENRY 45-70 (.410 Bore)",
+"lock": [
+"Ammo",
+"Henry 410 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Henry Big Boy Conversion"
+],
+[
+"Ammo",
+"Henry 30-30 Conversion"
+]
+]
+},
+{
+"id": "HK21",
+"weapon": "HK21",
+"class": "LMG",
+"name": "MG80",
+"lock": null,
+"exclude": []
+},
+{
+"id": "HK337",
+"weapon": "HK337",
+"class": "CARBINE",
+"name": "M337",
+"lock": null,
+"exclude": []
+},
+{
+"id": "HK416",
+"weapon": "HK416",
+"class": "ASSAULT RIFLE",
+"name": "M416",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"HK337 .300 Conversion"
+]
+]
+},
+{
+"id": "HK416 | 6.8x43mm SPC",
+"weapon": "HK416",
+"class": "ASSAULT RIFLE",
+"name": "M416 (6.8x43mm SPC)",
+"lock": [
+"Ammo",
+"HK337 .300 Conversion"
+],
+"exclude": []
+},
+{
+"id": "HK416C",
+"weapon": "HK416C",
+"class": "PDW",
+"name": "M416C",
+"lock": null,
+"exclude": []
+},
+{
+"id": "HK417",
+"weapon": "HK417",
+"class": "BATTLE RIFLE",
+"name": "M417A2",
+"lock": null,
+"exclude": []
+},
+{
+"id": "HK51B",
+"weapon": "HK51B",
+"class": "CARBINE",
+"name": "MG89B",
+"lock": null,
+"exclude": []
+},
+{
+"id": "HONEY BADGER",
+"weapon": "HONEY BADGER",
+"class": "PDW",
+"name": "HONEY BADGER",
+"lock": null,
+"exclude": []
+},
+{
+"id": "HOWA TYPE 20",
+"weapon": "HOWA TYPE 20",
+"class": "ASSAULT RIFLE",
+"name": "TYPE 20",
+"lock": null,
+"exclude": []
+},
+{
+"id": "I MP-9",
+"weapon": "I MP-9",
+"class": "PDW",
+"name": "MP-9",
+"lock": null,
+"exclude": []
+},
+{
+"id": "IA2 AR",
+"weapon": "IA2 AR",
+"class": "ASSAULT RIFLE",
+"name": "IA2 AR",
+"lock": null,
+"exclude": []
+},
+{
+"id": "IA2 BR",
+"weapon": "IA2 BR",
+"class": "BATTLE RIFLE",
+"name": "IA2 BR",
+"lock": null,
+"exclude": []
+},
+{
+"id": "IA2 SMG",
+"weapon": "IA2 SMG",
+"class": "PDW",
+"name": "IA2 SMG",
+"lock": null,
+"exclude": []
+},
+{
+"id": "INTERVENTION",
+"weapon": "INTERVENTION",
+"class": "SNIPER RIFLE",
+"name": "INTERVENTION",
+"lock": null,
+"exclude": []
+},
+{
+"id": "ITHACA 37",
+"weapon": "ITHACA 37",
+"class": "SHOTGUN",
+"name": "M37 12G",
+"lock": null,
+"exclude": []
+},
+{
+"id": "IZHEVSK PB",
+"weapon": "IZHEVSK PB",
+"class": "PISTOLS",
+"name": "IZHEVSK PB",
+"lock": null,
+"exclude": []
+},
+{
+"id": "JUDGE",
+"weapon": "JUDGE",
+"class": "REVOLVERS",
+"name": "JUDGE",
+"lock": null,
+"exclude": []
+},
+{
+"id": "JUGGUN",
+"weapon": "JUGGUN",
+"class": "LMG",
+"name": "JUGGUN",
+"lock": null,
+"exclude": []
+},
+{
+"id": "JURY",
+"weapon": "JURY",
+"class": "CARBINE",
+"name": "JURY",
+"lock": null,
+"exclude": []
+},
+{
+"id": "K14",
+"weapon": "K14",
+"class": "SNIPER RIFLE",
+"name": "K14",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"K14 .308 Winchester"
+]
+]
+},
+{
+"id": "K14 | .308 Win.",
+"weapon": "K14",
+"class": "SNIPER RIFLE",
+"name": "K14 (.308 Win.)",
+"lock": [
+"Ammo",
+"K14 .308 Winchester"
+],
+"exclude": []
+},
+{
+"id": "K1A",
+"weapon": "K1A",
+"class": "CARBINE",
+"name": "K1A",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"K1A 7.62x39 Conversion"
+]
+]
+},
+{
+"id": "K1A | 7.62x39mm",
+"weapon": "K1A",
+"class": "CARBINE",
+"name": "K1A (7.62x39mm)",
+"lock": [
+"Ammo",
+"K1A 7.62x39 Conversion"
+],
+"exclude": []
+},
+{
+"id": "K2",
+"weapon": "K2",
+"class": "ASSAULT RIFLE",
+"name": "K2",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"K2 7.62x39 Conversion"
+]
+]
+},
+{
+"id": "K2 | 7.62x39mm",
+"weapon": "K2",
+"class": "ASSAULT RIFLE",
+"name": "K2 (7.62x39mm)",
+"lock": [
+"Ammo",
+"K2 7.62x39 Conversion"
+],
+"exclude": []
+},
+{
+"id": "K7",
+"weapon": "K7",
+"class": "PDW",
+"name": "K7",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"K7 5.56x45 Conversion"
+]
+]
+},
+{
+"id": "K7 | 5.56x45mm",
+"weapon": "K7",
+"class": "PDW",
+"name": "K7 (5.56x45mm)",
+"lock": [
+"Ammo",
+"K7 5.56x45 Conversion"
+],
+"exclude": []
+},
+{
+"id": "KAC SRR",
+"weapon": "KAC SRR",
+"class": "CARBINE",
+"name": "R SQUARED",
+"lock": null,
+"exclude": []
+},
+{
+"id": "KG-99",
+"weapon": "KG-99",
+"class": "PISTOLS",
+"name": "KG-99",
+"lock": null,
+"exclude": []
+},
+{
+"id": "KORD-R",
+"weapon": "KORD-R",
+"class": "LMG",
+"name": "KORD-R",
+"lock": null,
+"exclude": []
+},
+{
+"id": "KRINKOV",
+"weapon": "KRINKOV",
+"class": "PDW",
+"name": "AKS-74U",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"KOV 9mm Conversion"
+],
+[
+"Ammo",
+"KOV 7.62 Conversion"
+]
+]
+},
+{
+"id": "KRINKOV | 9x19mm",
+"weapon": "KRINKOV",
+"class": "PDW",
+"name": "AKS-74U (9x19mm)",
+"lock": [
+"Ammo",
+"KOV 9mm Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"KOV 7.62 Conversion"
+]
+]
+},
+{
+"id": "KRINKOV | 7.62x39mm",
+"weapon": "KRINKOV",
+"class": "PDW",
+"name": "AKS-74U (7.62x39mm)",
+"lock": [
+"Ammo",
+"KOV 7.62 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"KOV 9mm Conversion"
+]
+]
+},
+{
+"id": "KRISS VECTOR",
+"weapon": "KRISS VECTOR",
+"class": "PDW",
+"name": "VECTOR 45",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Vector 357 Conversion"
+],
+[
+"Ammo",
+"Vector 9mm Conversion"
+],
+[
+"Ammo",
+"Vector .22LR Conversion"
+]
+]
+},
+{
+"id": "KRISS VECTOR | .357 SIG",
+"weapon": "KRISS VECTOR",
+"class": "PDW",
+"name": "VECTOR 45 (.357 SIG)",
+"lock": [
+"Ammo",
+"Vector 357 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Vector 9mm Conversion"
+],
+[
+"Ammo",
+"Vector .22LR Conversion"
+]
+]
+},
+{
+"id": "KRISS VECTOR | 9x19mm",
+"weapon": "KRISS VECTOR",
+"class": "PDW",
+"name": "VECTOR 45 (9x19mm)",
+"lock": [
+"Ammo",
+"Vector 9mm Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Vector 357 Conversion"
+],
+[
+"Ammo",
+"Vector .22LR Conversion"
+]
+]
+},
+{
+"id": "KRISS VECTOR | .22 LR",
+"weapon": "KRISS VECTOR",
+"class": "PDW",
+"name": "VECTOR 45 (.22 LR)",
+"lock": [
+"Ammo",
+"Vector .22LR Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Vector 357 Conversion"
+],
+[
+"Ammo",
+"Vector 9mm Conversion"
+]
+]
+},
+{
+"id": "KS-23M",
+"weapon": "KS-23M",
+"class": "SHOTGUN",
+"name": "KS-23M",
+"lock": null,
+"exclude": []
+},
+{
+"id": "KSG 12",
+"weapon": "KSG 12",
+"class": "SHOTGUN",
+"name": "KSG 12",
+"lock": null,
+"exclude": []
+},
+{
+"id": "L115A3",
+"weapon": "L115A3",
+"class": "SNIPER RIFLE",
+"name": "AWM",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+".338 Norma"
+],
+[
+"Ammo",
+"AWM .308 Conversion"
+]
+]
+},
+{
+"id": "L115A3 | .338 Norma",
+"weapon": "L115A3",
+"class": "SNIPER RIFLE",
+"name": "AWM (.338 Norma)",
+"lock": [
+"Ammo",
+".338 Norma"
+],
+"exclude": [
+[
+"Ammo",
+"AWM .308 Conversion"
+]
+]
+},
+{
+"id": "L115A3 | .308 Win",
+"weapon": "L115A3",
+"class": "SNIPER RIFLE",
+"name": "AWM (.308 Win)",
+"lock": [
+"Ammo",
+"AWM .308 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+".338 Norma"
+]
+]
+},
+{
+"id": "L22",
+"weapon": "L22",
+"class": "CARBINE",
+"name": "L22A2",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SA80 .22 LR"
+]
+]
+},
+{
+"id": "L22 | .22 LR",
+"weapon": "L22",
+"class": "CARBINE",
+"name": "L22A2 (.22 LR)",
+"lock": [
+"Ammo",
+"SA80 .22 LR"
+],
+"exclude": []
+},
+{
+"id": "L2A3",
+"weapon": "L2A3",
+"class": "PDW",
+"name": "L2A3",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"P.A.W.S. 45 Conversion"
+]
+]
+},
+{
+"id": "L2A3 | .45 ACP",
+"weapon": "L2A3",
+"class": "PDW",
+"name": "L2A3 (.45 ACP)",
+"lock": [
+"Ammo",
+"P.A.W.S. 45 Conversion"
+],
+"exclude": []
+},
+{
+"id": "L85A2",
+"weapon": "L85A2",
+"class": "ASSAULT RIFLE",
+"name": "L85A2",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SA80 .22 LR"
+]
+]
+},
+{
+"id": "L85A2 | .22 LR",
+"weapon": "L85A2",
+"class": "ASSAULT RIFLE",
+"name": "L85A2 (.22 LR)",
+"lock": [
+"Ammo",
+"SA80 .22 LR"
+],
+"exclude": []
+},
+{
+"id": "L85A3",
+"weapon": "L85A3",
+"class": "ASSAULT RIFLE",
+"name": "L85A3",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SA80 .22 LR"
+]
+]
+},
+{
+"id": "L85A3 | .22 LR",
+"weapon": "L85A3",
+"class": "ASSAULT RIFLE",
+"name": "L85A3 (.22 LR)",
+"lock": [
+"Ammo",
+"SA80 .22 LR"
+],
+"exclude": []
+},
+{
+"id": "L86 LSW",
+"weapon": "L86 LSW",
+"class": "LMG",
+"name": "L86A2 LSW",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SA80 .22 LR"
+]
+]
+},
+{
+"id": "L86 LSW | .22 LR",
+"weapon": "L86 LSW",
+"class": "LMG",
+"name": "L86A2 LSW (.22 LR)",
+"lock": [
+"Ammo",
+"SA80 .22 LR"
+],
+"exclude": []
+},
+{
+"id": "LUTY",
+"weapon": "LUTY",
+"class": "PDW",
+"name": "LUTY",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M107",
+"weapon": "M107",
+"class": "SNIPER RIFLE",
+"name": "M82A1",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M110A1",
+"weapon": "M110A1",
+"class": "SNIPER RIFLE",
+"name": "M110A1 CSASS",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M14 BR",
+"weapon": "M14 BR",
+"class": "BATTLE RIFLE",
+"name": "M14",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"M14 6.5"
+]
+]
+},
+{
+"id": "M14 BR | 6.5 Creedmoor",
+"weapon": "M14 BR",
+"class": "BATTLE RIFLE",
+"name": "M14 (6.5 Creedmoor)",
+"lock": [
+"Ammo",
+"M14 6.5"
+],
+"exclude": []
+},
+{
+"id": "M14 DMR",
+"weapon": "M14 DMR",
+"class": "DMR",
+"name": "M21",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"M21 6.5"
+]
+]
+},
+{
+"id": "M14 DMR | 6.5 Creedmoor",
+"weapon": "M14 DMR",
+"class": "DMR",
+"name": "M21 (6.5 Creedmoor)",
+"lock": [
+"Ammo",
+"M21 6.5"
+],
+"exclude": []
+},
+{
+"id": "M16A1",
+"weapon": "M16A1",
+"class": "ASSAULT RIFLE",
+"name": "M16A1",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M16A3",
+"weapon": "M16A3",
+"class": "ASSAULT RIFLE",
+"name": "M16A3",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+[
+"Ammo",
+"AR 25-45 Conversion"
+]
+]
+},
+{
+"id": "M16A3 | 6.5 GRENDEL",
+"weapon": "M16A3",
+"class": "ASSAULT RIFLE",
+"name": "M16A3 (6.5 GRENDEL)",
+"lock": [
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 25-45 Conversion"
+]
+]
+},
+{
+"id": "M16A3 | .25-45 Sharps",
+"weapon": "M16A3",
+"class": "ASSAULT RIFLE",
+"name": "M16A3 (.25-45 Sharps)",
+"lock": [
+"Ammo",
+"AR 25-45 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+]
+]
+},
+{
+"id": "M16A4",
+"weapon": "M16A4",
+"class": "ASSAULT RIFLE",
+"name": "M16A4",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+[
+"Ammo",
+"AR 25-45 Conversion"
+]
+]
+},
+{
+"id": "M16A4 | 6.5 GRENDEL",
+"weapon": "M16A4",
+"class": "ASSAULT RIFLE",
+"name": "M16A4 (6.5 GRENDEL)",
+"lock": [
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 25-45 Conversion"
+]
+]
+},
+{
+"id": "M16A4 | .25-45 Sharps",
+"weapon": "M16A4",
+"class": "ASSAULT RIFLE",
+"name": "M16A4 (.25-45 Sharps)",
+"lock": [
+"Ammo",
+"AR 25-45 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+]
+]
+},
+{
+"id": "M17",
+"weapon": "M17",
+"class": "PISTOLS",
+"name": "M17",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M1903",
+"weapon": "M1903",
+"class": "SNIPER RIFLE",
+"name": "M1903",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Pedersen Device"
+]
+]
+},
+{
+"id": "M1903 | Pedersen Device",
+"weapon": "M1903",
+"class": "SNIPER RIFLE",
+"name": "M1903 (Pedersen Device)",
+"lock": [
+"Ammo",
+"Pedersen Device"
+],
+"exclude": []
+},
+{
+"id": "M1911",
+"weapon": "M1911",
+"class": "PISTOLS",
+"name": "M1911A1",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"M1911 .38 Super"
+],
+[
+"Ammo",
+"M1911 .22LR Conversion"
+],
+[
+"Ammo",
+"M1911 Dart Conversion"
+]
+]
+},
+{
+"id": "M1911 | .38 Super",
+"weapon": "M1911",
+"class": "PISTOLS",
+"name": "M1911A1 (.38 Super)",
+"lock": [
+"Ammo",
+"M1911 .38 Super"
+],
+"exclude": [
+[
+"Ammo",
+"M1911 .22LR Conversion"
+],
+[
+"Ammo",
+"M1911 Dart Conversion"
+]
+]
+},
+{
+"id": "M1911 | Ratshot",
+"weapon": "M1911",
+"class": "PISTOLS",
+"name": "M1911A1 (Ratshot)",
+"lock": [
+"Ammo",
+"M1911 .22LR Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"M1911 .38 Super"
+],
+[
+"Ammo",
+"M1911 Dart Conversion"
+]
+]
+},
+{
+"id": "M1911 | Dart",
+"weapon": "M1911",
+"class": "PISTOLS",
+"name": "M1911A1 (Dart)",
+"lock": [
+"Ammo",
+"M1911 Dart Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"M1911 .38 Super"
+],
+[
+"Ammo",
+"M1911 .22LR Conversion"
+]
+]
+},
+{
+"id": "M1918A2",
+"weapon": "M1918A2",
+"class": "LMG",
+"name": "M1918A2",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M2011",
+"weapon": "M2011",
+"class": "PISTOLS",
+"name": "M2011",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M231",
+"weapon": "M231",
+"class": "ASSAULT RIFLE",
+"name": "M231",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"M855 Specialty Conversion"
+]
+]
+},
+{
+"id": "M231 | M855",
+"weapon": "M231",
+"class": "ASSAULT RIFLE",
+"name": "M231 (M855)",
+"lock": [
+"Ammo",
+"M855 Specialty Conversion"
+],
+"exclude": []
+},
+{
+"id": "M249 SAW",
+"weapon": "M249 SAW",
+"class": "LMG",
+"name": "M249 SAW",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M27 IAR",
+"weapon": "M27 IAR",
+"class": "LMG",
+"name": "M27 IAR",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M3822",
+"weapon": "M3822",
+"class": "PISTOLS",
+"name": "AF2011-A1",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"M3822 Dart Conversion"
+]
+]
+},
+{
+"id": "M3822 | Double Dart",
+"weapon": "M3822",
+"class": "PISTOLS",
+"name": "AF2011-A1 (Double Dart)",
+"lock": [
+"Ammo",
+"M3822 Dart Conversion"
+],
+"exclude": []
+},
+{
+"id": "M3A1",
+"weapon": "M3A1",
+"class": "PDW",
+"name": "M3A1",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M4",
+"weapon": "M4",
+"class": "CARBINE",
+"name": "M4",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+[
+"Ammo",
+"AR 25-45 Conversion"
+]
+]
+},
+{
+"id": "M4 | 6.5 GRENDEL",
+"weapon": "M4",
+"class": "CARBINE",
+"name": "M4 (6.5 GRENDEL)",
+"lock": [
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 25-45 Conversion"
+]
+]
+},
+{
+"id": "M4 | .25-45 Sharps",
+"weapon": "M4",
+"class": "CARBINE",
+"name": "M4 (.25-45 Sharps)",
+"lock": [
+"Ammo",
+"AR 25-45 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+]
+]
+},
+{
+"id": "M45A1",
+"weapon": "M45A1",
+"class": "PISTOLS",
+"name": "M45A1",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"M45A1 Dart Conversion"
+]
+]
+},
+{
+"id": "M45A1 | Dart",
+"weapon": "M45A1",
+"class": "PISTOLS",
+"name": "M45A1 (Dart)",
+"lock": [
+"Ammo",
+"M45A1 Dart Conversion"
+],
+"exclude": []
+},
+{
+"id": "M4A1",
+"weapon": "M4A1",
+"class": "CARBINE",
+"name": "M4A1",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+[
+"Ammo",
+"AR 25-45 Conversion"
+]
+]
+},
+{
+"id": "M4A1 | 6.5 GRENDEL",
+"weapon": "M4A1",
+"class": "CARBINE",
+"name": "M4A1 (6.5 GRENDEL)",
+"lock": [
+"Ammo",
+"AR 7.62x39 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 25-45 Conversion"
+]
+]
+},
+{
+"id": "M4A1 | .25-45 Sharps",
+"weapon": "M4A1",
+"class": "CARBINE",
+"name": "M4A1 (.25-45 Sharps)",
+"lock": [
+"Ammo",
+"AR 25-45 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"AR 7.62x39 Conversion"
+]
+]
+},
+{
+"id": "M60",
+"weapon": "M60",
+"class": "LMG",
+"name": "M60E6",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M79 THUMPER",
+"weapon": "M79 THUMPER",
+"class": "OTHER",
+"name": "M79 THUMPER",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M9",
+"weapon": "M9",
+"class": "PISTOLS",
+"name": "M9",
+"lock": null,
+"exclude": []
+},
+{
+"id": "M93R",
+"weapon": "M93R",
+"class": "MACHINE PISTOLS",
+"name": "93R",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MAC10",
+"weapon": "MAC10",
+"class": "PDW",
+"name": "MAC-10",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Mac10 9mm Conversion"
+]
+]
+},
+{
+"id": "MAC10 | 9x19mm",
+"weapon": "MAC10",
+"class": "PDW",
+"name": "MAC-10 (9x19mm)",
+"lock": [
+"Ammo",
+"Mac10 9mm Conversion"
+],
+"exclude": []
+},
+{
+"id": "MAC11",
+"weapon": "MAC11",
+"class": "MACHINE PISTOLS",
+"name": "MAC-11",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MAKAROV PM",
+"weapon": "MAKAROV PM",
+"class": "PISTOLS",
+"name": "MAKAROV PM",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MATEBA 6",
+"weapon": "MATEBA 6",
+"class": "REVOLVERS",
+"name": "MATEBA 6",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Mateba 6 .454 Casull"
+]
+]
+},
+{
+"id": "MATEBA 6 | .454 Casull",
+"weapon": "MATEBA 6",
+"class": "REVOLVERS",
+"name": "MATEBA 6 (.454 Casull)",
+"lock": [
+"Ammo",
+"Mateba 6 .454 Casull"
+],
+"exclude": []
+},
+{
+"id": "MAX-11/15",
+"weapon": "MAX-11/15",
+"class": "ASSAULT RIFLE",
+"name": "MAC-15",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AR 25-45 Conversion"
+]
+]
+},
+{
+"id": "MAX-11/15 | .25-45 Sharps",
+"weapon": "MAX-11/15",
+"class": "ASSAULT RIFLE",
+"name": "MAC-15 (.25-45 Sharps)",
+"lock": [
+"Ammo",
+"AR 25-45 Conversion"
+],
+"exclude": []
+},
+{
+"id": "MAX31",
+"weapon": "MAX31",
+"class": "PDW",
+"name": "MAC-31",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MC51SD",
+"weapon": "MC51SD",
+"class": "CARBINE",
+"name": "STG-89C",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MCX RATTLER",
+"weapon": "MCX RATTLER",
+"class": "PDW",
+"name": "RATTLER",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"RATTLER 7.62x39"
+]
+]
+},
+{
+"id": "MCX RATTLER | 7.62x39mm",
+"weapon": "MCX RATTLER",
+"class": "PDW",
+"name": "RATTLER (7.62x39mm)",
+"lock": [
+"Ammo",
+"RATTLER 7.62x39"
+],
+"exclude": []
+},
+{
+"id": "MCX SPEAR",
+"weapon": "MCX SPEAR",
+"class": "BATTLE RIFLE",
+"name": "M7 NGSW",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"MCX Spear 7.62x51"
+],
+[
+"Ammo",
+"MCX Spear 6.5 Creedmoor"
+]
+]
+},
+{
+"id": "MCX SPEAR | 7.62x51mm",
+"weapon": "MCX SPEAR",
+"class": "BATTLE RIFLE",
+"name": "M7 NGSW (7.62x51mm)",
+"lock": [
+"Ammo",
+"MCX Spear 7.62x51"
+],
+"exclude": [
+[
+"Ammo",
+"MCX Spear 6.5 Creedmoor"
+]
+]
+},
+{
+"id": "MCX SPEAR | 6.5mm",
+"weapon": "MCX SPEAR",
+"class": "BATTLE RIFLE",
+"name": "M7 NGSW (6.5mm)",
+"lock": [
+"Ammo",
+"MCX Spear 6.5 Creedmoor"
+],
+"exclude": [
+[
+"Ammo",
+"MCX Spear 7.62x51"
+]
+]
+},
+{
+"id": "MCX VIRTUS",
+"weapon": "MCX VIRTUS",
+"class": "CARBINE",
+"name": "VIRTUS",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"VIRTUS 5.56"
+]
+]
+},
+{
+"id": "MCX VIRTUS | 5.56x45mm",
+"weapon": "MCX VIRTUS",
+"class": "CARBINE",
+"name": "VIRTUS (5.56x45mm)",
+"lock": [
+"Ammo",
+"VIRTUS 5.56"
+],
+"exclude": []
+},
+{
+"id": "MG36",
+"weapon": "MG36",
+"class": "LMG",
+"name": "IAR36",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"MG36 .300 Conversion"
+]
+]
+},
+{
+"id": "MG36 | .300 BLK.",
+"weapon": "MG36",
+"class": "LMG",
+"name": "IAR36 (.300 BLK.)",
+"lock": [
+"Ammo",
+"MG36 .300 Conversion"
+],
+"exclude": []
+},
+{
+"id": "MG3KWS",
+"weapon": "MG3KWS",
+"class": "LMG",
+"name": "MG3KWS",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MG42",
+"weapon": "MG42",
+"class": "LMG",
+"name": "MG42",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MGV-176",
+"weapon": "MGV-176",
+"class": "LMG",
+"name": "MGV-176",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MICRO UZI",
+"weapon": "MICRO UZI",
+"class": "MACHINE PISTOLS",
+"name": "MICRO UZI",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"MUZI Strike-3"
+],
+[
+"Ammo",
+"MUZI 45 ACP"
+]
+]
+},
+{
+"id": "MICRO UZI | Strike-3",
+"weapon": "MICRO UZI",
+"class": "MACHINE PISTOLS",
+"name": "MICRO UZI (Strike-3)",
+"lock": [
+"Ammo",
+"MUZI Strike-3"
+],
+"exclude": [
+[
+"Ammo",
+"MUZI 45 ACP"
+]
+]
+},
+{
+"id": "MICRO UZI | .45 ACP",
+"weapon": "MICRO UZI",
+"class": "MACHINE PISTOLS",
+"name": "MICRO UZI (.45 ACP)",
+"lock": [
+"Ammo",
+"MUZI 45 ACP"
+],
+"exclude": [
+[
+"Ammo",
+"MUZI Strike-3"
+]
+]
+},
+{
+"id": "MINI FIX",
+"weapon": "MINI FIX",
+"class": "CARBINE",
+"name": "MINI FIX",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MK11",
+"weapon": "MK11",
+"class": "DMR",
+"name": "MK11 MOD 2",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"MK11 338 Conversion"
+],
+[
+"Ammo",
+"MK11 500 Conversion"
+],
+[
+"Ammo",
+"MK11 6.5 Conversion"
+]
+]
+},
+{
+"id": "MK11 | .338 Federal",
+"weapon": "MK11",
+"class": "DMR",
+"name": "MK11 MOD 2 (.338 Federal)",
+"lock": [
+"Ammo",
+"MK11 338 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"MK11 500 Conversion"
+],
+[
+"Ammo",
+"MK11 6.5 Conversion"
+]
+]
+},
+{
+"id": "MK11 | .500 Phantom",
+"weapon": "MK11",
+"class": "DMR",
+"name": "MK11 MOD 2 (.500 Phantom)",
+"lock": [
+"Ammo",
+"MK11 500 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"MK11 338 Conversion"
+],
+[
+"Ammo",
+"MK11 6.5 Conversion"
+]
+]
+},
+{
+"id": "MK11 | 6.5mm Creedmoor",
+"weapon": "MK11",
+"class": "DMR",
+"name": "MK11 MOD 2 (6.5mm Creedmoor)",
+"lock": [
+"Ammo",
+"MK11 6.5 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"MK11 338 Conversion"
+],
+[
+"Ammo",
+"MK11 500 Conversion"
+]
+]
+},
+{
+"id": "MK12 SPR",
+"weapon": "MK12 SPR",
+"class": "DMR",
+"name": "MK12 SPR",
+"lock": null,
+"exclude": [
+[
+"Barrel",
+"Long Barrel (DMR)"
+]
+]
+},
+{
+"id": "MK12 SPR | Marksman Barrel",
+"weapon": "MK12 SPR",
+"class": "DMR",
+"name": "MK12 SPR (Marksman Barrel)",
+"lock": [
+"Barrel",
+"Long Barrel (DMR)"
+],
+"exclude": []
+},
+{
+"id": "MOSIN NAGANT",
+"weapon": "MOSIN NAGANT",
+"class": "SNIPER RIFLE",
+"name": "MOSIN NAGANT",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"MOSIN 410"
+],
+[
+"Ammo",
+"Mosin 8mm Conversion"
+]
+]
+},
+{
+"id": "MOSIN NAGANT | .410 Bore",
+"weapon": "MOSIN NAGANT",
+"class": "SNIPER RIFLE",
+"name": "MOSIN NAGANT (.410 Bore)",
+"lock": [
+"Ammo",
+"MOSIN 410"
+],
+"exclude": [
+[
+"Ammo",
+"Mosin 8mm Conversion"
+]
+]
+},
+{
+"id": "MOSIN NAGANT | 8x50mmR",
+"weapon": "MOSIN NAGANT",
+"class": "SNIPER RIFLE",
+"name": "MOSIN NAGANT (8x50mmR)",
+"lock": [
+"Ammo",
+"Mosin 8mm Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"MOSIN 410"
+]
+]
+},
+{
+"id": "MP10",
+"weapon": "MP10",
+"class": "PDW",
+"name": "SMX-10",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MP1911",
+"weapon": "MP1911",
+"class": "MACHINE PISTOLS",
+"name": "MP1911",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"AWS 9mm Conversion"
+]
+]
+},
+{
+"id": "MP1911 | 9x19mm",
+"weapon": "MP1911",
+"class": "MACHINE PISTOLS",
+"name": "MP1911 (9x19mm)",
+"lock": [
+"Ammo",
+"AWS 9mm Conversion"
+],
+"exclude": []
+},
+{
+"id": "MP40",
+"weapon": "MP40",
+"class": "PDW",
+"name": "MP40",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MP412 REX",
+"weapon": "MP412 REX",
+"class": "REVOLVERS",
+"name": "MP412 REX",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MP5",
+"weapon": "MP5",
+"class": "PDW",
+"name": "SMX-9",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MP5/10",
+"weapon": "MP5/10",
+"class": "PDW",
+"name": "SMX-9/10",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"MP5 .40 Conversion"
+]
+]
+},
+{
+"id": "MP5/10 | .40 S&W",
+"weapon": "MP5/10",
+"class": "PDW",
+"name": "SMX-9/10 (.40 S&W)",
+"lock": [
+"Ammo",
+"MP5 .40 Conversion"
+],
+"exclude": []
+},
+{
+"id": "MP5K",
+"weapon": "MP5K",
+"class": "PDW",
+"name": "SMX-9K",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"MP5K 10mm Conversion"
+]
+]
+},
+{
+"id": "MP5K | 10mm Auto",
+"weapon": "MP5K",
+"class": "PDW",
+"name": "SMX-9K (10mm Auto)",
+"lock": [
+"Ammo",
+"MP5K 10mm Conversion"
+],
+"exclude": []
+},
+{
+"id": "MP5SD",
+"weapon": "MP5SD",
+"class": "PDW",
+"name": "SMX-9SD",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MP7",
+"weapon": "MP7",
+"class": "PDW",
+"name": "X46A2",
+"lock": null,
+"exclude": []
+},
+{
+"id": "MSBS B16",
+"weapon": "MSBS B16",
+"class": "ASSAULT RIFLE",
+"name": "MSBS-B",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"MSBS 7.62x39mm"
+]
+]
+},
+{
+"id": "MSBS B16 | 7.62x39mm",
+"weapon": "MSBS B16",
+"class": "ASSAULT RIFLE",
+"name": "MSBS-B (7.62x39mm)",
+"lock": [
+"Ammo",
+"MSBS 7.62x39mm"
+],
+"exclude": []
+},
+{
+"id": "MSBS C10",
+"weapon": "MSBS C10",
+"class": "CARBINE",
+"name": "MSBS-C",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"MSBS 7.62x39mm"
+]
+]
+},
+{
+"id": "MSBS C10 | 7.62x39mm",
+"weapon": "MSBS C10",
+"class": "CARBINE",
+"name": "MSBS-C (7.62x39mm)",
+"lock": [
+"Ammo",
+"MSBS 7.62x39mm"
+],
+"exclude": []
+},
+{
+"id": "MSG90",
+"weapon": "MSG90",
+"class": "DMR",
+"name": "JG-90",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"MSG90 308 Conversion"
+]
+]
+},
+{
+"id": "MSG90 | .308 Win.",
+"weapon": "MSG90",
+"class": "DMR",
+"name": "JG-90 (.308 Win.)",
+"lock": [
+"Ammo",
+"MSG90 308 Conversion"
+],
+"exclude": []
+},
+{
+"id": "MTS-569",
+"weapon": "MTS-569",
+"class": "CARBINE",
+"name": "MTS-569",
+"lock": null,
+"exclude": []
+},
+{
+"id": "NTW-20",
+"weapon": "NTW-20",
+"class": "SNIPER RIFLE",
+"name": "NTW-20",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"NTW 14.5 Conversion"
+],
+[
+"Ammo",
+"NTW 20 Conversion"
+]
+]
+},
+{
+"id": "NTW-20 | 14.5x114mm B-32",
+"weapon": "NTW-20",
+"class": "SNIPER RIFLE",
+"name": "NTW-20 (14.5x114mm B-32)",
+"lock": [
+"Ammo",
+"NTW 14.5 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"NTW 20 Conversion"
+]
+]
+},
+{
+"id": "NTW-20 | 20x110mm HS",
+"weapon": "NTW-20",
+"class": "SNIPER RIFLE",
+"name": "NTW-20 (20x110mm HS)",
+"lock": [
+"Ammo",
+"NTW 20 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"NTW 14.5 Conversion"
+]
+]
+},
+{
+"id": "OBREZ",
+"weapon": "OBREZ",
+"class": "OTHER",
+"name": "OBREZ",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"OBREZ 410"
+],
+[
+"Ammo",
+"Obrez 8mm Conversion"
+]
+]
+},
+{
+"id": "OBREZ | .410 Bore",
+"weapon": "OBREZ",
+"class": "OTHER",
+"name": "OBREZ (.410 Bore)",
+"lock": [
+"Ammo",
+"OBREZ 410"
+],
+"exclude": [
+[
+"Ammo",
+"Obrez 8mm Conversion"
+]
+]
+},
+{
+"id": "OBREZ | 8x50mmR",
+"weapon": "OBREZ",
+"class": "OTHER",
+"name": "OBREZ (8x50mmR)",
+"lock": [
+"Ammo",
+"Obrez 8mm Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"OBREZ 410"
+]
+]
+},
+{
+"id": "OTs-126",
+"weapon": "OTs-126",
+"class": "CARBINE",
+"name": "OTS-126",
+"lock": null,
+"exclude": []
+},
+{
+"id": "P90",
+"weapon": "P90",
+"class": "PDW",
+"name": "P90",
+"lock": null,
+"exclude": []
+},
+{
+"id": "PKM",
+"weapon": "PKM",
+"class": "LMG",
+"name": "PKM",
+"lock": null,
+"exclude": []
+},
+{
+"id": "PKP",
+"weapon": "PKP",
+"class": "LMG",
+"name": "PKP PECHENEG",
+"lock": null,
+"exclude": []
+},
+{
+"id": "PKP-B",
+"weapon": "PKP-B",
+"class": "CARBINE",
+"name": "PKP BYCHOK",
+"lock": null,
+"exclude": []
+},
+{
+"id": "PP-19 BIZON",
+"weapon": "PP-19 BIZON",
+"class": "PDW",
+"name": "PP-19 BIZON",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"BIZON 7.62 Conversion"
+],
+[
+"Ammo",
+"BIZON 9x18mm Conversion"
+]
+]
+},
+{
+"id": "PP-19 BIZON | 7.62x25mm",
+"weapon": "PP-19 BIZON",
+"class": "PDW",
+"name": "PP-19 BIZON (7.62x25mm)",
+"lock": [
+"Ammo",
+"BIZON 7.62 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"BIZON 9x18mm Conversion"
+]
+]
+},
+{
+"id": "PP-19 BIZON | 9x18mm",
+"weapon": "PP-19 BIZON",
+"class": "PDW",
+"name": "PP-19 BIZON (9x18mm)",
+"lock": [
+"Ammo",
+"BIZON 9x18mm Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"BIZON 7.62 Conversion"
+]
+]
+},
+{
+"id": "PP-2000",
+"weapon": "PP-2000",
+"class": "MACHINE PISTOLS",
+"name": "PP-2000",
+"lock": null,
+"exclude": []
+},
+{
+"id": "PPSH-41",
+"weapon": "PPSH-41",
+"class": "PDW",
+"name": "PPSH-41",
+"lock": null,
+"exclude": []
+},
+{
+"id": "QBU-88",
+"weapon": "QBU-88",
+"class": "DMR",
+"name": "QBU-88",
+"lock": null,
+"exclude": []
+},
+{
+"id": "QBZ-95",
+"weapon": "QBZ-95",
+"class": "ASSAULT RIFLE",
+"name": "QBZ-95",
+"lock": null,
+"exclude": []
+},
+{
+"id": "QBZ-97A",
+"weapon": "QBZ-97A",
+"class": "ASSAULT RIFLE",
+"name": "QBZ-97A",
+"lock": null,
+"exclude": []
+},
+{
+"id": "QJB-95 LSW",
+"weapon": "QJB-95 LSW",
+"class": "LMG",
+"name": "QJB-95 LSW",
+"lock": null,
+"exclude": []
+},
+{
+"id": "RAMA 1130",
+"weapon": "RAMA 1130",
+"class": "PDW",
+"name": "RAMA 1130",
+"lock": null,
+"exclude": []
+},
+{
+"id": "REAPR",
+"weapon": "REAPR",
+"class": "LMG",
+"name": "REAPR-338",
+"lock": null,
+"exclude": []
+},
+{
+"id": "REDHAWK 44",
+"weapon": "REDHAWK 44",
+"class": "REVOLVERS",
+"name": "RH-44",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Redhawk 45 Colt"
+]
+]
+},
+{
+"id": "REDHAWK 44 | .45 Long Colt",
+"weapon": "REDHAWK 44",
+"class": "REVOLVERS",
+"name": "RH-44 (.45 Long Colt)",
+"lock": [
+"Ammo",
+"Redhawk 45 Colt"
+],
+"exclude": []
+},
+{
+"id": "REGULATOR",
+"weapon": "REGULATOR",
+"class": "DMR",
+"name": "REGULATOR",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"REGULATOR 7.62x39"
+]
+]
+},
+{
+"id": "REGULATOR | 7.62x39mm",
+"weapon": "REGULATOR",
+"class": "DMR",
+"name": "REGULATOR (7.62x39mm)",
+"lock": [
+"Ammo",
+"REGULATOR 7.62x39"
+],
+"exclude": []
+},
+{
+"id": "REMINGTON 700",
+"weapon": "REMINGTON 700",
+"class": "SNIPER RIFLE",
+"name": "MODEL 700",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Remington 700 .32 ACP Adapter"
+]
+]
+},
+{
+"id": "REMINGTON 700 | .32 ACP",
+"weapon": "REMINGTON 700",
+"class": "SNIPER RIFLE",
+"name": "MODEL 700 (.32 ACP)",
+"lock": [
+"Ammo",
+"Remington 700 .32 ACP Adapter"
+],
+"exclude": []
+},
+{
+"id": "REMINGTON 870",
+"weapon": "REMINGTON 870",
+"class": "SHOTGUN",
+"name": "MODEL 870",
+"lock": null,
+"exclude": []
+},
+{
+"id": "RM277",
+"weapon": "RM277",
+"class": "BATTLE RIFLE",
+"name": "RM 277",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"RM277 8.6BLK Conversion"
+],
+[
+"Ammo",
+"RM277 7.62x51 Conversion"
+]
+]
+},
+{
+"id": "RM277 | 8.6 BLK",
+"weapon": "RM277",
+"class": "BATTLE RIFLE",
+"name": "RM 277 (8.6 BLK)",
+"lock": [
+"Ammo",
+"RM277 8.6BLK Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"RM277 7.62x51 Conversion"
+]
+]
+},
+{
+"id": "RM277 | 7.62x51mm",
+"weapon": "RM277",
+"class": "BATTLE RIFLE",
+"name": "RM 277 (7.62x51mm)",
+"lock": [
+"Ammo",
+"RM277 7.62x51 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"RM277 8.6BLK Conversion"
+]
+]
+},
+{
+"id": "RPK",
+"weapon": "RPK",
+"class": "LMG",
+"name": "RPK",
+"lock": null,
+"exclude": []
+},
+{
+"id": "RPK-16",
+"weapon": "RPK-16",
+"class": "LMG",
+"name": "RPK-16",
+"lock": null,
+"exclude": []
+},
+{
+"id": "RPK12",
+"weapon": "RPK12",
+"class": "LMG",
+"name": "RPK-12",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"RPK12 7.62 Conversion"
+]
+]
+},
+{
+"id": "RPK12 | 7.62x39mm",
+"weapon": "RPK12",
+"class": "LMG",
+"name": "RPK-12 (7.62x39mm)",
+"lock": [
+"Ammo",
+"RPK12 7.62 Conversion"
+],
+"exclude": []
+},
+{
+"id": "RPK74",
+"weapon": "RPK74",
+"class": "LMG",
+"name": "RPK-74",
+"lock": null,
+"exclude": []
+},
+{
+"id": "RSH-12",
+"weapon": "RSH-12",
+"class": "REVOLVERS",
+"name": "RSH-12",
+"lock": null,
+"exclude": []
+},
+{
+"id": "RUGER 1022",
+"weapon": "RUGER 1022",
+"class": "DMR",
+"name": "R-10/22",
+"lock": null,
+"exclude": []
+},
+{
+"id": "SA58 OSW",
+"weapon": "SA58 OSW",
+"class": "CARBINE",
+"name": "SA58 OSW",
+"lock": null,
+"exclude": []
+},
+{
+"id": "SA58 SPR",
+"weapon": "SA58 SPR",
+"class": "DMR",
+"name": "SA58 SPR",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SPR .308 Conv"
+],
+[
+"Ammo",
+"SA58 .243 Conversion"
+]
+]
+},
+{
+"id": "SA58 SPR | .308 Win.",
+"weapon": "SA58 SPR",
+"class": "DMR",
+"name": "SA58 SPR (.308 Win.)",
+"lock": [
+"Ammo",
+"SPR .308 Conv"
+],
+"exclude": [
+[
+"Ammo",
+"SA58 .243 Conversion"
+]
+]
+},
+{
+"id": "SA58 SPR | .243 Win.",
+"weapon": "SA58 SPR",
+"class": "DMR",
+"name": "SA58 SPR (.243 Win.)",
+"lock": [
+"Ammo",
+"SA58 .243 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"SPR .308 Conv"
+]
+]
+},
+{
+"id": "SAIGA SAR",
+"weapon": "SAIGA SAR",
+"class": "DMR",
+"name": "SAIGA SAR",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Saiga 545 Conversion"
+],
+[
+"Ammo",
+"Saiga 762 Conversion"
+],
+[
+"Ammo",
+"Saiga 223 Conversion"
+],
+[
+"Ammo",
+"Saiga 220 Russian Conversion"
+]
+]
+},
+{
+"id": "SAIGA SAR | 5.45x39mm",
+"weapon": "SAIGA SAR",
+"class": "DMR",
+"name": "SAIGA SAR (5.45x39mm)",
+"lock": [
+"Ammo",
+"Saiga 545 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Saiga 762 Conversion"
+],
+[
+"Ammo",
+"Saiga 223 Conversion"
+],
+[
+"Ammo",
+"Saiga 220 Russian Conversion"
+]
+]
+},
+{
+"id": "SAIGA SAR | 7.62x39mm",
+"weapon": "SAIGA SAR",
+"class": "DMR",
+"name": "SAIGA SAR (7.62x39mm)",
+"lock": [
+"Ammo",
+"Saiga 762 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Saiga 545 Conversion"
+],
+[
+"Ammo",
+"Saiga 223 Conversion"
+],
+[
+"Ammo",
+"Saiga 220 Russian Conversion"
+]
+]
+},
+{
+"id": "SAIGA SAR | .223 Rem",
+"weapon": "SAIGA SAR",
+"class": "DMR",
+"name": "SAIGA SAR (.223 Rem)",
+"lock": [
+"Ammo",
+"Saiga 223 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Saiga 545 Conversion"
+],
+[
+"Ammo",
+"Saiga 762 Conversion"
+],
+[
+"Ammo",
+"Saiga 220 Russian Conversion"
+]
+]
+},
+{
+"id": "SAIGA SAR | 5.6x39mm",
+"weapon": "SAIGA SAR",
+"class": "DMR",
+"name": "SAIGA SAR (5.6x39mm)",
+"lock": [
+"Ammo",
+"Saiga 220 Russian Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Saiga 545 Conversion"
+],
+[
+"Ammo",
+"Saiga 762 Conversion"
+],
+[
+"Ammo",
+"Saiga 223 Conversion"
+]
+]
+},
+{
+"id": "SAIGA-12",
+"weapon": "SAIGA-12",
+"class": "SHOTGUN",
+"name": "SAIGA-12",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"S-12 Full-Auto Conversion"
+],
+[
+"Ammo",
+"S-12 50 Conversion"
+]
+]
+},
+{
+"id": "SAIGA-12 | Full-Auto Conv.",
+"weapon": "SAIGA-12",
+"class": "SHOTGUN",
+"name": "SAIGA-12 (Full-Auto Conv.)",
+"lock": [
+"Ammo",
+"S-12 Full-Auto Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"S-12 50 Conversion"
+]
+]
+},
+{
+"id": "SAIGA-12 | .50 BMG",
+"weapon": "SAIGA-12",
+"class": "SHOTGUN",
+"name": "SAIGA-12 (.50 BMG)",
+"lock": [
+"Ammo",
+"S-12 50 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"S-12 Full-Auto Conversion"
+]
+]
+},
+{
+"id": "SAIGA-12U",
+"weapon": "SAIGA-12U",
+"class": "OTHER",
+"name": "SAIGA-12U",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"S-12 Full-Auto Conversion"
+],
+[
+"Ammo",
+"S-12U 50 Conversion"
+]
+]
+},
+{
+"id": "SAIGA-12U | Full-Auto Conv.",
+"weapon": "SAIGA-12U",
+"class": "OTHER",
+"name": "SAIGA-12U (Full-Auto Conv.)",
+"lock": [
+"Ammo",
+"S-12 Full-Auto Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"S-12U 50 Conversion"
+]
+]
+},
+{
+"id": "SAIGA-12U | .50 BMG",
+"weapon": "SAIGA-12U",
+"class": "OTHER",
+"name": "SAIGA-12U (.50 BMG)",
+"lock": [
+"Ammo",
+"S-12U 50 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"S-12 Full-Auto Conversion"
+]
+]
+},
+{
+"id": "SASS 308",
+"weapon": "SASS 308",
+"class": "OTHER",
+"name": "SASS 308",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SASS 358 Conversion"
+]
+]
+},
+{
+"id": "SASS 308 | .358 Win.",
+"weapon": "SASS 308",
+"class": "OTHER",
+"name": "SASS 308 (.358 Win.)",
+"lock": [
+"Ammo",
+"SASS 358 Conversion"
+],
+"exclude": []
+},
+{
+"id": "SAWED OFF",
+"weapon": "SAWED OFF",
+"class": "OTHER",
+"name": "SAWED OFF",
+"lock": null,
+"exclude": []
+},
+{
+"id": "SCAR HAMR",
+"weapon": "SCAR HAMR",
+"class": "LMG",
+"name": "HAMR IAR",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"HAMR 9mm Conversion"
+],
+[
+"Ammo",
+"HAMR 6.8SPC Conversion"
+]
+]
+},
+{
+"id": "SCAR HAMR | 9x19mm",
+"weapon": "SCAR HAMR",
+"class": "LMG",
+"name": "HAMR IAR (9x19mm)",
+"lock": [
+"Ammo",
+"HAMR 9mm Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"HAMR 6.8SPC Conversion"
+]
+]
+},
+{
+"id": "SCAR HAMR | 6.8x43mm SPC",
+"weapon": "SCAR HAMR",
+"class": "LMG",
+"name": "HAMR IAR (6.8x43mm SPC)",
+"lock": [
+"Ammo",
+"HAMR 6.8SPC Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"HAMR 9mm Conversion"
+]
+]
+},
+{
+"id": "SCAR PDW",
+"weapon": "SCAR PDW",
+"class": "PDW",
+"name": "MK16 SOCOM CQB",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SCAR PDW 9mm Conversion"
+],
+[
+"Ammo",
+"SCAR PDW 7.62 Conversion"
+]
+]
+},
+{
+"id": "SCAR PDW | 9x19mm",
+"weapon": "SCAR PDW",
+"class": "PDW",
+"name": "MK16 SOCOM CQB (9x19mm)",
+"lock": [
+"Ammo",
+"SCAR PDW 9mm Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"SCAR PDW 7.62 Conversion"
+]
+]
+},
+{
+"id": "SCAR PDW | 7.62x51mm",
+"weapon": "SCAR PDW",
+"class": "PDW",
+"name": "MK16 SOCOM CQB (7.62x51mm)",
+"lock": [
+"Ammo",
+"SCAR PDW 7.62 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"SCAR PDW 9mm Conversion"
+]
+]
+},
+{
+"id": "SCAR SC",
+"weapon": "SCAR SC",
+"class": "CARBINE",
+"name": "MK16 SOCOM SC",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SCAR SC 9mm Conversion"
+]
+]
+},
+{
+"id": "SCAR SC | 9x19mm",
+"weapon": "SCAR SC",
+"class": "CARBINE",
+"name": "MK16 SOCOM SC (9x19mm)",
+"lock": [
+"Ammo",
+"SCAR SC 9mm Conversion"
+],
+"exclude": []
+},
+{
+"id": "SCAR SSR",
+"weapon": "SCAR SSR",
+"class": "DMR",
+"name": "MK20 SSR",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SSR 6.5 Conversion"
+]
+]
+},
+{
+"id": "SCAR SSR | 6.5mm Creedmoor",
+"weapon": "SCAR SSR",
+"class": "DMR",
+"name": "MK20 SSR (6.5mm Creedmoor)",
+"lock": [
+"Ammo",
+"SSR 6.5 Conversion"
+],
+"exclude": []
+},
+{
+"id": "SCAR UL",
+"weapon": "SCAR UL",
+"class": "BATTLE RIFLE",
+"name": "MK17 ULTRALIGHT",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SCAR-H 7.62 Conversion"
+]
+]
+},
+{
+"id": "SCAR UL | 6.5 Creedmoor",
+"weapon": "SCAR UL",
+"class": "BATTLE RIFLE",
+"name": "MK17 ULTRALIGHT (6.5 Creedmoor)",
+"lock": [
+"Ammo",
+"SCAR-H 7.62 Conversion"
+],
+"exclude": []
+},
+{
+"id": "SCAR-H",
+"weapon": "SCAR-H",
+"class": "BATTLE RIFLE",
+"name": "MK17 SOCOM",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SCAR-H 6.8 SPC Conversion"
+],
+[
+"Ammo",
+"SCAR-H 7.62 Conversion"
+]
+]
+},
+{
+"id": "SCAR-H | 6.8x43mm SPC",
+"weapon": "SCAR-H",
+"class": "BATTLE RIFLE",
+"name": "MK17 SOCOM (6.8x43mm SPC)",
+"lock": [
+"Ammo",
+"SCAR-H 6.8 SPC Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"SCAR-H 7.62 Conversion"
+]
+]
+},
+{
+"id": "SCAR-H | 6.5 Creedmoor",
+"weapon": "SCAR-H",
+"class": "BATTLE RIFLE",
+"name": "MK17 SOCOM (6.5 Creedmoor)",
+"lock": [
+"Ammo",
+"SCAR-H 7.62 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"SCAR-H 6.8 SPC Conversion"
+]
+]
+},
+{
+"id": "SCAR-L",
+"weapon": "SCAR-L",
+"class": "ASSAULT RIFLE",
+"name": "MK16 SOCOM",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SCAR L 9mm Conversion"
+]
+]
+},
+{
+"id": "SCAR-L | 9x19mm",
+"weapon": "SCAR-L",
+"class": "ASSAULT RIFLE",
+"name": "MK16 SOCOM (9x19mm)",
+"lock": [
+"Ammo",
+"SCAR L 9mm Conversion"
+],
+"exclude": []
+},
+{
+"id": "SCX-12",
+"weapon": "SCX-12",
+"class": "SHOTGUN",
+"name": "SCX-12",
+"lock": null,
+"exclude": []
+},
+{
+"id": "SERBU SHOTGUN",
+"weapon": "SERBU SHOTGUN",
+"class": "OTHER",
+"name": "SUPER SHORTY",
+"lock": null,
+"exclude": []
+},
+{
+"id": "SFG 50",
+"weapon": "SFG 50",
+"class": "OTHER",
+"name": "sfg 50",
+"lock": null,
+"exclude": []
+},
+{
+"id": "SHAK-12",
+"weapon": "SHAK-12",
+"class": "BATTLE RIFLE",
+"name": "SHAK-12",
+"lock": null,
+"exclude": []
+},
+{
+"id": "SKORPION",
+"weapon": "SKORPION",
+"class": "MACHINE PISTOLS",
+"name": "\u0160KORPION VZ.61",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SKORP 9x18mm Conversion"
+],
+[
+"Ammo",
+"SKORP Rubber Bullets"
+],
+[
+"Ammo",
+"SKORP Rat Shot"
+]
+]
+},
+{
+"id": "SKORPION | 9x18mm",
+"weapon": "SKORPION",
+"class": "MACHINE PISTOLS",
+"name": "\u0160KORPION VZ.61 (9x18mm)",
+"lock": [
+"Ammo",
+"SKORP 9x18mm Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"SKORP Rubber Bullets"
+],
+[
+"Ammo",
+"SKORP Rat Shot"
+]
+]
+},
+{
+"id": "SKORPION | Rubber Bullets",
+"weapon": "SKORPION",
+"class": "MACHINE PISTOLS",
+"name": "\u0160KORPION VZ.61 (Rubber Bullets)",
+"lock": [
+"Ammo",
+"SKORP Rubber Bullets"
+],
+"exclude": [
+[
+"Ammo",
+"SKORP 9x18mm Conversion"
+],
+[
+"Ammo",
+"SKORP Rat Shot"
+]
+]
+},
+{
+"id": "SKORPION | Rat Shot",
+"weapon": "SKORPION",
+"class": "MACHINE PISTOLS",
+"name": "\u0160KORPION VZ.61 (Rat Shot)",
+"lock": [
+"Ammo",
+"SKORP Rat Shot"
+],
+"exclude": [
+[
+"Ammo",
+"SKORP 9x18mm Conversion"
+],
+[
+"Ammo",
+"SKORP Rubber Bullets"
+]
+]
+},
+{
+"id": "SKS",
+"weapon": "SKS",
+"class": "DMR",
+"name": "SKS",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"VPO .366 (Slugs)"
+],
+[
+"Ammo",
+"VPO .366 (Buckshot)"
+]
+]
+},
+{
+"id": "SKS | .366 TKM Polymer Slug",
+"weapon": "SKS",
+"class": "DMR",
+"name": "SKS (.366 TKM Polymer Slug)",
+"lock": [
+"Ammo",
+"VPO .366 (Slugs)"
+],
+"exclude": [
+[
+"Ammo",
+"VPO .366 (Buckshot)"
+]
+]
+},
+{
+"id": "SKS | .366 Shot",
+"weapon": "SKS",
+"class": "DMR",
+"name": "SKS (.366 Shot)",
+"lock": [
+"Ammo",
+"VPO .366 (Buckshot)"
+],
+"exclude": [
+[
+"Ammo",
+"VPO .366 (Slugs)"
+]
+]
+},
+{
+"id": "SL-8",
+"weapon": "SL-8",
+"class": "DMR",
+"name": "PL8",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SL-8 .300 Conversion"
+]
+]
+},
+{
+"id": "SL-8 | .300 Whisper",
+"weapon": "SL-8",
+"class": "DMR",
+"name": "PL8 (.300 Whisper)",
+"lock": [
+"Ammo",
+"SL-8 .300 Conversion"
+],
+"exclude": []
+},
+{
+"id": "SPAS-12",
+"weapon": "SPAS-12",
+"class": "SHOTGUN",
+"name": "SPAS-12",
+"lock": null,
+"exclude": []
+},
+{
+"id": "SPEAR LT",
+"weapon": "SPEAR LT",
+"class": "ASSAULT RIFLE",
+"name": "SPEAR LT",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SPEAR LT 5.56"
+]
+]
+},
+{
+"id": "SPEAR LT | 5.56x45mm",
+"weapon": "SPEAR LT",
+"class": "ASSAULT RIFLE",
+"name": "SPEAR LT (5.56x45mm)",
+"lock": [
+"Ammo",
+"SPEAR LT 5.56"
+],
+"exclude": []
+},
+{
+"id": "SR-3M",
+"weapon": "SR-3M",
+"class": "CARBINE",
+"name": "SR-3M",
+"lock": null,
+"exclude": []
+},
+{
+"id": "STAKEOUT",
+"weapon": "STAKEOUT",
+"class": "OTHER",
+"name": "STAKEOUT",
+"lock": null,
+"exclude": []
+},
+{
+"id": "STEVENS DB",
+"weapon": "STEVENS DB",
+"class": "SHOTGUN",
+"name": "STEVENS DB",
+"lock": null,
+"exclude": []
+},
+{
+"id": "STEYR SCOUT",
+"weapon": "STEYR SCOUT",
+"class": "SNIPER RIFLE",
+"name": "SCOUT RIFLE",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"376 SCOUT"
+]
+]
+},
+{
+"id": "STEYR SCOUT | 9.5x59mmRB",
+"weapon": "STEYR SCOUT",
+"class": "SNIPER RIFLE",
+"name": "SCOUT RIFLE (9.5x59mmRB)",
+"lock": [
+"Ammo",
+"376 SCOUT"
+],
+"exclude": []
+},
+{
+"id": "STG-44",
+"weapon": "STG-44",
+"class": "ASSAULT RIFLE",
+"name": "STG-44",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"556 STG"
+]
+]
+},
+{
+"id": "STG-44 | 5.56x45mm",
+"weapon": "STG-44",
+"class": "ASSAULT RIFLE",
+"name": "STG-44 (5.56x45mm)",
+"lock": [
+"Ammo",
+"556 STG"
+],
+"exclude": []
+},
+{
+"id": "STONER 96",
+"weapon": "STONER 96",
+"class": "LMG",
+"name": "STONER 96",
+"lock": null,
+"exclude": []
+},
+{
+"id": "SUGAR WEASEL",
+"weapon": "SUGAR WEASEL",
+"class": "CARBINE",
+"name": "SALTY WEASEL",
+"lock": null,
+"exclude": []
+},
+{
+"id": "SVK12E",
+"weapon": "SVK12E",
+"class": "DMR",
+"name": "SVK-12",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"SVK12E 7.62 Conversion"
+],
+[
+"Ammo",
+"SVK12E 12.7 Conversion"
+]
+]
+},
+{
+"id": "SVK12E | 7.62x51mm",
+"weapon": "SVK12E",
+"class": "DMR",
+"name": "SVK-12 (7.62x51mm)",
+"lock": [
+"Ammo",
+"SVK12E 7.62 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"SVK12E 12.7 Conversion"
+]
+]
+},
+{
+"id": "SVK12E | 12.7x55mm",
+"weapon": "SVK12E",
+"class": "DMR",
+"name": "SVK-12 (12.7x55mm)",
+"lock": [
+"Ammo",
+"SVK12E 12.7 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"SVK12E 7.62 Conversion"
+]
+]
+},
+{
+"id": "TAR-21",
+"weapon": "TAR-21",
+"class": "ASSAULT RIFLE",
+"name": "TAR-21",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"TAR Duplex Ammo"
+]
+]
+},
+{
+"id": "TAR-21 | Duplex",
+"weapon": "TAR-21",
+"class": "ASSAULT RIFLE",
+"name": "TAR-21 (Duplex)",
+"lock": [
+"Ammo",
+"TAR Duplex Ammo"
+],
+"exclude": []
+},
+{
+"id": "TEC-9",
+"weapon": "TEC-9",
+"class": "MACHINE PISTOLS",
+"name": "TEC-9",
+"lock": null,
+"exclude": []
+},
+{
+"id": "THE FIX",
+"weapon": "THE FIX",
+"class": "SNIPER RIFLE",
+"name": "THE FIX",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"TFIX 308"
+],
+[
+"Ammo",
+"TFIX 65Cree"
+]
+]
+},
+{
+"id": "THE FIX | .308 Win.",
+"weapon": "THE FIX",
+"class": "SNIPER RIFLE",
+"name": "THE FIX (.308 Win.)",
+"lock": [
+"Ammo",
+"TFIX 308"
+],
+"exclude": [
+[
+"Ammo",
+"TFIX 65Cree"
+]
+]
+},
+{
+"id": "THE FIX | 6.5 Creedmoor",
+"weapon": "THE FIX",
+"class": "SNIPER RIFLE",
+"name": "THE FIX (6.5 Creedmoor)",
+"lock": [
+"Ammo",
+"TFIX 65Cree"
+],
+"exclude": [
+[
+"Ammo",
+"TFIX 308"
+]
+]
+},
+{
+"id": "THUNDER",
+"weapon": "THUNDER",
+"class": "OTHER",
+"name": "THUNDER",
+"lock": null,
+"exclude": []
+},
+{
+"id": "TIMBERWOLF",
+"weapon": "TIMBERWOLF",
+"class": "SNIPER RIFLE",
+"name": "TIMBERWOLF",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Timberwolf .308"
+],
+[
+"Ammo",
+"Timberwolf .408"
+]
+]
+},
+{
+"id": "TIMBERWOLF | .308 Win.",
+"weapon": "TIMBERWOLF",
+"class": "SNIPER RIFLE",
+"name": "TIMBERWOLF (.308 Win.)",
+"lock": [
+"Ammo",
+"Timberwolf .308"
+],
+"exclude": [
+[
+"Ammo",
+"Timberwolf .408"
+]
+]
+},
+{
+"id": "TIMBERWOLF | .408 CheyTac",
+"weapon": "TIMBERWOLF",
+"class": "SNIPER RIFLE",
+"name": "TIMBERWOLF (.408 CheyTac)",
+"lock": [
+"Ammo",
+"Timberwolf .408"
+],
+"exclude": [
+[
+"Ammo",
+"Timberwolf .308"
+]
+]
+},
+{
+"id": "TOMMY GUN",
+"weapon": "TOMMY GUN",
+"class": "PDW",
+"name": "TOMMY GUN",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"FBI 10 TOMMY"
+]
+]
+},
+{
+"id": "TOMMY GUN | 10mm Auto",
+"weapon": "TOMMY GUN",
+"class": "PDW",
+"name": "TOMMY GUN (10mm Auto)",
+"lock": [
+"Ammo",
+"FBI 10 TOMMY"
+],
+"exclude": []
+},
+{
+"id": "TRG-42",
+"weapon": "TRG-42",
+"class": "SNIPER RIFLE",
+"name": "TRG-42",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"TRG 260"
+],
+[
+"Ammo",
+".338 Norma (TRG-42)"
+],
+[
+"Ammo",
+"TRG 375"
+]
+]
+},
+{
+"id": "TRG-42 | TRG-22 Kit",
+"weapon": "TRG-42",
+"class": "SNIPER RIFLE",
+"name": "TRG-42 (TRG-22 Kit)",
+"lock": [
+"Ammo",
+"TRG 260"
+],
+"exclude": [
+[
+"Ammo",
+".338 Norma (TRG-42)"
+],
+[
+"Ammo",
+"TRG 375"
+]
+]
+},
+{
+"id": "TRG-42 | .338 Norma",
+"weapon": "TRG-42",
+"class": "SNIPER RIFLE",
+"name": "TRG-42 (.338 Norma)",
+"lock": [
+"Ammo",
+".338 Norma (TRG-42)"
+],
+"exclude": [
+[
+"Ammo",
+"TRG 260"
+],
+[
+"Ammo",
+"TRG 375"
+]
+]
+},
+{
+"id": "TRG-42 | TRG-S Kit",
+"weapon": "TRG-42",
+"class": "SNIPER RIFLE",
+"name": "TRG-42 (TRG-S Kit)",
+"lock": [
+"Ammo",
+"TRG 375"
+],
+"exclude": [
+[
+"Ammo",
+"TRG 260"
+],
+[
+"Ammo",
+".338 Norma (TRG-42)"
+]
+]
+},
+{
+"id": "TYPE 88",
+"weapon": "TYPE 88",
+"class": "ASSAULT RIFLE",
+"name": "TYPE 88",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"7.62 Conversion (Type 88)"
+]
+]
+},
+{
+"id": "TYPE 88 | 7.62x39mm",
+"weapon": "TYPE 88",
+"class": "ASSAULT RIFLE",
+"name": "TYPE 88 (7.62x39mm)",
+"lock": [
+"Ammo",
+"7.62 Conversion (Type 88)"
+],
+"exclude": []
+},
+{
+"id": "U416/22",
+"weapon": "U416/22",
+"class": "PISTOLS",
+"name": "U-416/22",
+"lock": null,
+"exclude": []
+},
+{
+"id": "UMP45",
+"weapon": "UMP45",
+"class": "PDW",
+"name": "PDX-45",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"UMP 9 Conversion"
+],
+[
+"Ammo",
+"UMP .40 Conversion"
+]
+]
+},
+{
+"id": "UMP45 | 9x19mm",
+"weapon": "UMP45",
+"class": "PDW",
+"name": "PDX-45 (9x19mm)",
+"lock": [
+"Ammo",
+"UMP 9 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"UMP .40 Conversion"
+]
+]
+},
+{
+"id": "UMP45 | .40 S&W",
+"weapon": "UMP45",
+"class": "PDW",
+"name": "PDX-45 (.40 S&W)",
+"lock": [
+"Ammo",
+"UMP .40 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"UMP 9 Conversion"
+]
+]
+},
+{
+"id": "USAS-12",
+"weapon": "USAS-12",
+"class": "SHOTGUN",
+"name": "USAS-12",
+"lock": null,
+"exclude": [
+[
+"Other",
+"USAS-12 Semi Conversion"
+]
+]
+},
+{
+"id": "USAS-12 | Semi-Auto Conv.",
+"weapon": "USAS-12",
+"class": "SHOTGUN",
+"name": "USAS-12 (Semi-Auto Conv.)",
+"lock": [
+"Other",
+"USAS-12 Semi Conversion"
+],
+"exclude": []
+},
+{
+"id": "USC",
+"weapon": "USC",
+"class": "CARBINE",
+"name": "PDC-45",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"USC 40 Conversion"
+]
+]
+},
+{
+"id": "USC | .40 S&W",
+"weapon": "USC",
+"class": "CARBINE",
+"name": "PDC-45 (.40 S&W)",
+"lock": [
+"Ammo",
+"USC 40 Conversion"
+],
+"exclude": []
+},
+{
+"id": "UZI",
+"weapon": "UZI",
+"class": "PDW",
+"name": "UZI",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"Uzi .45 Conversion"
+],
+[
+"Ammo",
+"Uzi .41 Conversion"
+],
+[
+"Ammo",
+"Uzi .22LR Conversion"
+]
+]
+},
+{
+"id": "UZI | .45 ACP",
+"weapon": "UZI",
+"class": "PDW",
+"name": "UZI (.45 ACP)",
+"lock": [
+"Ammo",
+"Uzi .45 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Uzi .41 Conversion"
+],
+[
+"Ammo",
+"Uzi .22LR Conversion"
+]
+]
+},
+{
+"id": "UZI | .41 AE",
+"weapon": "UZI",
+"class": "PDW",
+"name": "UZI (.41 AE)",
+"lock": [
+"Ammo",
+"Uzi .41 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Uzi .45 Conversion"
+],
+[
+"Ammo",
+"Uzi .22LR Conversion"
+]
+]
+},
+{
+"id": "UZI | .22 LR",
+"weapon": "UZI",
+"class": "PDW",
+"name": "UZI (.22 LR)",
+"lock": [
+"Ammo",
+"Uzi .22LR Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"Uzi .45 Conversion"
+],
+[
+"Ammo",
+"Uzi .41 Conversion"
+]
+]
+},
+{
+"id": "VHS-D2",
+"weapon": "VHS-D2",
+"class": "ASSAULT RIFLE",
+"name": "VHS-D2",
+"lock": null,
+"exclude": []
+},
+{
+"id": "VKS",
+"weapon": "VKS",
+"class": "SNIPER RIFLE",
+"name": "VKS",
+"lock": null,
+"exclude": []
+},
+{
+"id": "VSS VINTOREZ",
+"weapon": "VSS VINTOREZ",
+"class": "DMR",
+"name": "VSS VINTOREZ",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"VSS 762 Conv"
+]
+]
+},
+{
+"id": "VSS VINTOREZ | 7.62x39mm",
+"weapon": "VSS VINTOREZ",
+"class": "DMR",
+"name": "VSS VINTOREZ (7.62x39mm)",
+"lock": [
+"Ammo",
+"VSS 762 Conv"
+],
+"exclude": []
+},
+{
+"id": "WA2000",
+"weapon": "WA2000",
+"class": "SNIPER RIFLE",
+"name": "WA2000",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"7.5x55mm Swiss (WA2K)"
+],
+[
+"Ammo",
+".300 Win-Magnum (WA2K)"
+]
+]
+},
+{
+"id": "WA2000 | 7.5x55mm",
+"weapon": "WA2000",
+"class": "SNIPER RIFLE",
+"name": "WA2000 (7.5x55mm)",
+"lock": [
+"Ammo",
+"7.5x55mm Swiss (WA2K)"
+],
+"exclude": [
+[
+"Ammo",
+".300 Win-Magnum (WA2K)"
+]
+]
+},
+{
+"id": "WA2000 | .300 WinMag",
+"weapon": "WA2000",
+"class": "SNIPER RIFLE",
+"name": "WA2000 (.300 WinMag)",
+"lock": [
+"Ammo",
+".300 Win-Magnum (WA2K)"
+],
+"exclude": [
+[
+"Ammo",
+"7.5x55mm Swiss (WA2K)"
+]
+]
+},
+{
+"id": "X95 SMG",
+"weapon": "X95 SMG",
+"class": "PDW",
+"name": "X95 SMG",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"X95 5.56x30 Conversion"
+]
+]
+},
+{
+"id": "X95 SMG | 5.56x30mm MINSAS",
+"weapon": "X95 SMG",
+"class": "PDW",
+"name": "X95 SMG (5.56x30mm MINSAS)",
+"lock": [
+"Ammo",
+"X95 5.56x30 Conversion"
+],
+"exclude": []
+},
+{
+"id": "X95R",
+"weapon": "X95R",
+"class": "CARBINE",
+"name": "X95R",
+"lock": null,
+"exclude": [
+[
+"Ammo",
+"X95R .300 Conversion"
+],
+[
+"Ammo",
+"X95R 5.56 Conversion"
+]
+]
+},
+{
+"id": "X95R | .300 BLK",
+"weapon": "X95R",
+"class": "CARBINE",
+"name": "X95R (.300 BLK)",
+"lock": [
+"Ammo",
+"X95R .300 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"X95R 5.56 Conversion"
+]
+]
+},
+{
+"id": "X95R | 5.56x45mm",
+"weapon": "X95R",
+"class": "CARBINE",
+"name": "X95R (5.56x45mm)",
+"lock": [
+"Ammo",
+"X95R 5.56 Conversion"
+],
+"exclude": [
+[
+"Ammo",
+"X95R .300 Conversion"
+]
+]
+},
+{
+"id": "XM8",
+"weapon": "XM8",
+"class": "CARBINE",
+"name": "XM8",
+"lock": null,
+"exclude": []
+},
+{
+"id": "ZIP 22",
+"weapon": "ZIP 22",
+"class": "PISTOLS",
+"name": "ZIP 22",
+"lock": null,
+"exclude": []
+}
+]
