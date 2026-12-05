@@ -27,7 +27,8 @@ async function boot(c) {
   const t0 = performance.now();
   say({ t: "boot", msg: c.role === "main" ? "Starting the simulator engine…" : "Starting the search engine…" });
   // the engine's code and the data download side by side
-  const code = (async () => { importScripts(c.rust.js); await wasm_bindgen({ module_or_path: c.rust.wasm }); })();
+  // (on the site the engine's JavaScript side is part of this file: one download fewer)
+  const code = (async () => { if (typeof wasm_bindgen === "undefined") importScripts(c.rust.js); await wasm_bindgen({ module_or_path: c.rust.wasm }); })();
   if (c.role === "diff") {
     const [a, b] = await Promise.all([getBytes(c.data.old, "the live game data"), getBytes(c.data.new, "the test place data")]);
     const [x, y] = await Promise.all([gunzip(a), gunzip(b), code]);

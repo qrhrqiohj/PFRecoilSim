@@ -167,6 +167,13 @@ toolchain the build stops.
 - Helpers: as many as the computer has cores but 2 and GB of memory but 1, at most 6; they start
   with the first search and stop after 90 s idle (`?workers=N` sets how many).
 - There's nothing to fall back to any more: the engine either starts or the page says it couldn't.
+- **A first visit doesn't wait for the engine** (5 December, later): the page shows the gun list and the
+  default gun (the AK-47, nothing edited: `/api/weapon`, `/api/recoil`, `/api/stats`,
+  `/api/model`) from answers the build worked out (`FIRST` in `tools/build_site.py`,
+  `answer_node.js`; `hosted.js` matches each request exactly, anything else waits for the engine).
+  On the site `hosted.js` is written into the page's `<head>`, the page's scripts are one file and
+  the engine's JavaScript side is part of the worker's file, so the engine starts downloading at
+  once with no chain of small downloads before it.
 
 ### Measured (this PC, Chrome, local build of the site)
 
@@ -189,6 +196,8 @@ toolchain the build stops.
 | Kill ranges tables, one data set | 118 s (local app, Python) | ~5 s (in a worker; the site has them ready-made) |
 | changelog live → test place | 4 s (Python) | 2.3 s in the browser (19 s before memory grew in big steps) |
 | recoil designer fit ("auto") | 5.0 s | 0.23 s (native) |
+| **first visit, nothing cached** (simulated 40 ms / 50 Mbit): gun on screen / engine ready | | 1.44 s / ~1.0–1.9 s → **0.57 s / 0.78 s** (first-visit answers ready-made, fewer downloads in a row) |
+| REMINGTON 870 First STK torso, full search, all three lists (5,952 setups) | 71.9 s (Python, 12 processes) | 13.5–15.6 s in the browser (6 helpers); 5.2 s native on 12 threads (one list) |
 | local app needs | Python + numpy | Python (standard library) |
 
 Native Rust (`cargo run --release --example bench`): AK12 3,000 mags 14.5 ms (Python 169 ms), one

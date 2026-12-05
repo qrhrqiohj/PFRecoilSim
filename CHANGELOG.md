@@ -1,3 +1,18 @@
+# RecoilSim changelog — 5 December 2026 (later)
+
+- **First visits are faster.** The page no longer waits for the engine to show the gun: the gun list and the
+  default gun (AK-47, nothing edited) come from answers worked out when the site is built, so the range shows
+  while the engine is still downloading. The page's scripts are one file, and the engine's start-up code is in
+  the page and in its worker's file, so the engine starts downloading at once. Cold first visit on a simulated
+  40 ms / 50 Mbit connection: gun on screen 1.44 s → 0.57 s; engine ready ~1.0–1.9 s → 0.78 s.
+- Checked: the search's guided step finds the same best setups as trying every single combination, on 15 guns
+  (README, "How the search works"). `crates/recoilsim-core/examples/searchcli.rs` runs a search natively on
+  every core, either way.
+- Re-checked everything against freshly made Python answers: 23 Rust tests, 46 Python tests, and 1,259
+  requests through the WebAssembly engine with 0 differences.
+
+---
+
 # RecoilSim changelog — 5 December 2026 session
 
 - **Rust engine, everything** (`docs/RUST_PLAN.md`, phases 3–5). The whole engine is in Rust now, and Python

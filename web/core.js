@@ -168,8 +168,9 @@ function stableJSON(v) {
 /* ------------------------------------------------------------------ server */
 async function api(path, body, signal, timeoutMs = 60000) {
   // every request gets a timeout so a busy server can't leave the UI stuck
-  // hosted build: wait for the in-browser engine first, and allow for it being slower
-  if (window.HOSTED) { await window.HOSTED.ready; timeoutMs *= window.HOSTED.timeoutScale; }
+  // hosted build: the in-browser engine is slower, and may still be starting (hosted.js waits for
+  // it; answers that don't need it, such as the gun list, come at once)
+  if (window.HOSTED) timeoutMs *= window.HOSTED.timeoutScale;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   if (signal) signal.addEventListener("abort", () => ctl.abort());

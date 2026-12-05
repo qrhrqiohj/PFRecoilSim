@@ -422,6 +422,19 @@ score, climb and spread compared with an empty slot. **B** opens the finder.
    then by fewer attachments.
    At least five setups are always listed.
 
+**How close step 3 gets to trying everything.** Most guns have far more than 3 000
+distinct combinations (220 of 302 live guns; the SA58 SPR has 69 120, and up to
+381 480 when handling breaks ties). Simulating every one of them takes 3–130× as
+long: the Saiga-12's First STK search would take about 13 minutes on 12 cores
+instead of 6 seconds. So step 3 was checked against a search that does try every
+combination (`cargo run --release -p recoilsim-core --example searchcli -- <gun>
+<goal> 1000000000`). On 15 guns (AK12, M4A1, MK11, SA58 SPR, SCAR-H, MP7, MAC10,
+M249 SAW, Type 88, Golden HK51B and AK-47 on spread or TTK; Remington 870, SPAS-12,
+Saiga-12 and Intervention on First STK torso), both searches picked the same
+best setup, and the same leading setups below it. The one exception is the Golden
+HK51B, where every setup with Emerald Beam scores exactly 0: only the order of
+those equal setups differed.
+
 **Goal descriptions:** hover a goal in the goal list (finder or export) to see what it ranks by; hovering the closed list shows the chosen one.
 
 **First STK range goals.** *First STK range (torso)*, *(head)* and *(limb)*

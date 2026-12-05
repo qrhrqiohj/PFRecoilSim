@@ -52,6 +52,18 @@ HEAL_JS = r"""window.heal = window.heal || function () {
 """
 HEAL = f"<script>{HEAL_JS}</script>\n"
 
+# What a first visit asks the engine for before it can show the default gun (the AK-47, nothing
+# edited, the page's default settings): answered when the site is built, so the page shows the gun
+# while the engine is still downloading (web/hosted/hosted.js matches each request exactly; any
+# other request, or these with anything changed, waits for the engine as usual).
+FIRST_GUN = "AK47"
+FIRST = [
+    ["POST", "/api/weapon", {"name": FIRST_GUN, "settings": {}}],
+    ["POST", "/api/recoil", {"weapon": FIRST_GUN}],
+    ["POST", "/api/stats", {"weapon": FIRST_GUN, "attachments": {}, "distance": 50, "health": 100, "aiming": False, "settings": {}}],
+    ["POST", "/api/model", {"weapon": FIRST_GUN, "attachments": {}, "settings": {}}],
+]
+
 
 def ver(data: bytes) -> str:
     return hashlib.sha1(data).hexdigest()[:10]
@@ -106,19 +118,37 @@ def main():
 
     js = {}
     for f in sorted((ROOT / "web").glob("*.js")) + sorted((ROOT / "web").glob("*.css")) + sorted((ROOT / "web" / "hosted").glob("*.js")):
-        js[f.name] = put(f.name, f.read_bytes())
-    cfg["worker"] = js["engine-worker.js"]
+        if f.name not in ("hosted.js", "engine-worker.js"):  # both go in other files (below)
+            js[f.name] = put(f.name, f.read_bytes())
+    # the engine's worker with the engine's JavaScript side in the same file (one download fewer
+    # before the engine can start; the worker only loads rust.js itself when it isn't there)
+    worker = (ROOT / "web" / "hosted" / "engine-worker.js").read_bytes()
+    cfg["worker"] = put("engine-worker.js", b'"use strict";\n' + rust["js"] + b"\n" + worker)
     if "kill-worker.js" in js:
         cfg["killWorker"] = js["kill-worker.js"]
-    boot = HEAL + f"<script>window.HOSTED_CFG={json.dumps(cfg, separators=(',', ':'))}</script>\n"
+    cfg_js = f"window.HOSTED_CFG={json.dumps(cfg, separators=(',', ':'))};"
+    hosted_js = (ROOT / "web" / "hosted" / "hosted.js").read_text(encoding="utf-8")
+    assert "</script" not in hosted_js.lower() and "<!--" not in hosted_js
     for page in sorted((ROOT / "web").glob("*.html")):
         h = page.read_text(encoding="utf-8")
+        if page.name == "index.html":
+            # the page's scripts as one file where the first one was (one download instead of a
+            # dozen; as separate scripts they share one global scope too, and every one is strict)
+            tags = re.findall(r'<script src="([\w-]+\.js)"></script>', h)
+            assert tags and all(t in js for t in tags), tags
+            bundle = b"\n;\n".join((ROOT / "web" / t).read_bytes() for t in tags)
+            first = h.index(f'<script src="{tags[0]}"></script>')
+            for t in tags:
+                h = re.sub(rf'<script src="{re.escape(t)}"></script>\r?\n?', "", h, count=1)
+            h = (h[:first] + f'<script src="{put("page.js", bundle)}" onerror="heal()"></script>\n'
+                 + f'<script src="{js["visitors.js"]}" defer></script>\n' + h[first:])
+            # hosted.js in the page itself, first thing: the engine starts downloading at once
+            head = f"<script>{cfg_js}\n{hosted_js}</script>"
+        else:
+            head = f"<script>{cfg_js}</script>"
         h = re.sub(r'(src|href)="([\w-]+\.(?:js|css))"', lambda m: f'{m[1]}="{js[m[2]]}" onerror="heal()"' if m[2] in js else m[0], h)
-        tag = boot + (f'<script src="{js["hosted.js"]}" onerror="heal()"></script>\n'
-                      f'<script src="{js["visitors.js"]}" defer></script>\n' if page.name == "index.html" else "")
-        h = h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + HEAL.rstrip(), 1)
-        i = h.index('<script src="')
-        (OUT / page.name).write_text(h[:i] + tag.replace(HEAL, "") + h[i:], encoding="utf-8", newline="\n")
+        h = h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + HEAL + head, 1)
+        (OUT / page.name).write_text(h, encoding="utf-8", newline="\n")
     # pages cached from before the hashed names still ask for these: send them to the new page
     for f in sorted((ROOT / "web").glob("*.js")) + [ROOT / "web" / "hosted" / "hosted.js"]:
         rel = f.relative_to(ROOT / "web")
@@ -151,7 +181,8 @@ def rust_engine():
 
 def start_answers(src, infos, node_pkg):
     """/api/catalog and /api/attachments_all as the site's engine answers them (its data without
-    the place name, its game-version list, no version number): {name: JSON bytes}."""
+    the place name, its game-version list, no version number), and the default gun's answers a
+    first visit asks for (FIRST): {name: JSON bytes}."""
     import tempfile
     from recoilsim.gamedata import source_paths
     g, m = source_paths(src)
@@ -159,11 +190,13 @@ def start_answers(src, infos, node_pkg):
     with tempfile.TemporaryDirectory() as tmp:
         game = Path(tmp) / "game_data.json.gz"
         game.write_bytes(without_place(g.read_bytes()))
+        first = Path(tmp) / "first-requests.json"
+        first.write_text(json.dumps(FIRST), encoding="utf-8")
         r = subprocess.run(["node", str(ROOT / "crates" / "recoilsim-wasm" / "answer_node.js"), str(node_pkg), str(game), str(m),
-                            json.dumps(host), tmp, src], cwd=ROOT)
+                            json.dumps(host), tmp, src, str(first)], cwd=ROOT)
         if r.returncode:
             sys.exit(f"couldn't work out the start answers for {src} (above)")
-        out = {name: (Path(tmp) / f"{name}.json").read_bytes() for name in ("catalog", "attachments_all")}
+        out = {name: (Path(tmp) / f"{name}.json").read_bytes() for name in ("catalog", "attachments_all", "first")}
         out["kill"] = (Path(tmp) / "kill.bin").read_bytes()
         return out
 

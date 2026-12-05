@@ -3,8 +3,10 @@
    the data are: written by tools/build_site.py for the site, by recoilsim/server.py for the local
    app (`local: true`: the computer's own data, which it can switch and refresh). The gun list and
    the every-attachment list never depend on the visitor: on the site they're worked out when it's
-   built and read from files, so the page can show them before the engine is up. Loaded before
-   every other script. Nothing a visitor does leaves their browser (visitors.js, on the site only,
+   built and read from files, so the page can show them before the engine is up; so are the default
+   gun's answers a first visit asks for (START.first: the AK-47 with no edits), so the page shows
+   it while the engine is still downloading. On the site this is written into the page itself, so
+   the engine starts downloading at once; in the local app it's loaded before every other script. Nothing a visitor does leaves their browser (visitors.js, on the site only,
    counts visits and live users with a random ID, and sends nothing else). */
 (function () {
   "use strict";
@@ -20,6 +22,15 @@
     rust: { js: abs(C.rust.js), wasm: abs(C.rust.wasm) } });
   const workerUrl = abs(C.worker);
   const START = C.start && C.start[pick];
+  const realFetch = window.fetch.bind(window);
+  // the site's ready-made answers, asked for at once (side by side with the engine's download)
+  const early = (f) => realFetch(f).then((r) => (r.ok ? r.text() : null)).catch(() => null);
+  const catalogP = START && START.catalog ? early(START.catalog) : null;
+  const firstP = (START && START.first ? early(START.first) : Promise.resolve(null))
+    .then((t) => { try { return t ? JSON.parse(t) : {}; } catch (e) { return {}; } });
+  // a request's key: method, path and the body with its keys sorted (answer_node.js: the same)
+  const canon = (v) => Array.isArray(v) ? `[${v.map(canon).join(",")}]`
+    : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}` : JSON.stringify(v);
   let seq = 0, failed = null;
   const open = new Map(), jobs = new Map();
   let readyRes, readyRej;
@@ -37,7 +48,8 @@
   }
   const t0 = performance.now();
   const main = spawn((m) => {
-    if (m.t === "boot") { const b = document.getElementById("bootMsg"); if (b) b.textContent = m.msg; }
+    // the engine's progress, until the page's own scripts say what they're doing
+    if (m.t === "boot") { const b = document.getElementById("bootMsg"); if (b && typeof bootMsg !== "function") b.textContent = m.msg; }
     else if (m.t === "ready") {
       Object.assign(window.HOSTED.info, { bootMs: Math.round(performance.now() - t0), rust: m.rust });
       readyRes();
@@ -48,10 +60,21 @@
   });
 
   /* an answer worked out when the site was built (the same for every visitor) */
+  const answer = (text) => new Response(text, { status: 200, headers: { "Content-Type": "application/json", "X-Engine": "prebuilt" } });
   async function prebuilt(f, signal) {
+    const got = f === START.catalog && catalogP ? await catalogP : null;
+    if (got !== null) return answer(got);
     const r = await realFetch(f, { signal });
     if (!r.ok) { if (window.heal) window.heal(); return json({ error: `couldn't load ${f} (${r.status})` }, 502); }
-    return new Response(await r.text(), { status: 200, headers: { "Content-Type": "application/json", "X-Engine": "prebuilt" } });
+    return answer(await r.text());
+  }
+  /* the default gun's answers for a first visit, if this request is one of them */
+  async function firstAnswer(method, u, body) {
+    if (method !== "POST" || u.search || typeof body !== "string") return null;
+    let key;
+    try { key = `POST ${u.pathname} ${canon(JSON.parse(body))}`; } catch (e) { return null; }
+    const t = (await firstP)[key];
+    return t === undefined ? null : answer(t);
   }
 
   /* one request at a time; ones the page has given up on before their turn are skipped */
@@ -199,7 +222,6 @@
   }
 
   /* ---------------------------------------------------------------- fetch("/api/...") */
-  const realFetch = window.fetch.bind(window);
   window.fetch = async function (input, opt = {}) {
     const url = typeof input === "string" ? input : input.url;
     if (!url.startsWith("/api/")) return realFetch(input, opt);
@@ -228,6 +250,7 @@
     }
     if (START && u.pathname === "/api/catalog") return prebuilt(START.catalog, opt.signal);
     if (START && u.pathname === "/api/attachments_all") return prebuilt(START.attachments_all, opt.signal);
+    if (START && START.first) { const a = await firstAnswer(method, u, opt.body); if (a) return a; }
     let raw = null;
     if (opt.body !== undefined && opt.body !== null) raw = await new Response(opt.body).arrayBuffer();
     const r = await call(method, u.pathname, q, raw, opt.signal);
