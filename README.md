@@ -700,6 +700,7 @@ RecoilSim/
                            it to the golden files, answer_node.js writes the site's
                            ready-made answers
     golden/                what the Python engine answers, for the Rust tests to match
+                           (not in git: `python tools/golden.py sim` writes it)
   recoilsim/               the Python engine: the reference the Rust one is checked
                            against (tools/golden.py, tests/); the app doesn't run it
     lua.py                 Lua-table helpers (1-based arrays, mixed tables)
