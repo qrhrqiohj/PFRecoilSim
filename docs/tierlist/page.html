@@ -201,7 +201,7 @@ function render() {
 }
 
 function listWhat(list) {
-  return ({ push: "kills per life when pushing", hold: "kills per life when holding an angle", close: "kills per life in close-range fights",
+  return ({ push: "kills per life when pushing", hold: "kills per life when holding an angle", stream: "kills per life against a stream of enemies", close: "kills per life in close-range fights",
     mid: "kills per life in mid-range fights", long: "kills per life in long-range fights" })[list.key] || "expected kills per life";
 }
 function saveHash() {
@@ -274,19 +274,29 @@ el("csv").addEventListener("click", () => {
 
 // ------------------------------------------------------------------ the detail panel
 const MODEL_LABEL = {
-  comp70: "Recoil pulled down 70 % (not 85 %)", comp100: "Recoil pulled down perfectly, no lag",
-  tau0: "No hand lag on recoil", tau15: "Hand lags recoil twice as much",
-  aimhalf: "Half the human aim error", aim2x: "Twice the human aim error", snappy: "Older, snappier aim model",
+  comp70: "Recoil pulled down 70 % (not 90 %)", comp100: "Recoil pulled down perfectly from the first shot",
+  tau0: "No ramp-up in pulling down recoil", tau15: "Slower ramp-up in pulling down recoil (0.15 s)",
+  aimsharp: "Half the aim error (a sharper player)", aimwide: "1.5 times the aim error", snappy: "Older, snappier aim model",
   ads0: "Fights always start already aimed", ads1: "Fights always start from the hip",
-  push: "Only pushing counts", hold: "Only holding an angle counts",
+  push: "Only pushing counts", hold: "Only holding an angle counts", stream: "Only streams of enemies count",
+  stream0: "Streams of enemies don't count",
   react0: "Holding gives no reaction edge", react30: "Holding gives a 0.3 s reaction edge",
-  duel: "One enemy at a time, always time to reload", streams: "Enemies in quick streams",
+  duel: "One enemy at a time, always time to reload", streams: "Enemies in quicker streams",
   sd04: "Less luck in who shoots first", sd16: "More luck in who shoots first",
   overshoot0: "No rounds wasted after a kill", overshoot30: "Twice the rounds wasted after a kill",
   mob0: "Walking speed doesn't count", mob2x: "Walking speed counts double",
   click360: "Semi-auto clicked at 360 rpm", click600: "Semi-auto clicked at 600 rpm",
   zoom0: "Scope zoom doesn't matter", zoom2x: "Scope zoom matters twice as much",
   ballistics0: "Perfect bullet drop and lead", ballistics2x: "Twice the drop / lead error",
+  aimtorso: "Aiming at the middle of the torso", aimneck: "Aiming at the neck",
+  compsd0: "Recoil pulled down the same every fight", compsd30: "Recoil control three times as uneven",
+  cover0: "No fights through walls", cover40: "40 % of fights through walls (not 25 %)",
+  wallsthin: "Mostly thin walls", wallsthick: "Mostly thick walls",
+  spare0: "No rounds spent between fights", spare2x: "Twice the rounds spent between fights",
+  stealth0: "Suppressors give no stealth", stealth2x: "Suppressors' stealth worth twice as much",
+  bursts0: "Automatics never fired in short bursts", bursts8: "Automatics fired in bursts of 8",
+  free20: "Fewer enemies caught unaware (20 %)", free70: "More enemies caught unaware (70 %)",
+  pair0: "Never two enemies at once", pair50: "Two enemies at once twice as often",
 };
 
 function show(r) {
@@ -310,7 +320,8 @@ function show(r) {
     <dl class="kv">
       <dt>Score</dt><dd><b>${kd(r.combat)}</b> kills per life (#${r.rank} of ${D.rows.length}; the median gun ${kd(D.median)})</dd>
       <dt>In this list</dt><dd>#${rankIn}, tier ${list.tiers[r.id]}</dd>
-      <dt>Pushing / holding</dt><dd>${kd(r.push)} / ${kd(r.hold)}</dd>
+      <dt>Pushing / holding / streams</dt><dd>${kd(r.push)} / ${kd(r.hold)} / ${kd(r.stream)}</dd>
+      <dt>Penetration</dt><dd>${r.pen.toFixed(2)}${r.suppressed ? " · suppressed" : ""}</dd>
       <dt>Close / mid / long</dt><dd>${kd(r.close)} / ${kd(r.mid)} / ${kd(r.long)}</dd>
       <dt>Rank if the assumptions change</dt><dd>#${r.rank_range[0]} to #${r.rank_range[1]} (median #${r.rank_median})</dd>
     </dl>

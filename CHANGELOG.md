@@ -1,3 +1,22 @@
+# RecoilSim changelog — 6 December 2026 (tier list, rebuilt again)
+
+- **Wallbangs**: a quarter of fights are through walls (mostly ones needing 1.2 penetration); if only one side's
+  bullets get through, that side usually wins. Hollow Point's lost penetration now costs it: it's in only 6 best
+  setups. Each gun's panel shows its penetration.
+- **Aim at the chest**, so a slightly high shot is a headshot (head + limb and 2 torso + head kills count).
+- **Recoil**: the hand knows the gun's pull but takes 0.1 s to start pulling down, and is a bit uneven from fight
+  to fight (it used to lag a whole shot behind, which buried every full-auto at range). Twice the aim error, so
+  misses cost burst and semi-automatic guns what they should. Automatics can fire short bursts from 60 studs.
+- **Staying power**: a third situation, streams of enemies (20 %, with its own list); two enemies at once; enemies
+  who haven't seen you; rounds spent between fights.
+- **Suppressors** hide you from the radar, so the next enemy isn't already looking your way.
+- **G Switch fix**: a switch can't stop once the trigger is pulled, so it empties the magazine every fight; the G17
+  drops from the best secondary to #6.
+- 47 alternative assumptions (was 27). Best overall: the M4 (3-round burst); IAR36 (.300 BLK.) #30, #8 in streams.
+  `tierlist.rs` gained `try` (search a few guns again against an existing field).
+
+---
+
 # RecoilSim changelog — 5 December 2026 (tier list, rethought)
 
 - **The tier list's model was rebuilt** after a hard look at where it went wrong. Fixed: bullet drop and target lead

@@ -6,18 +6,25 @@
 //!
 //! The model (`Model`, `BASE_MODEL`; the page's "How the score works" explains it for players):
 //! * one fight = simulated magazines at a distance (recoil, spread, pellets, damage falloff, bullet
-//!   travel, frame-timed shots), aimed at the torso by a human: recoil pulled down by `comp` of the
-//!   average climb but only as fast as a hand reacts (`tau`), an aim flick that settles, a strafing
-//!   target, unsteadiness (finer through more zoom), and per fight an aim offset plus the error in
-//!   holding over for bullet drop and leading a moving target. Each run gives the time to the kill
-//!   and the rounds it took;
+//!   travel, frame-timed shots), aimed at the chest by a human, so a sight a little high lands on
+//!   the head and a wide shot on an arm (head / limb kill combinations count). The hand knows the
+//!   gun's pull and holds down `comp` of the average climb, give or take `comp_sd` per fight, but
+//!   needs `tau` to get going (first kicks and fast bursts are only partly held). Aim error: a flick
+//!   that settles, a strafing target, unsteadiness (finer through more zoom), and per fight an aim
+//!   offset plus the error in holding over for drop and leading. Each run gives the time to the
+//!   kill and the rounds it took;
 //! * fights are strung into lives: enemies one after another, some straight after the last (same
-//!   distance, `retarget` to turn), the rest after a gap in which you reload if you can. You win a
+//!   distance, `retarget` to turn), some two at once (`pair`), some who haven't seen you (`free`),
+//!   the rest after a gap in which you spend some fire (`spare_s`) and reload if you can. You win a
 //!   fight with the chance your time beats the field's (every primary's best setup, `human_sd` of
-//!   timing luck); running dry mid-fight means a reload. The score is the expected kills per life;
-//! * two situations: pushing (both start at once, you aim down sights first, walking speed helps)
-//!   and holding an angle (already aimed, a smaller flick, the enemy `react` s late, more enemies
-//!   back to back), weighted `hold_w`.
+//!   timing luck); running dry mid-fight means a reload, and a switch (fires till empty) empties the
+//!   magazine every fight. Some fights are through penetrable cover (`cover`, `WALLS`): if only one
+//!   side's penetration gets through, that side has the edge. Suppressed: no radar ping, so later
+//!   enemies aren't already aimed at you (`stealth`). The score is the expected kills per life;
+//! * three situations: pushing (both start at once, you aim down sights first, walking speed
+//!   helps), holding an angle (already aimed, a smaller flick, the enemy `react` s late, more enemies
+//!   back to back) and a stream of enemies (spawn traps, flags: little time to reload), weighted
+//!   `hold_w` and `stream_w`.
 //!
 //! `search` finds each entry's best setup on that score (each attachment alone, combinations of the
 //! best few per slot, then one slot at a time until nothing helps); `rescore` scores those setups
@@ -42,6 +49,15 @@ const FAIL: f64 = 8.0;
 const GRID_DT: f64 = 0.005;
 const GRID_N: usize = 2600; // 13 s
 const MAX_ENEMIES: usize = 12;
+const MAX_STREAM: usize = 25;
+
+/// The situations scored: pushing, holding an angle, a stream of enemies.
+#[derive(Clone, Copy, PartialEq)]
+enum Sit {
+    Push,
+    Hold,
+    Stream,
+}
 
 #[derive(Clone, Copy, Debug)]
 struct Model {
@@ -54,6 +70,10 @@ struct Model {
     click_rpm: f64,
     /// how often an automatic is tapped at range (one shot per press)
     tap_rpm: f64,
+    /// short bursts from an automatic at range: rounds per trigger pull, and the pause between
+    /// pulls (s) while the gun settles
+    burst_n: f64,
+    burst_gap: f64,
     /// human aim error, all scaled by `aim`: a flick that settles (studs `flick_s` + degrees
     /// `flick_a`, time constant `settle` s from the start of each fight), a strafing target
     /// (studs per shot, sideways; up-down 0.6 of it) and steadiness (degrees per shot), and an
@@ -90,17 +110,73 @@ struct Model {
     imm_hold: f64,
     gap_min: f64,
     gap_mean: f64,
+    /// aim height in studs above the torso's centre (0.5: the chest, so a sight a little high
+    /// lands on the head)
+    aim_y: f64,
+    /// fight to fight spread of the recoil pull-down (sd of `comp`)
+    comp_sd: f64,
+    /// share of fights through penetrable cover, the walls (pen needed, share), and the chance
+    /// to win one when only one side can shoot through it
+    cover: f64,
+    walls: &'static [(f64, f64)],
+    cover_edge: f64,
+    /// fire spent between fights (finishing, spraying a wall, suppressing): an exponential with
+    /// this mean in seconds of the gun's fire
+    spare_s: f64,
+    /// suppressed: no radar ping, so an enemy after your first fight isn't already aimed at you
+    /// (seconds' head start in each later fight)
+    stealth: f64,
+    /// chance a fresh fight brings a second enemy at once, who starts shooting `pair_lag` s
+    /// after the first (finding you)
+    pair: f64,
+    pair_lag: f64,
+    /// a third situation, a stream of enemies (spawn traps, holding a flag or a choke): its weight
+    /// in the score, the chance the next comes straight after a kill, and the mean gap (s, on top
+    /// of 0.3) when not; you're aimed in as when holding
+    stream_w: f64,
+    imm_stream: f64,
+    stream_gap: f64,
+    /// chance a fresh enemy hasn't seen you (a flank, busy with a teammate), and how late they
+    /// start fighting back (s)
+    free: f64,
+    free_t: f64,
 }
 
+/// Penetrable cover: the penetration needed and how often (1.2 opens many walls on most maps).
+const WALLS: [(f64, f64); 6] = [
+    (0.5, 0.15),
+    (1.0, 0.2),
+    (1.2, 0.35),
+    (1.5, 0.1),
+    (2.0, 0.15),
+    (3.0, 0.05),
+];
+const WALLS_THIN: [(f64, f64); 4] = [(0.5, 0.35), (1.0, 0.35), (1.2, 0.25), (2.0, 0.05)];
+const WALLS_THICK: [(f64, f64); 4] = [(1.0, 0.15), (1.2, 0.3), (2.0, 0.35), (3.0, 0.2)];
+
+/// Guns suppressed without an attachment (their "Remove Suppressor" option undoes it).
+const INTEGRAL: [&str; 8] = [
+    "AS VAL",
+    "MP5SD",
+    "IZHEVSK PB",
+    "KAC SRR",
+    "K7",
+    "AWS",
+    "GROZA-4",
+    "VSS VINTOREZ",
+];
+
 const BASE_MODEL: Model = Model {
-    comp: 0.85,
-    tau: 0.08,
+    comp: 0.9,
+    tau: 0.1,
     ads_frac: 0.5,
     human_sd: 0.08,
     retarget: 0.2,
     click_rpm: 480.0,
     tap_rpm: 300.0,
-    aim: 1.0,
+    burst_n: 4.0,
+    burst_gap: 0.15,
+    aim: 2.0,
     flick_s: 1.0,
     flick_a: 1.5,
     settle: 0.15,
@@ -115,13 +191,27 @@ const BASE_MODEL: Model = Model {
     wait: 0.15,
     overshoot: 0.15,
     mob: 0.01,
-    hold_w: 0.4,
+    hold_w: 0.3,
     react: 0.1,
     hold_flick: 0.5,
     imm_push: 0.3,
     imm_hold: 0.5,
     gap_min: 1.5,
     gap_mean: 4.0,
+    aim_y: 0.5,
+    comp_sd: 0.1,
+    cover: 0.25,
+    walls: &WALLS,
+    cover_edge: 0.8,
+    spare_s: 1.0,
+    stealth: 0.06,
+    pair: 0.25,
+    pair_lag: 0.3,
+    stream_w: 0.2,
+    imm_stream: 0.6,
+    stream_gap: 1.2,
+    free: 0.45,
+    free_t: 0.7,
 };
 
 fn gz(path: &str) -> Value {
@@ -224,13 +314,19 @@ struct Dist {
 struct Eval {
     /// per mode (label), per distance
     modes: Vec<(String, Vec<Dist>)>,
-    /// per mode: rounds fired after the kill before the shooter lets go (held automatics)
+    /// per mode: rounds fired after the kill before the shooter lets go (held automatics), and
+    /// whether one pull empties the magazine (a switch: "you cannot stop it from firing")
     extra: Vec<i64>,
+    dump: Vec<bool>,
     ads: f64,
     head_start: f64,
     walk: f64,
     zoom: f64,
     reload: Reload,
+    /// penetration depth, suppressed, rounds per second fired between fights
+    pen: f64,
+    quiet: bool,
+    spare_rate: f64,
 }
 
 /// A small deterministic generator for the aim error (normal draws).
@@ -258,26 +354,25 @@ enum Use {
     Hold,
     Click,
     Tap,
+    Bursts,
 }
 
-/// The player's pull-down at each shot: `comp` of the average climb, followed with lag `tau`.
+/// The player's pull-down at each shot: `comp` of the average climb. The hand knows the gun's
+/// pull and tracks it, but needs `tau` s to get going from the first shot (so the first kicks of
+/// a spray, and a fast burst, are only partly held down).
 fn pull_down(path: &[[f64; 2]], times: &[f64], comp: f64, tau: f64) -> Vec<[f64; 2]> {
-    let mut out = Vec::with_capacity(path.len());
-    let mut l = [0.0, 0.0];
-    for s in 0..path.len() {
-        if tau <= 0.0 {
-            // no lag: the hand is exactly where the average climb is
-            l = path[s];
-        } else if s > 0 {
-            // the hand chases where the sights went after the last shot
-            let k = 1.0 - (-(times[s] - times[s - 1]).max(0.0) / tau).exp();
-            for a in 0..2 {
-                l[a] += (path[s - 1][a] - l[a]) * k;
-            }
-        }
-        out.push([l[0] * comp, l[1] * comp]);
-    }
-    out
+    let t0 = times.first().copied().unwrap_or(0.0);
+    path.iter()
+        .zip(times)
+        .map(|(p, t)| {
+            let k = if tau <= 0.0 {
+                1.0
+            } else {
+                1.0 - (-(t - t0).max(0.0) / tau).exp()
+            };
+            [p[0] * comp * k, p[1] * comp * k]
+        })
+        .collect()
 }
 
 /// One fire mode at one distance: per run, the kill time and rounds when pushing (aiming starts
@@ -304,6 +399,7 @@ fn fights(
         gravity: false,
         runs,
         seed: Some(vec![seed]),
+        aim_offset: Some(model.aim_y),
         ..SimSettings::default()
     };
     if how == Use::Tap {
@@ -313,6 +409,16 @@ fn fights(
         st.trigger_holds = Some(
             (0..shots)
                 .map(|k| (k as f64 * iv, Some(k as f64 * iv + hold)))
+                .collect(),
+        );
+    }
+    if how == Use::Bursts {
+        let fi = 60.0 / rate(cfg);
+        let k = model.burst_n.round().max(1.0) as i64;
+        let every = k as f64 * fi + model.burst_gap;
+        st.trigger_holds = Some(
+            (0..(shots + k - 1) / k)
+                .map(|b| (b as f64 * every, Some(b as f64 * every + (k as f64 - 0.5) * fi)))
                 .collect(),
         );
     }
@@ -361,6 +467,12 @@ fn fights(
             zy[s] = rng.normal();
         }
         let o = [rng.normal(), rng.normal(), rng.normal(), rng.normal()];
+        // this fight's recoil control, as a share of the usual pull-down
+        let c = if m.comp > 0.0 {
+            ((m.comp + m.comp_sd * rng.normal()) / m.comp).max(0.0)
+        } else {
+            0.0
+        };
         let off = (
             o[0] * m.aim * (m.off_s + deg(zs * m.off_a)) + o[2] * m.lead_err * lead,
             o[1] * m.aim * (0.6 * m.off_s + deg(zs * m.off_a)) + o[3] * m.drop_err * drop,
@@ -374,7 +486,7 @@ fn fights(
                 let ang = deg(zs * (m.flick_a * flick + m.steady));
                 let sx = m.aim * (zc * (m.flick_s * flick).hypot(m.strafe) + ang);
                 let sy = m.aim * (zc * (m.flick_s * flick).hypot(0.6 * m.strafe) + ang);
-                let (ex, ey) = (off.0 + sx * zx[s] - pull[s][0], off.1 + sy * zy[s] - pull[s][1]);
+                let (ex, ey) = (off.0 + sx * zx[s] - c * pull[s][0], off.1 + sy * zy[s] - c * pull[s][1]);
                 let b0 = res.idx(r, s, 0);
                 let mut d = 0.0;
                 let mut travel = 0.0;
@@ -431,6 +543,21 @@ fn evaluate(gd: &mut GameData, weapon: &str, atts: &Atts, model: &Model, runs: u
     let cfg = gd.compile(weapon, atts)?;
     let ads = ads_time(&cfg) * model.ads_frac;
     let walk = num(cfg.stats.get("walkspeed")).unwrap_or(14.0);
+    let category = |a: &str| {
+        gd.raw_attachments
+            .get(a)
+            .and_then(|x| x["category"].as_str())
+            .unwrap_or("")
+            .to_string()
+    };
+    let removed = atts.iter().any(|(_, a)| a == "Remove Suppressor");
+    let quiet = !removed && (INTEGRAL.contains(&weapon) || atts.iter().any(|(_, a)| category(a) == "Suppressors"));
+    let any_auto = firemodes(&cfg.stats).iter().any(|f| f.is_auto());
+    let spare_rate = if any_auto {
+        rate(&cfg)
+    } else {
+        rate(&cfg).min(model.click_rpm)
+    } / 60.0;
     let mut labels: Vec<String> = vec![];
     let mut uses = vec![];
     for (i, fm) in firemodes(&cfg.stats).iter().enumerate() {
@@ -440,9 +567,12 @@ fn evaluate(gd: &mut GameData, weapon: &str, atts: &Atts, model: &Model, runs: u
         }
         labels.push(l.clone());
         if fm.is_auto() {
-            uses.push((l, i, Use::Hold, 0.0));
+            uses.push((l.clone(), i, Use::Hold, 0.0));
             if rate(&cfg) > model.tap_rpm * 1.3 {
                 uses.push(("TAP".to_string(), i, Use::Tap, 0.0));
+            }
+            if model.burst_n >= 1.0 {
+                uses.push((format!("{l}, short bursts"), i, Use::Bursts, 0.0));
             }
         } else {
             uses.push((l.clone(), i, Use::Click, 0.0));
@@ -453,7 +583,9 @@ fn evaluate(gd: &mut GameData, weapon: &str, atts: &Atts, model: &Model, runs: u
     }
     let mut modes = vec![];
     let mut extra = vec![];
+    let mut dump = vec![];
     for (l, i, how, wait) in uses {
+        dump.push(l.starts_with("SWITCH"));
         extra.push(if how == Use::Hold {
             (model.overshoot * rate(&cfg) / 60.0).round() as i64
         } else {
@@ -462,7 +594,7 @@ fn evaluate(gd: &mut GameData, weapon: &str, atts: &Atts, model: &Model, runs: u
         let per = DISTS
             .iter()
             .map(|&d| {
-                if how == Use::Tap && d < 40.0 {
+                if (how == Use::Tap && d < 40.0) || (how == Use::Bursts && d < 60.0) {
                     let none = vec![(f32::NAN, 0u16); runs];
                     Dist {
                         push: none.clone(),
@@ -480,11 +612,15 @@ fn evaluate(gd: &mut GameData, weapon: &str, atts: &Atts, model: &Model, runs: u
     Some(Eval {
         modes,
         extra,
+        dump,
         ads,
         head_start: model.mob * (walk - 14.0),
         walk,
         zoom: num(cfg.stats.get("zoom")).unwrap_or(1.5),
         reload: Reload::of(&cfg),
+        pen: num(cfg.stats.get("penetrationdepth")).unwrap_or(0.5),
+        quiet,
+        spare_rate,
     })
 }
 
@@ -518,10 +654,12 @@ fn phi(x: f64) -> f64 {
 #[derive(Clone)]
 struct Field {
     win: Vec<Vec<f64>>,
+    /// the field's penetration depths
+    pens: Vec<f64>,
 }
 
 impl Field {
-    fn build(samples: &[Vec<f64>], sd: f64) -> Field {
+    fn build(samples: &[Vec<f64>], pens: Vec<f64>, sd: f64) -> Field {
         let win = samples
             .iter()
             .map(|s| {
@@ -548,7 +686,37 @@ impl Field {
                     .collect()
             })
             .collect();
-        Field { win }
+        Field { win, pens }
+    }
+    /// share of the field that can shoot through a wall needing `t`
+    fn pen_ge(&self, t: f64) -> f64 {
+        if self.pens.is_empty() {
+            return 0.0;
+        }
+        self.pens.iter().filter(|p| **p >= t - 1e-9).count() as f64 / self.pens.len() as f64
+    }
+    /// the chance of winning a fight, `p` in the open, with penetrable cover in some fights
+    fn with_cover(&self, p: f64, pen: f64, m: &Model) -> f64 {
+        if m.cover <= 0.0 {
+            return p;
+        }
+        let q = m.cover_edge;
+        let wsum: f64 = m.walls.iter().map(|w| w.1).sum();
+        let through: f64 = m
+            .walls
+            .iter()
+            .map(|&(t, w)| {
+                let g = self.pen_ge(t);
+                let v = if pen >= t - 1e-9 {
+                    // you can shoot through: an even fight with those who can too, else your edge
+                    g * p + (1.0 - g) * q
+                } else {
+                    g * (1.0 - q) + (1.0 - g) * p
+                };
+                w / wsum * v
+            })
+            .sum();
+        (1.0 - m.cover) * p + m.cover * through
     }
     fn p(&self, d: usize, t: f64) -> f64 {
         let x = (t / GRID_DT).max(0.0);
@@ -624,21 +792,17 @@ fn hold_time(e: &Eval, d: &Dist, r: usize, med: f64) -> f64 {
 }
 
 /// Expected kills per life in one situation, distances drawn with weights `w`.
-fn kills_per_life(
-    e: &Eval,
-    field: &Field,
-    model: &Model,
-    pk: &[[Pick; 2]],
-    w: &[f64],
-    hold: bool,
-    lives: usize,
-) -> f64 {
+fn kills_per_life(e: &Eval, field: &Field, model: &Model, pk: &[[Pick; 2]], w: &[f64], sit: Sit, lives: usize) -> f64 {
     let wsum: f64 = w.iter().sum();
+    let hold = sit != Sit::Push;
     let h = hold as usize;
-    let imm = if hold { model.imm_hold } else { model.imm_push };
-    let gap_scale = if hold { 0.5 } else { 1.0 };
+    let (imm, enemies) = match sit {
+        Sit::Push => (model.imm_push, MAX_ENEMIES),
+        Sit::Hold => (model.imm_hold, MAX_ENEMIES),
+        Sit::Stream => (model.imm_stream, MAX_STREAM),
+    };
     let mag = e.reload.mag;
-    let mut rng = Rng(0x5DEE_CE66_D1CE_4E5B ^ (hold as u64));
+    let mut rng = Rng(0x5DEE_CE66_D1CE_4E5B ^ (sit as u64));
     let mut total = 0.0;
     for _ in 0..lives {
         let mut have = mag;
@@ -646,9 +810,16 @@ fn kills_per_life(
         let mut alive = 1.0;
         let mut kills = 0.0;
         let mut d = 0usize;
-        for k in 0..MAX_ENEMIES {
-            let straight = k > 0 && rng.next() < imm;
-            let gap = gap_scale * (model.gap_min - model.gap_mean * rng.next().ln());
+        // a second enemy of the same fight: how long they've been shooting when you turn to them
+        let mut pending: Option<f64> = None;
+        for k in 0..enemies {
+            let paired = pending.take();
+            let straight = paired.is_some() || (k > 0 && rng.next() < imm);
+            let gap = match sit {
+                Sit::Push => model.gap_min - model.gap_mean * rng.next().ln(),
+                Sit::Hold => 0.5 * (model.gap_min - model.gap_mean * rng.next().ln()),
+                Sit::Stream => 0.3 - model.stream_gap * rng.next().ln(),
+            };
             if !straight {
                 let mut x = rng.next() * wsum;
                 d = 0;
@@ -657,6 +828,9 @@ fn kills_per_life(
                     d += 1;
                 }
                 if k > 0 {
+                    // rounds spent between fights, then a reload if there's time
+                    let spare = (e.spare_rate * model.spare_s * -rng.next().ln()).round() as i64;
+                    have = (have - spare).max(0);
                     let low = (pk[d][h].med_n.ceil() as i64).max(1);
                     let (n, c) = e.reload.in_gap(have, gap, low);
                     have = n;
@@ -690,8 +864,24 @@ fn kills_per_life(
             } else {
                 have -= used;
             }
-            let them = if hold && !straight { model.react } else { 0.0 };
-            alive *= field.p(d, you.min(FAIL) - them);
+            if e.dump[p.mode] {
+                have = 0;
+            }
+            let mut them = if hold && !straight { model.react } else { 0.0 };
+            if let Some(head) = paired {
+                them -= head;
+            } else if !straight {
+                if rng.next() < model.free {
+                    them += model.free_t;
+                } else if rng.next() < model.pair {
+                    pending = Some((you - them).min(FAIL) - model.pair_lag);
+                }
+            }
+            // after your first fight, unsuppressed shots have put you on their radar
+            if k > 0 && e.quiet && paired.is_none() {
+                them += model.stealth;
+            }
+            alive *= field.with_cover(field.p(d, you.min(FAIL) - them), e.pen, model);
             kills += alive;
             if alive < 1e-4 {
                 break;
@@ -708,20 +898,29 @@ struct Score {
     total: f64,
     push: f64,
     hold: f64,
+    stream: f64,
 }
 
 fn score(e: &Eval, field: &Field, model: &Model, w: &[f64], lives: usize) -> Score {
     let pk = picks(e, field, model);
-    let push = kills_per_life(e, field, model, &pk, w, false, lives);
-    let hold = if model.hold_w > 0.0 {
-        kills_per_life(e, field, model, &pk, w, true, lives)
-    } else {
-        0.0
+    let one = |sit: Sit, wt: f64| {
+        if wt > 0.0 {
+            kills_per_life(e, field, model, &pk, w, sit, lives)
+        } else {
+            0.0
+        }
     };
+    let pw = 1.0 - model.hold_w - model.stream_w;
+    let (push, hold, stream) = (
+        one(Sit::Push, pw),
+        one(Sit::Hold, model.hold_w),
+        one(Sit::Stream, model.stream_w),
+    );
     Score {
-        total: (1.0 - model.hold_w) * push + model.hold_w * hold,
+        total: pw * push + model.hold_w * hold + model.stream_w * stream,
         push,
         hold,
+        stream,
     }
 }
 
@@ -964,11 +1163,13 @@ fn is_primary(cls: &str) -> bool {
 /// can kill there (a median under 4 s).
 fn field_from(evals: &[(Value, Option<Eval>)], model: &Model) -> Field {
     let mut samples = vec![vec![]; DISTS.len()];
+    let mut pens = vec![];
     for (meta, e) in evals {
         if meta["lock"].is_null()
             && is_primary(meta["class"].as_str().unwrap_or(""))
             && let Some(e) = e
         {
+            pens.push(e.pen);
             for d in 0..DISTS.len() {
                 let times: Vec<Vec<f64>> = e
                     .modes
@@ -996,7 +1197,7 @@ fn field_from(evals: &[(Value, Option<Eval>)], model: &Model) -> Field {
             }
         }
     }
-    Field::build(&samples, model.human_sd)
+    Field::build(&samples, pens, model.human_sd)
 }
 
 const CLOSE_W: [f64; 9] = [0.25, 0.35, 0.25, 0.10, 0.05, 0.0, 0.0, 0.0, 0.0];
@@ -1023,7 +1224,7 @@ fn report(gd: &mut GameData, meta: &Value, atts: &Atts, e: &Eval, field: &Field,
         "id": meta["id"], "weapon": meta["weapon"], "name": meta["name"], "class": meta["class"], "lock": meta["lock"],
         "attachments": atts.iter().map(|(s, a)| (s.clone(), json!(a))).collect::<Map<String, Value>>(),
         "shown": shown,
-        "combat": sc.total, "push": sc.push, "hold": sc.hold,
+        "combat": sc.total, "push": sc.push, "hold": sc.hold, "stream": sc.stream,
         "close": band(&CLOSE_W), "mid": band(&MID_W), "long": band(&LONG_W),
         "per_distance": pk.iter().map(|p| (1.0 - hw) * p[0].win + hw * p[1].win).collect::<Vec<_>>(),
         "win_push": pk.iter().map(|p| p[0].win).collect::<Vec<_>>(),
@@ -1036,6 +1237,7 @@ fn report(gd: &mut GameData, meta: &Value, atts: &Atts, e: &Eval, field: &Field,
         "aimspeed": st.get("aimspeed"), "sprint": st.get("sprintspeed"), "equip": st.get("equipspeed"),
         "damage": st.get("damageGraph"), "multhead": st.get("multhead"), "multtorso": st.get("multtorso"), "multlimb": st.get("multlimb"),
         "bulletspeed": st.get("bulletspeed"), "ammotype": st.get("ammotype"),
+        "pen": e.pen, "suppressed": e.quiet,
     })
 }
 
@@ -1054,12 +1256,35 @@ fn alternatives() -> Vec<(&'static str, Model)> {
         ),
         ("tau0", Model { tau: 0.0, ..b }),
         ("tau15", Model { tau: 0.15, ..b }),
-        ("aimhalf", Model { aim: 0.5, ..b }),
-        ("aim2x", Model { aim: 2.0, ..b }),
+        ("aimsharp", Model { aim: 1.0, ..b }),
+        ("aimwide", Model { aim: 3.0, ..b }),
         ("ads0", Model { ads_frac: 0.0, ..b }),
         ("ads1", Model { ads_frac: 1.0, ..b }),
-        ("push", Model { hold_w: 0.0, ..b }),
-        ("hold", Model { hold_w: 1.0, ..b }),
+        (
+            "push",
+            Model {
+                hold_w: 0.0,
+                stream_w: 0.0,
+                ..b
+            },
+        ),
+        (
+            "hold",
+            Model {
+                hold_w: 1.0,
+                stream_w: 0.0,
+                ..b
+            },
+        ),
+        (
+            "stream",
+            Model {
+                hold_w: 0.0,
+                stream_w: 1.0,
+                ..b
+            },
+        ),
+        ("stream0", Model { stream_w: 0.0, ..b }),
         ("react0", Model { react: 0.0, ..b }),
         ("react30", Model { react: 0.3, ..b }),
         (
@@ -1118,6 +1343,36 @@ fn alternatives() -> Vec<(&'static str, Model)> {
                 ..b
             },
         ),
+        ("aimtorso", Model { aim_y: 0.0, ..b }),
+        ("aimneck", Model { aim_y: 1.0, ..b }),
+        ("compsd0", Model { comp_sd: 0.0, ..b }),
+        ("compsd30", Model { comp_sd: 0.3, ..b }),
+        ("cover0", Model { cover: 0.0, ..b }),
+        ("cover40", Model { cover: 0.4, ..b }),
+        (
+            "wallsthin",
+            Model {
+                walls: &WALLS_THIN,
+                ..b
+            },
+        ),
+        (
+            "wallsthick",
+            Model {
+                walls: &WALLS_THICK,
+                ..b
+            },
+        ),
+        ("spare0", Model { spare_s: 0.0, ..b }),
+        ("spare2x", Model { spare_s: 2.0, ..b }),
+        ("stealth0", Model { stealth: 0.0, ..b }),
+        ("stealth2x", Model { stealth: 0.12, ..b }),
+        ("free20", Model { free: 0.2, ..b }),
+        ("free70", Model { free: 0.7, ..b }),
+        ("pair0", Model { pair: 0.0, ..b }),
+        ("pair50", Model { pair: 0.5, ..b }),
+        ("bursts0", Model { burst_n: 0.0, ..b }),
+        ("bursts8", Model { burst_n: 8.0, ..b }),
     ]
 }
 
@@ -1166,7 +1421,7 @@ fn rescore(rows: Vec<Value>, dir: &str, models: Vec<(&'static str, Model)>, full
                 let hw = m.hold_w;
                 per.insert(
                     row["id"].as_str().unwrap().to_string(),
-                    json!({"combat": sc.total, "push": sc.push, "hold": sc.hold,
+                    json!({"combat": sc.total, "push": sc.push, "hold": sc.hold, "stream": sc.stream,
                         "per_distance": pk.iter().map(|p| (1.0 - hw) * p[0].win + hw * p[1].win).collect::<Vec<_>>()}),
                 );
             }
@@ -1191,6 +1446,8 @@ fn overrides(mut m: Model) -> Model {
             "retarget" => &mut m.retarget,
             "click_rpm" => &mut m.click_rpm,
             "tap_rpm" => &mut m.tap_rpm,
+            "burst_n" => &mut m.burst_n,
+            "burst_gap" => &mut m.burst_gap,
             "aim" => &mut m.aim,
             "flick_s" => &mut m.flick_s,
             "flick_a" => &mut m.flick_a,
@@ -1213,6 +1470,19 @@ fn overrides(mut m: Model) -> Model {
             "imm_hold" => &mut m.imm_hold,
             "gap_min" => &mut m.gap_min,
             "gap_mean" => &mut m.gap_mean,
+            "aim_y" => &mut m.aim_y,
+            "comp_sd" => &mut m.comp_sd,
+            "cover" => &mut m.cover,
+            "cover_edge" => &mut m.cover_edge,
+            "spare_s" => &mut m.spare_s,
+            "stealth" => &mut m.stealth,
+            "pair" => &mut m.pair,
+            "pair_lag" => &mut m.pair_lag,
+            "stream_w" => &mut m.stream_w,
+            "imm_stream" => &mut m.imm_stream,
+            "stream_gap" => &mut m.stream_gap,
+            "free" => &mut m.free,
+            "free_t" => &mut m.free_t,
             _ => panic!("MODEL: no setting {k}"),
         };
         *f = v;
@@ -1222,7 +1492,10 @@ fn overrides(mut m: Model) -> Model {
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let dir = a.get(3).cloned().unwrap_or_else(|| "data".into());
+    let dir = a
+        .get(if a[0] == "try" { 4 } else { 3 })
+        .cloned()
+        .unwrap_or_else(|| "data".into());
     let model = overrides(BASE_MODEL);
     let t = Instant::now();
     match a[0].as_str() {
@@ -1322,6 +1595,65 @@ fn main() {
             let out = json!({"dists": DISTS, "weights": DIST_W, "model": format!("{model:?}"), "rows": rows});
             std::fs::write(&a[2], serde_json::to_string(&out).unwrap()).unwrap();
             eprintln!("done: {} rows, {:.0} s", rows.len(), t.elapsed().as_secs_f64());
+        }
+        "try" => {
+            // try <search.json> <variants.json> <out.json>: the setups in a search.json make the
+            // field under today's model; the variants of the guns in ONLY are searched again
+            // against it, and every row is scored (the searched ones with their new setups)
+            let found: Value = serde_json::from_str(&std::fs::read_to_string(&a[1]).unwrap()).unwrap();
+            let mut rows: Vec<Value> = found["rows"].as_array().unwrap().clone();
+            let only: Vec<String> = std::env::var("ONLY")
+                .expect("try: ONLY=weapon,weapon")
+                .split(',')
+                .map(str::to_string)
+                .collect();
+            let rows2 = Arc::new(rows.clone());
+            let ev: Vec<(Value, Option<Eval>)> = parallel(&dir, (0..rows.len()).collect(), move |gd, i| {
+                let row = &rows2[*i];
+                let mut atts: Atts = row["attachments"]
+                    .as_object()
+                    .unwrap()
+                    .iter()
+                    .map(|(s, a)| (s.clone(), a.as_str().unwrap().to_string()))
+                    .collect();
+                atts.sort();
+                (
+                    row.clone(),
+                    evaluate(gd, row["weapon"].as_str().unwrap(), &atts, &model, 200, 3),
+                )
+            });
+            let field = Arc::new(field_from(&ev, &model));
+            let vs: Vec<(Variant, Value)> = variants(&a[2])
+                .into_iter()
+                .filter(|v| only.contains(&v.0.weapon))
+                .collect();
+            let vs = Arc::new(vs);
+            let (v2, f2) = (vs.clone(), field.clone());
+            let got: Vec<Option<Atts>> = parallel(&dir, (0..vs.len()).collect(), move |gd, i| {
+                search(gd, &v2[*i].0, &f2, &model).ok().map(|(s, _)| atts_of(&s))
+            });
+            for ((v, _), g) in vs.iter().zip(&got) {
+                let Some(atts) = g else { continue };
+                let j = rows.iter().position(|r| r["id"] == json!(v.id));
+                let mut r = match j {
+                    Some(j) => rows[j].clone(),
+                    None => vs.iter().find(|x| x.0.id == v.id).unwrap().1.clone(),
+                };
+                r["attachments"] = json!(
+                    atts.iter()
+                        .map(|(s, a)| (s.clone(), json!(a)))
+                        .collect::<Map<String, Value>>()
+                );
+                match j {
+                    Some(j) => rows[j] = r,
+                    None => rows.push(r),
+                }
+            }
+            let out = rescore(rows, &dir, vec![("base", model)], true);
+            let rows: Vec<Value> = out["base"].as_object().unwrap().values().cloned().collect();
+            let out = json!({"dists": DISTS, "weights": DIST_W, "model": format!("{model:?}"), "rows": rows});
+            std::fs::write(&a[3], serde_json::to_string(&out).unwrap()).unwrap();
+            eprintln!("done, {:.0} s", t.elapsed().as_secs_f64());
         }
         "rescore" | "quick" => {
             // quick: today's model on the setups in a search.json, written like a search.json
