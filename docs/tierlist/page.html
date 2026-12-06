@@ -211,6 +211,8 @@ function saveHash() {
 const CLASS_ORDER = ["ASSAULT RIFLE", "BATTLE RIFLE", "CARBINE", "PDW", "DMR", "LMG", "SHOTGUN", "SNIPER RIFLE",
   "PISTOLS", "MACHINE PISTOLS", "REVOLVERS", "OTHER"];
 const classIdx = (c) => { const i = CLASS_ORDER.indexOf(c); return i < 0 ? CLASS_ORDER.length : i; };
+const byClassName = (a, b) => classIdx(a.class) - classIdx(b.class) || baseName(a).localeCompare(baseName(b), undefined, { numeric: true })
+  || (!!a.lock - !!b.lock) || convName(a).localeCompare(convName(b), undefined, { numeric: true });
 
 // the setups table: no ranks or tiers, just every gun by class and name (each gun's conversions after it)
 function renderTable() {
@@ -219,8 +221,7 @@ function renderTable() {
   const q = el("find").value.trim().toLowerCase();
   const ids = list.ids.filter((i) => withConv || !byId[i].lock);
   const rows = ids.map((i) => byId[i]).filter((r) => !q || r.name.toLowerCase().includes(q) || r.weapon.toLowerCase().includes(q));
-  rows.sort((a, b) => classIdx(a.class) - classIdx(b.class) || baseName(a).localeCompare(baseName(b), undefined, { numeric: true })
-    || (!!a.lock - !!b.lock) || convName(a).localeCompare(convName(b), undefined, { numeric: true }));
+  rows.sort(byClassName);
   const cell = (r, s) => r.shown[s] ? `<td class="att">${esc(r.shown[s])}</td>` : `<td class="none">–</td>`;
   const ncol = SLOTS.length + 2;
   let last = null;
@@ -261,12 +262,10 @@ el("vTiers").addEventListener("click", () => setView("tiers"));
 el("vTable").addEventListener("click", () => setView("table"));
 el("csv").addEventListener("click", () => {
   const q = (x) => `"${String(x).replace(/"/g, '""')}"`;
-  const head = ["Rank", "Tier", "Gun", "Class", "Slot", "Kills per life", "Pushing", "Holding", "Close", "Mid", "Long", ...SLOTS.map((s) => SLOT_LABEL[s]), "Fire mode used"];
-  const all = D.lists["Every gun"];
-  const lines = [head.map(q).join(",")].concat(all.ids.map((i, n) => {
-    const r = byId[i];
-    return [n + 1, all.tiers[i], r.name, className(r.class), r.slot, kd(r.combat), kd(r.push), kd(r.hold), kd(r.close), kd(r.mid), kd(r.long), ...SLOTS.map((s) => r.shown[s] || ""), usualModes(r)].map(q).join(",");
-  }));
+  // like the setups table: by class and name, each gun's conversions after it, no ranks or tiers
+  const head = ["Class", "Gun", "Version", ...SLOTS.map((s) => SLOT_LABEL[s]), "Fire mode used"];
+  const lines = [head.map(q).join(",")].concat([...D.rows].sort(byClassName).map((r) =>
+    [className(r.class), baseName(r), convName(r) || "Standard", ...SLOTS.map((s) => r.shown[s] || ""), usualModes(r)].map(q).join(",")));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/csv" }));
   a.download = "phantom-forces-best-setups.csv";

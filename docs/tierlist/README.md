@@ -17,7 +17,7 @@ Game data: the live game's, as in `data/` when the run was made (15 November 202
 | `../../crates/recoilsim-core/examples/tierlist.rs` | The scoring model and the search (the Rust engine, on every core). |
 | `search.json` | Each entry's best setup and its numbers (the slow step's output). |
 | `analyse.py` | Tiers, roles and the robustness numbers; writes `index.html` from `page.html`, and `setups.csv`. |
-| `setups.csv` | Every entry's best setup, tier, scores and rank range, best first. |
+| `setups.csv` | Every entry's best setup, by class and gun name (conversions after their gun). |
 | `page.html` | The page, without its data. |
 
 ## Running it again (after a data update, or a change to the model)

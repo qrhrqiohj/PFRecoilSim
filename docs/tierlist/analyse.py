@@ -183,7 +183,7 @@ def main():
         "roles": roles, "role_k": k, "role_silhouette": sil, "role_trials": {k: v[0] for k, v in trials.items()},
         "class_role": table, "models": models, "conversions": conv, "median": SCALE["combat"][0],
     }
-    write_csv(rows, lists["Every gun"]["tiers"])
+    write_csv(rows)
     write_texts(out)
     page = (HERE / "page.html").read_text(encoding="utf-8")
     data = json.dumps(out, separators=(",", ":")).replace("</", "<\\/")
@@ -428,16 +428,36 @@ def usual_modes(r):
     return " -> ".join(m.capitalize() for m in seen)
 
 
-def write_csv(rows, tiers_all):
+CLASS_ORDER = ["ASSAULT RIFLE", "BATTLE RIFLE", "CARBINE", "PDW", "DMR", "LMG", "SHOTGUN", "SNIPER RIFLE",
+               "PISTOLS", "MACHINE PISTOLS", "REVOLVERS", "OTHER"]
+
+
+def natural(s):
+    import re
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", s)]
+
+
+def write_csv(rows):
+    """Every gun's best setup, like the page's setups table: by class and name, each gun's
+    conversions after it, no ranks or tiers."""
+    def base(r):
+        return r["name"].rsplit(" (", 1)[0] if r["lock"] else r["name"]
+
+    def conv(r):
+        return r["name"].rsplit(" (", 1)[1].rstrip(")") if r["lock"] and " (" in r["name"] else ""
+
+    order = sorted(rows, key=lambda r: (CLASS_ORDER.index(r["class"]) if r["class"] in CLASS_ORDER else 99,
+                                        natural(base(r)), bool(r["lock"]), natural(conv(r))))
     with open(HERE / "setups.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["Rank", "Tier", "Gun", "Class", "Slot", "Kills per life", "Pushing", "Holding", "Close", "Mid", "Long",
-                    *SLOT_LABEL.values(), "Fire mode used", "Rank range (alternatives)"])
-        for r in rows:
-            w.writerow([r["rank"], tiers_all[r["id"]], r["name"], r["class"].title(), r["slot"], f"{r['combat']:.2f}",
-                        f"{r['push']:.2f}", f"{r['hold']:.2f}", f"{r['close']:.2f}", f"{r['mid']:.2f}", f"{r['long']:.2f}",
-                        *(r["shown"].get(s, "") for s in SLOT_LABEL), usual_modes(r),
-                        f"{r['rank_range'][0]}-{r['rank_range'][1]}"])
+        w.writerow(["Class", "Gun", "Version", *SLOT_LABEL.values(), "Fire mode used"])
+        for r in order:
+            w.writerow([pretty_class(r["class"]), base(r), conv(r) or "Standard",
+                        *(r["shown"].get(s, "") for s in SLOT_LABEL), usual_modes(r)])
+
+
+def pretty_class(c):
+    return {"DMR": "DMR", "LMG": "LMG", "PDW": "PDW", "OTHER": "Other secondaries"}.get(c, c.title())
 
 
 def pretty(c):
