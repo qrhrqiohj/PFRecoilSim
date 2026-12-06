@@ -184,7 +184,7 @@ const BASE_MODEL: Model = Model {
     ads_frac: 0.5,
     human_sd: 0.08,
     retarget: 0.2,
-    click_rpm: 480.0,
+    click_rpm: 360.0,
     tap_rpm: 300.0,
     burst_n: 4.0,
     burst_gap: 0.15,
@@ -219,7 +219,7 @@ const BASE_MODEL: Model = Model {
     cover: 0.25,
     walls: &WALLS,
     cover_edge: 0.8,
-    spare_s: 1.0,
+    spare_s: 0.3,
     stealth: 0.06,
     pair: 0.25,
     pair_lag: 0.3,
@@ -254,7 +254,10 @@ fn anim_seconds(a: Option<&Value>) -> Option<f64> {
 #[derive(Clone, Debug)]
 struct Reload {
     shells: Option<(f64, f64, f64)>,
+    /// from empty
     full: f64,
+    /// with rounds still in (the game's tactical reload, when it has one)
+    tac: f64,
     mag: i64,
 }
 
@@ -271,6 +274,7 @@ impl Reload {
             return Reload {
                 shells: Some((init, per, end)),
                 full: init + per * mag as f64 + end,
+                tac: init + per * mag as f64 + end,
                 mag,
             };
         }
@@ -278,9 +282,13 @@ impl Reload {
         let full = anim_seconds(an.get(&format!("{pre}reload")))
             .or_else(|| anim_seconds(an.get("reload")))
             .unwrap_or(3.0);
+        let tac = anim_seconds(an.get(&format!("{pre}tacticalreload")))
+            .or_else(|| anim_seconds(an.get("tacticalreload")))
+            .map_or(full, |t| t.min(full));
         Reload {
             shells: None,
             full,
+            tac,
             mag,
         }
     }
@@ -302,19 +310,26 @@ impl Reload {
                 let n = ((gap - i) / p).floor().max(0.0) as i64;
                 ((have + n).min(self.mag), 0.0)
             }
-            None if gap >= self.full => (self.mag, 0.0),
-            None if have < low => (self.mag, self.full - gap),
-            None => (have, 0.0),
+            None => {
+                let t = if have > 0 { self.tac } else { self.full };
+                if gap >= t {
+                    (self.mag, 0.0)
+                } else if have < low {
+                    (self.mag, t - gap)
+                } else {
+                    (have, 0.0)
+                }
+            }
         }
     }
 }
 
-/// Time to aim down sights: the aim spring (speed `aimspeed`) 90 % of the way there.
 /// Sprint to ready, read like the aim time.
 fn unsprint_time(cfg: &Config) -> f64 {
     3.9 / num(cfg.stats.get("unsprintspeed")).filter(|x| *x > 0.0).unwrap_or(12.0)
 }
 
+/// Time to aim down sights: the aim spring (speed `aimspeed`) 90 % of the way there.
 fn ads_time(cfg: &Config) -> f64 {
     3.9 / num(cfg.stats.get("aimspeed")).filter(|x| *x > 0.0).unwrap_or(12.0)
 }
@@ -396,6 +411,43 @@ fn pull_down(path: &[[f64; 2]], times: &[f64], comp: f64, tau: f64) -> Vec<[f64;
         .collect()
 }
 
+/// One shot's kick, aimed (mean of 20 seeds): the peak angle the gun points away (degrees) and the
+/// time from the shot until it's back within a quarter of that peak (s).
+fn one_kick(cfg: &Config, mode: usize) -> (f64, f64) {
+    let (mut peak, mut back) = (0.0, 0.0);
+    let n = 20;
+    for seed in 0..n {
+        let st = SimSettings {
+            distance: 100.0,
+            firemode_index: mode as i64,
+            shots: Some(1),
+            gravity: false,
+            runs: 1,
+            seed: Some(vec![seed]),
+            record_track: true,
+            track_end: Some(1.5),
+            ..SimSettings::default()
+        };
+        let res = simulate(cfg, &st);
+        let t0 = res.plan.fire_times.first().copied().unwrap_or(0.0);
+        let ang: Vec<(f64, f64)> = res
+            .track
+            .iter()
+            .map(|r| (r[0] - t0, (r[1].hypot(r[2]) / 100.0).atan().to_degrees()))
+            .collect();
+        let (ti, p) = ang
+            .iter()
+            .fold((0.0, 0.0), |acc, &(t, a)| if a > acc.1 { (t, a) } else { acc });
+        let b = ang
+            .iter()
+            .find(|(t, a)| *t > ti && *a <= 0.25 * p)
+            .map_or(1.5, |(t, _)| *t);
+        peak += p;
+        back += b;
+    }
+    (peak / n as f64, back / n as f64)
+}
+
 /// A burst mode's rounds per pull.
 fn burst_size(cfg: &Config, mode: usize) -> Option<i64> {
     let l = firemode_label(firemodes(&cfg.stats).get(mode)?);
@@ -424,9 +476,11 @@ fn fights(
         firemode_index: mode as i64,
         shots: Some(shots),
         trigger_rpm: if how == Use::Click {
+            // the next pull comes once the last shot's kick has settled, and no faster than a
+            // player clicks (a burst gun: once the gun allows it, a little late)
+            let settle = one_kick(cfg, mode).1;
             Some(match burst_size(cfg, mode) {
                 Some(n) => {
-                    // the quickest bursts can come (clicking whenever the gun is ready), plus lateness
                     let quick = SimSettings {
                         distance: dist,
                         firemode_index: mode as i64,
@@ -438,9 +492,9 @@ fn fights(
                     };
                     let ft = simulate(cfg, &quick).plan.fire_times;
                     let cycle = ft.get(n as usize).map_or(60.0 / model.click_rpm, |t| t - ft[0]);
-                    60.0 / (cycle.max(60.0 / model.click_rpm) + model.burst_late)
+                    60.0 / (cycle.max(60.0 / model.click_rpm) + model.burst_late).max(settle)
                 }
-                None => model.click_rpm,
+                None => 60.0 / (60.0 / model.click_rpm).max(settle),
             })
         } else {
             None
@@ -1413,8 +1467,8 @@ fn alternatives() -> Vec<(&'static str, Model)> {
         ("overshoot30", Model { overshoot: 0.3, ..b }),
         ("mob0", Model { mob: 0.0, ..b }),
         ("mob2x", Model { mob: 0.08, ..b }),
-        ("click360", Model { click_rpm: 360.0, ..b }),
-        ("click600", Model { click_rpm: 600.0, ..b }),
+        ("click300", Model { click_rpm: 300.0, ..b }),
+        ("click480", Model { click_rpm: 480.0, ..b }),
         ("zoom0", Model { zoom_k: 0.0, ..b }),
         ("zoom2x", Model { zoom_k: 0.8, ..b }),
         (
@@ -1455,7 +1509,7 @@ fn alternatives() -> Vec<(&'static str, Model)> {
             },
         ),
         ("spare0", Model { spare_s: 0.0, ..b }),
-        ("spare2x", Model { spare_s: 2.0, ..b }),
+        ("spare2x", Model { spare_s: 0.6, ..b }),
         ("stealth0", Model { stealth: 0.0, ..b }),
         ("stealth2x", Model { stealth: 0.12, ..b }),
         ("free20", Model { free: 0.2, ..b }),
@@ -1786,6 +1840,22 @@ fn main() {
                 std::fs::write(&a[2], serde_json::to_string(&Value::Object(out)).unwrap()).unwrap();
             }
             eprintln!("done, {:.0} s", t.elapsed().as_secs_f64());
+        }
+        "kick" => {
+            // kick <weapon> <slot=att;...> [data dir]: one shot's kick, aimed: the peak of where the
+            // gun points (degrees) and the time until it's back within a quarter of that peak
+            let mut gd = load(a.get(3).map(String::as_str).unwrap_or("data"));
+            let atts: Atts = a[2]
+                .split(';')
+                .filter(|x| !x.is_empty())
+                .map(|x| {
+                    let (s, v) = x.split_once('=').unwrap();
+                    (s.to_string(), v.to_string())
+                })
+                .collect();
+            let cfg = gd.compile(&a[1], &atts).unwrap();
+            let (peak, back) = one_kick(&cfg, 0);
+            println!("{peak:.3} {back:.3}");
         }
         "shake" => {
             // shake <weapon> <slot=att;...> [data dir]: the visual camera shake (CameraHead, which

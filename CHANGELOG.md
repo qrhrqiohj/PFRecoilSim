@@ -1,3 +1,16 @@
+# RecoilSim changelog — 6 December 2026 (tier list, mechanics fixed)
+
+- **Semi-automatics fire at a human pace**: at most 6 clicks a second, and never before the last shot's kick has
+  settled back to a quarter of its peak (measured per gun; `tierlist.rs` gained `kick`). Every semi-auto used to be
+  spammed at 8 a second with the kick held down, which put heavy DMRs like the NEOWULF TCR (.458) at #2; it's #33 now.
+- **Reloads with rounds left use the game's tactical reload**; rounds spent between fights are 0.3 s of fire, not a
+  second (that drained 20- and 30-round magazines and over-rewarded big ones).
+- **Tiers by share of the game**: S is the top 5 % (24 guns), A the next 15 %, B and C 30 % each, D 15 %, F 5 %.
+- Best overall: IAR36 (.300 BLK.); AK-9 (7.62x39mm) #2; M4 #6. Best secondaries: MATEBA 6 (.454), AEK-919K,
+  AUTOMAG III.
+
+---
+
 # RecoilSim changelog — 6 December 2026 (tier list, calibrated)
 
 - **Calibrated against the community's read**: the human settings the game files can't fix were tuned so the

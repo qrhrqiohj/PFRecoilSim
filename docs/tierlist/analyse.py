@@ -17,27 +17,25 @@ SECONDARY = {"PISTOLS", "MACHINE PISTOLS", "REVOLVERS", "OTHER"}
 TIERS = ["S", "A", "B", "C", "D", "F"]
 
 
-BANDS = [1.75, 0.75, -0.25, -1.25, -2.5]  # robust z-scores where S / A / B / C / D start
+SHARES = [0.05, 0.20, 0.50, 0.80, 0.95]  # share of the whole game at or above where S / A / B / C / D end
 SCALE = {}
+CUTS = {}
 
 
 def scale(rows, key):
-    """The median and robust spread (1.4826 x median absolute deviation) of a score over every gun."""
-    xs = sorted(r[key] for r in rows)
-    med = xs[len(xs) // 2]
-    mad = sorted(abs(x - med) for x in xs)[len(xs) // 2] * 1.4826
-    SCALE[key] = (med, mad)
+    """The median of a score over every gun, and the scores where each tier starts: S is the top 5 % of
+    the whole game, A the next 15 %, B the next 30 %, C the next 30 %, D the next 15 % and F the bottom 5 %."""
+    xs = sorted((r[key] for r in rows), reverse=True)
+    SCALE[key] = (xs[len(xs) // 2],)
+    CUTS[key] = [xs[max(0, round(f * len(xs)) - 1)] for f in SHARES]
 
 
 def tiers(rows, key="combat"):
-    """The same tiers in every list: how far a score sits above or below the median gun, in robust
-    standard deviations (median absolute deviations), so a few joke guns at the bottom can't stretch
-    the scale the way they stretch a mean and standard deviation."""
-    med, mad = SCALE[key]
+    """The same tiers in every list: where a score sits in the whole game, so a list where every gun is
+    B or below means that whole kind of gun is weaker."""
     out = {}
     for r in rows:
-        z = (r[key] - med) / mad
-        out[r["id"]] = next((TIERS[i] for i, b in enumerate(BANDS) if z >= b), TIERS[-1])
+        out[r["id"]] = next((TIERS[i] for i, c in enumerate(CUTS[key]) if r[key] >= c), TIERS[-1])
     return out
 
 
@@ -222,7 +220,7 @@ def write_texts(out):
 <p>A gun's score is how many kills it gets per life. A life is a string of fights: you meet an enemy, and whoever
 kills first wins. If you win, the next enemy comes: sometimes straight away (you turn to them with whatever is left in
 the magazine), sometimes two at once, sometimes one who hasn't seen you yet, sometimes after a gap (you spend some
-rounds, then reload if there's time; if you're low and there isn't, you start anyway and may get caught mid-reload).
+rounds, then reload if there's time: the game's quicker tactical reload if there are rounds left; if you're low and there isn't, you start anyway and may get caught mid-reload).
 Run dry mid-fight and you reload there and then, which usually loses the fight. So the score counts time to kill,
 accuracy, recoil, handling, penetration, magazine size and reload speed together, each as much as it decides
 fights.</p>
@@ -266,7 +264,8 @@ up close harder (×(zoom / 1.5)^0.4 each way).</li>
 far a target strafing at 12 studs/s moves while the bullet flies.</li>
 <li><b>Fire mode</b>: at each distance the gun uses its best mode. Automatics may tap-fire (300 rpm) from 40 studs,
 or fire short bursts (4 rounds, then 0.15 s to settle) from 60 studs;
-semi-automatics are clicked at up to 480 rpm and may wait 0.15 s for a steadier first shot. Burst guns are janky to
+semi-automatics are clicked at up to 360 rpm, never before the last shot's kick has settled (back within a quarter
+of its peak: about 0.17 s for a heavy DMR, 0.6 s or more for some), and may wait 0.15 s for a steadier first shot. Burst guns are janky to
 time (a click during the cooldown is lost), so each next burst comes 0.06 s after the gun would allow it. A gun that can
 kill with one headshot may aim for the head instead of the chest. A held automatic keeps firing 0.15 s past the kill.
 A switch (the G Switch, the Five-seveN's full auto) can't be stopped once the trigger is pulled: after a kill it keeps
@@ -278,8 +277,8 @@ that side wins 80% of the time; the share of enemies who can shoot back through 
 big step (it opens most of the walls), and Hollow Point's cut to penetration costs exactly these fights.</li>
 <li><b>Suppressors</b>: no radar ping, so the enemies after your first fight aren't already looking your way: a 0.06 s
 head start in each later fight. (Suppressors also change damage ranges, velocity and recoil, all simulated.)</li>
-<li><b>Rounds between fights</b>: finishing someone, spraying a wall, shooting at an enemy who gets away: on average a
-second of the gun's fire between fights, out of the magazine before any reload.</li>
+<li><b>Rounds between fights</b>: finishing someone, spraying a wall, shooting at an enemy who gets away: on average
+0.3 s of the gun's fire between fights, out of the magazine before any reload.</li>
 <li><b>Walking speed</b>: each stud/s above 14 is worth a 40 ms head start when pushing (getting to the angle
 first).</li>
 <li><b>Luck</b>: 80 ms of random timing either way, so a gun that's 10 ms quicker wins a bit more often, not every time.</li>
@@ -316,15 +315,14 @@ fewer or more enemies caught unaware;</li>
 <li>more or less luck; no rounds wasted after a kill, or twice as many; automatics never fired in short bursts,
 or in bursts of 8; bursts timed perfectly, or 0.2 s late; nobody aiming for the head;</li>
 <li>walking speed not counting, or counting double; pushes never from a sprint, or always; semi-automatics clicked
-at 360 or 600 rpm;</li>
+at 300 or 480 rpm;</li>
 <li>scope zoom not mattering, or twice as much; perfect bullet drop and lead, or twice the error.</li>
 </ul>
 <p>"Rank if the assumptions change" is the lowest and highest rank a gun gets across all of them.</p></details>
 <details><summary>How the tiers are cut</summary>
-<p>Tiers mean the same in every list. Each gun's score is compared with the median gun in the whole game, in units of
-the robust spread (the median distance from the median, times 1.48: a standard deviation that a few joke guns at the
-bottom can't stretch). The cut-offs, in those units: S +1.75 or more, A +0.75, B -0.25, C -1.25, D -2.5, F below that.
-The playstyle and range lists do the same with their own score. So a list where every gun is B or below means that
+<p>Tiers mean the same in every list. They're cut by where a score sits in the whole game: S is the top 5% of
+all {len(rows)} guns, A the next 15%, B the next 30%, C the next 30%, D the next 15% and F the bottom 5%. The playstyle
+and range lists do the same with their own score. So a list where every gun is B or below means that
 whole kind of gun is weaker, not that the list forgot to hand out an S.</p></details>
 <details><summary>What this doesn't count</summary>
 <ul>
@@ -422,6 +420,12 @@ late; with bursts timed perfectly it's #{alt(m4['id'], 'burstpro')}, and 0.2 s l
     if spear:
         li.append(f"""<li><b>SPEAR LT: too much recoil</b> (#{spear['rank']}). It climbs about 7 studs over 10 shots at 100 studs with
 over a stud of sideways kick, too much to hold steady; its best rank under any alternative is #{spear['rank_range'][0]}.</li>""")
+    tcr = g("NEOWULF TCR (.458 SOCOM)")
+    if tcr:
+        li.append(f"""<li><b>Semi-automatics and DMRs fire at a human pace.</b> The next click comes once the last shot's kick has
+settled, and no faster than 6 clicks a second. The {esc(tcr['name'])} does 57 to the torso, a 2-shot kill to about 108
+studs, but each shot kicks about 2.5° and takes about 0.17 s to settle, so it's #{tcr['rank']}, not a top gun. An earlier
+version let every semi-auto be spammed at 8 clicks a second with the kick held down, which flattered heavy DMRs.</li>""")
     pen_top = sum(1 for r in rows[:50] if r["pen"] >= 1.2)
     pen_all = sum(1 for r in rows if r["pen"] >= 1.2)
     hp = [r for r in rows if r["shown"].get("Ammo") == "Hollow Point"]

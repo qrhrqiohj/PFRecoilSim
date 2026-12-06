@@ -66,7 +66,7 @@ gun's panel shows how its rank moves.
 | `off_s`, `off_a` | 0.25 studs, 0.08° | an offset that lasts a whole fight (× `aim`) |
 | `zoom_k` | 0.4 | angles × (1.5 / zoom)^k, studs × (zoom / 1.5)^k: magnification steadies far, hurts close |
 | `drop_err`, `lead_err`, `target_v` | 0.15, 0.35, 12 studs/s | per-fight error holding over for drop / leading a strafing target |
-| `click_rpm`, `tap_rpm` | 480, 300 | fastest a semi-automatic is clicked; automatics tapped from 40 studs out |
+| `click_rpm`, `tap_rpm` | 360, 300 | fastest a semi-automatic is clicked (and never before the last shot's kick has settled to a quarter of its peak); automatics tapped from 40 studs out |
 | `burst_n`, `burst_gap` | 4, 0.15 | automatics' short bursts from 60 studs out: rounds per pull, pause (s) between pulls |
 | `burst_late` | 0.06 | how late (s) each next burst comes after the cooldown allows it (burst guns are janky to time) |
 | `head_y` | 1.5 | where a gun that kills with one headshot aims when going for the head (studs above the torso's centre); 0 turns it off |
@@ -85,7 +85,7 @@ gun's panel shows how its rank moves.
 | `pair`, `pair_lag` | 0.25, 0.3 s | chance (of the rest) a second enemy comes at once, and how late they start shooting |
 | `cover`, `walls`, `cover_edge` | 0.25, `WALLS`, 0.8 | share of fights through penetrable walls, the penetration they need (0.5 / 1.0 / 1.2 / 1.5 / 2.0 / 3.0 at 15 / 20 / 35 / 10 / 15 / 5 %), and the win chance when only one side gets through |
 | `stealth` | 0.06 s | suppressed (an attachment, or built in): head start in each fight after the first (no radar ping) |
-| `spare_s` | 1 s | mean fire spent between fights (an exponential), out of the magazine before any reload |
+| `spare_s` | 0.3 s | mean fire spent between fights (an exponential), out of the magazine before any reload |
 | distances | 10-300 studs | weights 8, 17, 18, 17, 13, 11, 8, 5, 3 % |
 
 An enemy gun that can't kill at a distance (a median over 4 s) isn't in the field there.
