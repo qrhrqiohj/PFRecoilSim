@@ -1,490 +1,490 @@
 Class,Gun,Version,Optic,Muzzle / barrel,Underbarrel,Other,Ammo,Fire mode used
-Assault Rifle,AEK-971,Standard,EXPS3 HOLO,Duty Suppressor,Potato Grip,Blue Laser,60rd Casket,Auto -> Burst 3
-Assault Rifle,AEK-971,5.56x45mm,VRO REFLEX,Comped Suppressor,Hera CQR Grip,,5.56x45mm,Auto -> Burst 3
-Assault Rifle,AK-12,Standard,,Medium Suppressor,Vertical Grip,Full Stock,Armor Piercing,Burst 3 -> Auto
-Assault Rifle,AK-12,BARS Barrel,MARS,BARS Barrel,Vertical Grip,Blue Laser,Armor Piercing,Burst 3
-Assault Rifle,AK-12M,Standard,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Remove Stock,45rd Magazine,Auto -> Burst 2
-Assault Rifle,AK-15,Standard,VRO REFLEX,Heavy Suppressor,Hera CQR Grip,Remove Stock,,Auto -> Burst 2
-Assault Rifle,AK-19,Standard,,Medium Suppressor,Hera CQR Grip,Remove Stock,6.02x41mm,Auto -> Semi
-Assault Rifle,AK-47,Standard,PK-A,Heavy Suppressor,Stubby Grip,Green Laser,,"Auto -> Auto, short bursts -> Tap"
-Assault Rifle,AK-74,Standard,PK-A,Medium Suppressor,Vertical Grip,Collapsible Stock,Armor Piercing,Auto
-Assault Rifle,AK-103,Standard,,Heavy Suppressor,Hera CQR Grip,Blue Laser,,Auto -> Tap
-Assault Rifle,AK-103,6.5 Grendel,PK-A,Medium Suppressor,Hera CQR Grip,Blue Laser,6.5 Grendel,Auto -> Semi -> Tap
-Assault Rifle,AK-103,BARS Barrel,,BARS Barrel,Folding Grip,,,Auto -> Semi
-Assault Rifle,AKM,Standard,,Duty Suppressor,Vertical Grip,Blue Laser,Banana,"Auto -> Semi -> Auto, short bursts -> Tap"
-Assault Rifle,AKM,.366 Shot,,Muzzle Booster,Hera CQR Grip,Collapsible Stock,.366 TKM Birdshot,Semi
-Assault Rifle,AKM,.366 SP,DCL 120,Heavy Suppressor,Hera CQR Grip,Green Laser,.366 TKM Soft Point,Semi
-Assault Rifle,AN-94,Standard,,Medium Suppressor,Skeleton Grip,Blue Laser,Armor Piercing,Auto -> Burst 2
-Assault Rifle,AN-94,7.62x39mm,,Light Suppressor,Skeleton Grip,Retract Stock,7.62x39mm,Auto -> Burst 2
-Assault Rifle,AR36,Standard,EXPS3 HOLO,Medium Suppressor,Vertical Grip,Blue Laser,,"Auto -> Auto, short bursts -> Tap"
-Assault Rifle,AR36,.300 BLK.,MARS,Medium Suppressor,Vertical Grip,Blue Laser,.300 BLK.,Auto -> Semi -> Tap
-Assault Rifle,AS VAL,Standard,,,Vertical Grip,Retract Stock,Extended Magazine,"Auto -> Auto, short bursts"
-Assault Rifle,C7A2,Standard,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Blue Laser,Armor Piercing,Auto
-Assault Rifle,C7A2,6.5 GRENDEL,PK-A,LSW Barrel,Hera CQR Grip,Full Stock,6.5 GRENDEL,Auto -> Semi
-Assault Rifle,C7A2,.20 Tact.,PK-A,Medium Suppressor,Hera CQR Grip,Blue Laser,.20 Tact.,Auto -> Semi
-Assault Rifle,F90 MBR,Standard,MARS,Duty Suppressor,Vertical Grip,Blue Laser,Armor Piercing,"Auto -> Auto, short bursts -> Tap"
-Assault Rifle,F90 MBR,.224 Valkyrie,EXPS3 HOLO,Marksman Barrel,Vertical Grip,Green Laser,.224 Valkyrie,Auto -> Semi -> Tap
-Assault Rifle,FAMAS F1,Standard,MARS,Medium Suppressor,Potato Grip,Blue Laser,Armor Piercing,Auto -> Burst 3
-Assault Rifle,FAMAS G2,Standard,MARS,Medium Suppressor,Potato Grip,,Armor Piercing,Auto -> Burst 3
-Assault Rifle,GERAT 90,Standard,PK-A,Duty Suppressor,Hera CQR Grip,Green Laser,,Burst 3
-Assault Rifle,IA2 AR,Standard,,Comped Suppressor,Potato Grip,Green Laser,Armor Piercing,"Auto -> Auto, short bursts"
-Assault Rifle,K2,Standard,Comp Aimpoint,Duty Suppressor,Hera CQR Grip,Blue Laser,Armor Piercing,"Auto -> Burst 3 -> Auto, short bursts -> Tap"
-Assault Rifle,K2,7.62x39mm,PK-A,Marksman Barrel,Tactical Foregrip,Green Laser,7.62x39mm,Semi
-Assault Rifle,L85A2,Standard,SUSAT Scope,Squad Barrel,Vertical Grip,Blue Laser,60rd Magazine,"Auto -> Auto, short bursts -> Tap"
-Assault Rifle,L85A2,.22 LR,,Medium Suppressor,Folding Grip,Blue Laser,.22 LR,Auto
-Assault Rifle,L85A3,Standard,VRO REFLEX,Squad Barrel,Potato Grip,Blue Laser,60rd Magazine,"Auto -> Auto, short bursts"
-Assault Rifle,L85A3,.22 LR,PK-A,Medium Suppressor,Potato Grip,Green Laser,.22 LR,Auto
-Assault Rifle,M16A1,Standard,PK-A,Medium Suppressor,Hera CQR Grip,A2 Stock,M855,Auto
-Assault Rifle,M16A2E2 ACR,Standard,,Medium Suppressor,Vertical Grip,Remove Stock,M855,Auto -> Semi -> Tap
-Assault Rifle,M16A3,Standard,EXPS3 HOLO,Comped Suppressor,Vertical Grip,Burst Grouping,Armor Piercing,Burst 3
-Assault Rifle,M16A3,6.5 GRENDEL,PK-A,Medium Suppressor,Potato Grip,Burst Grouping,6.5 GRENDEL,Burst 3 -> Semi
-Assault Rifle,M16A3,.25-45 Sharps,VRO REFLEX,Medium Suppressor,Skeleton Grip,Burst Grouping,.25-45 Sharps,Burst 3 -> Semi
-Assault Rifle,M16A4,Standard,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Blue Laser,Armor Piercing,Burst 3
-Assault Rifle,M16A4,6.5 GRENDEL,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Blue Laser,6.5 GRENDEL,Burst 3 -> Semi
-Assault Rifle,M16A4,.25-45 Sharps,PK-A,Medium Suppressor,Hera CQR Grip,Collapsible Stock,.25-45 Sharps,Burst 3 -> Semi
-Assault Rifle,M38A7,Standard,EXPS3 HOLO,Medium Suppressor,Hera CQR Grip,Remove Stock,Armor Piercing,"Auto -> Auto, short bursts"
-Assault Rifle,M231,Standard,VRO REFLEX,Medium Suppressor,Vertical Grip,Blue Laser,Armor Piercing,"Auto -> Auto, short bursts -> Tap"
-Assault Rifle,M231,M855,,Medium Suppressor,Vertical Grip,,M855,"Auto -> Auto, short bursts"
-Assault Rifle,M416,Standard,,Medium Suppressor,Hera CQR Grip,Remove Stock,Armor Piercing,Auto -> Semi
-Assault Rifle,M416,6.8x43mm SPC,,Medium Suppressor,Hera CQR Grip,Retract Stock,6.8x43mm SPC,Auto -> Semi
-Assault Rifle,MAC-15,Standard,PK-A,Medium Suppressor,Stubby Grip,Remove Stock,60rd Magazine,"Auto -> Auto, short bursts -> Tap"
-Assault Rifle,MAC-15,.25-45 Sharps,PK-A,Comped Suppressor,Potato Grip,Remove Stock,.25-45 Sharps,"Auto -> Auto, short bursts"
-Assault Rifle,MK16 SOCOM,Standard,VRO REFLEX,Comped Suppressor,Hera CQR Grip,Extended Stock,Armor Piercing,"Auto -> Auto, short bursts -> Tap"
-Assault Rifle,MK16 SOCOM,9x19mm,,Medium Suppressor,Hera CQR Grip,Extended Stock,9x19mm,"Auto -> Auto, short bursts"
-Assault Rifle,MSBS-B,Standard,Comp Aimpoint,Comped Suppressor,Vertical Grip,Green Laser,Armor Piercing,"Auto -> Auto, short bursts"
-Assault Rifle,MSBS-B,7.62x39mm,EXPS3 HOLO,Medium Suppressor,Vertical Grip,,7.62x39mm,"Auto -> Auto, short bursts -> Tap"
-Assault Rifle,QBZ-95,Standard,EXPS3 HOLO,Duty Suppressor,Vertical Grip,,,"Auto -> Auto, short bursts"
-Assault Rifle,QBZ-97A,Standard,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Green Laser,Armor Piercing,"Auto -> Auto, short bursts -> Tap"
-Assault Rifle,SPEAR LT,Standard,Comp Aimpoint,Heavy Suppressor,Potato Grip,MOE Stock,,"Auto -> Auto, short bursts"
-Assault Rifle,SPEAR LT,5.56x45mm,Comp Aimpoint,Medium Suppressor,Skeleton Grip,MOE Stock,5.56x45mm,"Auto -> Auto, short bursts"
-Assault Rifle,STG-44,Standard,,Medium Suppressor,Hera CQR Grip,,,"Auto -> Auto, short bursts -> Tap"
-Assault Rifle,STG-44,5.56x45mm,,Medium Suppressor,Hera CQR Grip,Blue Laser,5.56x45mm,"Auto -> Auto, short bursts -> Tap"
-Assault Rifle,TAR-21,Standard,,Heavy Suppressor,Vertical Grip,Blue Laser,,Auto -> Semi -> Tap
-Assault Rifle,TAR-21,Duplex,Comp Aimpoint,Medium Suppressor,Potato Grip,Tri Laser,Duplex,Auto -> Semi
-Assault Rifle,TYPE 20,Standard,Comp Aimpoint,Heavy Suppressor,Vertical Grip,Green Laser,60rd Drum,Auto -> Tap
-Assault Rifle,TYPE 88,Standard,MARS,Medium Suppressor,Potato Grip,,Super Armor Piercing,Auto -> Semi -> Tap
-Assault Rifle,TYPE 88,7.62x39mm,VRO REFLEX,Medium Suppressor,Vertical Grip,Blue Laser,7.62x39mm,Auto -> Semi -> Tap
-Assault Rifle,UAR A1,Standard,Comp Aimpoint,Medium Suppressor,Potato Grip,Green Laser,Extended Magazine,"Auto -> Semi -> Auto, short bursts"
-Assault Rifle,UAR A1,.22 LR,VRO REFLEX,Duty Suppressor,Potato Grip,Burst Grouping,.22 LR,Burst 3 -> Semi
-Assault Rifle,VHS-D2,Standard,VRO REFLEX,Squad Barrel,Potato Grip,Extended Stock,Beta C Drum Mag,"Auto -> Auto, short bursts -> Semi"
-Assault Rifle,VZ. 806,Standard,PK-A,Squad Barrel,Hera CQR Grip,Extend Stock,Armor Piercing,Auto
-Assault Rifle,VZ. 806,7.62x39mm,MARS,Heavy Suppressor,Hera CQR Grip,Extend Stock,7.62x39mm,Auto -> Semi -> Tap
-Assault Rifle,VZ. 808,Standard,VRO REFLEX,Medium Suppressor,Folding Grip,Extend Stock,Armor Piercing,Auto -> Semi
-Assault Rifle,VZ. 808,.300 BLK,VRO REFLEX,Heavy Suppressor,Skeleton Grip,Extend Stock,.300 BLK,Auto -> Semi
-Battle Rifle,AK-308,Standard,MARS,Medium Suppressor,Vertical Grip,,,Auto -> Burst 2
-Battle Rifle,DOOMBOX,Standard,EXPS3 HOLO,Comped Suppressor,Potato Grip,Semi Trigger,Hollow Point,Semi
-Battle Rifle,FAL 50.00,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Marksman Stock,,"Auto -> Auto, short bursts"
-Battle Rifle,FAL 50.63 PARA,Standard,Comp Aimpoint,Heavy Suppressor,Hera CQR Grip,Remove Stock,,"Auto -> Auto, short bursts -> Tap"
-Battle Rifle,GUSTAV 66,Standard,Comp Aimpoint,Medium Suppressor,Potato Grip,,,Auto -> Semi -> Tap
-Battle Rifle,HCAR,Standard,PK-A,Heavy Suppressor,Potato Grip,,,Semi
-Battle Rifle,HCAR,HCAR Open Bolt,,Heavy Suppressor,Potato Grip,HCAR Open Bolt,,"Auto -> Auto, short bursts -> Tap"
-Battle Rifle,HENRY 45-70,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,,,Semi
-Battle Rifle,HENRY 45-70,.30-30,DCL 120,Light Suppressor,Pistol Grip,Green Laser,.30-30,Semi
-Battle Rifle,HENRY 45-70,.357 Magnum,DCL 120,Medium Suppressor,,Marksman Kit,.357 Magnum,Semi
-Battle Rifle,HENRY 45-70,.410 Bore,,Medium Suppressor,Blue Laser,,.410 Bore,Semi
-Battle Rifle,IA2 BR,Standard,VRO REFLEX,Heavy Suppressor,Potato Grip,Remove Stock,Armor Piercing,"Auto -> Auto, short bursts"
-Battle Rifle,M7 NGSW,Standard,MARS,Medium Suppressor,Potato Grip,Green Laser,,"Auto -> Auto, short bursts -> Tap"
-Battle Rifle,M7 NGSW,6.5mm,MARS,Heavy Suppressor,Potato Grip,Green Laser,6.5mm,"Auto -> Auto, short bursts -> Tap"
-Battle Rifle,M7 NGSW,7.62x51mm,VRO REFLEX,Comped Suppressor,Stubby Grip,Retract Stock,7.62x51mm,Semi
-Battle Rifle,M14,Standard,PK-A,Medium Suppressor,Stubby Grip,Green Laser,,"Auto -> Auto, short bursts -> Tap"
-Battle Rifle,M14,6.5 Creedmoor,Comp Aimpoint,Duty Suppressor,Potato Grip,Blue Laser,6.5 Creedmoor,Auto -> Tap
-Battle Rifle,M417A2,Standard,MARS,Medium Suppressor,Hera CQR Grip,Retract Stock,,"Auto -> Auto, short bursts -> Semi"
-Battle Rifle,MK17 SOCOM,Standard,EXPS3 HOLO,Comped Suppressor,Potato Grip,Retract Stock,,"Auto -> Auto, short bursts -> Tap"
-Battle Rifle,MK17 SOCOM,6.5 Creedmoor,VRO REFLEX,Comped Suppressor,Hera CQR Grip,Remove Stock,6.5 Creedmoor,"Auto -> Auto, short bursts -> Tap"
-Battle Rifle,MK17 SOCOM,6.8x43mm SPC,MARS,Comped Suppressor,Hera CQR Grip,Remove Stock,6.8x43mm SPC,"Auto -> Auto, short bursts -> Tap"
-Battle Rifle,MK17 ULTRALIGHT,Standard,Comp Aimpoint,Comped Suppressor,Hera CQR Grip,Green Laser,Drum Magazine,Binary -> Semi
-Battle Rifle,MK17 ULTRALIGHT,6.5 Creedmoor,EXPS3 HOLO,Medium Suppressor,Hera CQR Grip,Blue Laser,6.5 Creedmoor,Semi
-Battle Rifle,NEOWULF ECR,Standard,DCL 120,Duty Suppressor,Potato Grip,Remove Stock,Armor Piercing,Auto -> Burst 3
-Battle Rifle,NEOWULF ECR,5.56x45mm,EXPS3 HOLO,Medium Suppressor,Vertical Grip,Remove Stock,5.56x45mm,Auto
-Battle Rifle,NEOWULF ECR,.410 Bore,,Medium Suppressor,Folding Grip,Green Laser,.410 Bore,Semi
-Battle Rifle,NEOWULF ECR,.458 SOCOM,,Medium Suppressor,Potato Grip,Remove Stock,.458 SOCOM,Auto -> Burst 3
-Battle Rifle,RM 277,Standard,,Precision Barrel,Potato Grip,Blue Laser,Armor Piercing,"Auto -> Auto, short bursts -> Tap -> Semi"
-Battle Rifle,RM 277,7.62x51mm,,Precision Barrel,Folding Grip,,7.62x51mm,"Auto -> Auto, short bursts -> Semi"
-Battle Rifle,RM 277,8.6 BLK,Comp Aimpoint,Precision Barrel,Folding Grip,Green Laser,8.6 BLK,"Auto -> Auto, short bursts -> Tap -> Semi"
-Battle Rifle,SHAK-12,Standard,,Medium Suppressor,Vertical Grip,Blue Laser,12.7x55mm LP,"Auto -> Semi -> Auto, short bursts"
-Battle Rifle,STG-59H,Standard,,Medium Suppressor,Skeleton Grip,Collapsible Stock,,Auto -> Semi
-Battle Rifle,STG-59H,.45 Super,,Medium Suppressor,Hera CQR Grip,Blue Laser,.45 Super,Auto -> Semi
-Battle Rifle,VZ. 806 BR,Standard,MARS,Medium Suppressor,Vertical Grip,Extend Stock,,Auto -> Semi -> Tap
-Carbine,1858 CARBINE,Standard,DCL 120,Medium Suppressor,Skeleton Grip,,,Semi
-Carbine,1858 CARBINE,.36 Caliber,PK-A,Light Suppressor,Green Laser,,.36 Caliber,Semi
-Carbine,1858 CARBINE,Snake Shot,,Long Barrel,Angled Grip,Blue Laser,Snake Shot,Semi
-Carbine,AEK-973S,Standard,,Medium Suppressor,Potato Grip,Blue Laser,,Auto -> Burst 3
-Carbine,AK-9,Standard,PK-A,Medium Suppressor,Hera CQR Grip,Remove Stock,,Burst 3 -> Auto -> Semi
-Carbine,AK-9,7.62x39mm,,Medium Suppressor,Hera CQR Grip,,7.62x39mm,Burst 3 -> Auto
-Carbine,AK-12U,Standard,,Medium Suppressor,Hera CQR Grip,Retract Stock,Armor Piercing,Auto
-Carbine,AK-12U,9x19mm,,Medium Suppressor,Hera CQR Grip,Remove Stock,9x19mm,Burst 3
-Carbine,AK-105,Standard,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Remove Stock,Armor Piercing,Auto
-Carbine,AK-105,5.56x45mm,PKA-S,Medium Suppressor,Vertical Grip,Retract Stock,5.56x45mm,Auto -> Semi
-Carbine,AK-105,BARS Barrel,,BARS Barrel,Hera CQR Grip,,Armor Piercing,Auto
-Carbine,AR36K,Standard,PK-A,Heavy Suppressor,Vertical Grip,Green Laser,Armor Piercing,"Auto -> Auto, short bursts -> Tap"
-Carbine,AR36K,.300 BLK.,PK-A,Medium Suppressor,Vertical Grip,Green Laser,.300 BLK.,Burst 3
-Carbine,C8A3,Standard,PK-A,Medium Suppressor,Vertical Grip,SOPMOD Stock,Armor Piercing,Auto
-Carbine,C8A3,6.5 GRENDEL,VRO REFLEX,Medium Suppressor,Vertical Grip,SOPMOD Stock,6.5 GRENDEL,Auto -> Semi
-Carbine,C8A3,.20 Tact.,PK-A,Medium Suppressor,Hera CQR Grip,SOPMOD Stock,.20 Tact.,Auto -> Semi
-Carbine,C25,Standard,PK-A,Medium Suppressor,Potato Grip,Remove Stock,Armor Piercing,Auto
-Carbine,C25,.20 Tact.,Comp Aimpoint,Medium Suppressor,Skeleton Grip,Retract Stock,.20 Tact.,"Auto -> Auto, short bursts"
-Carbine,COLA CANNON,Standard,DCL 120,Heavy Can,Pistol Grip,Marksman Kit,,Semi
-Carbine,COLA CANNON,7.62x39 Blanks,DCL 120,Heavy Can,Pistol Grip,Marksman Kit,7.62x39 Blanks,Semi
-Carbine,COLA CANNON,12.7x42mm Blanks,DCL 120,Heavy Can,Pistol Grip,Marksman Kit,12.7x42mm Blanks,Semi
-Carbine,COLA CANNON,.17 HMR Blanks,DCL 120,,Skeleton Grip,Marksman Kit,.17 HMR Blanks,Semi
-Carbine,COLA CANNON,.223 Blanks,DCL 120,Heavy Can,Pistol Grip,Marksman Kit,.223 Blanks,Semi
-Carbine,COLA CANNON,Cannon Ball,DCL 120,Cannon Ball,Vertical Grip,Marksman Kit,,Semi
-Carbine,COLA CANNON,Golf Ball,EXPS3 HOLO,Golf Ball,Handstop,,,Semi
-Carbine,COLA CANNON,Marble Jar,,Marble Jar,Vertical Grip,Marksman Kit,,Semi
-Carbine,COLA CANNON,Tennis Balls,DCL 120,Tennis Balls,Blue Laser,Marksman Kit,,Semi
-Carbine,EF88,Standard,PK-A,Medium Suppressor,Vertical Grip,Burst Grouping,Extended Magazine,Burst 3 -> Semi
-Carbine,GROZA-1,Standard,,Medium Suppressor,Hera CQR Grip,Green Laser,,"Auto -> Auto, short bursts -> Tap"
-Carbine,GROZA-1,5.45x39mm,Comp Aimpoint,Comped Suppressor,Hera CQR Grip,Blue Laser,5.45x39mm,"Auto -> Auto, short bursts"
-Carbine,GROZA-1,5.56x45mm,Comp Aimpoint,Comped Suppressor,Hera CQR Grip,,5.56x45mm,"Auto -> Auto, short bursts"
-Carbine,GROZA-4,Standard,Comp Aimpoint,,Hera CQR Grip,Blue Laser,,Auto -> Semi
-Carbine,GYROJET CARBINE,Standard,,,Folding Grip,Green Laser,,Semi
-Carbine,GYROJET CARBINE,12mm Rocket,VRO REFLEX,,Vertical Grip,Green Laser,12mm Rocket,Semi
-Carbine,GYROJET CARBINE,Automatic,MARS,,Hera CQR Grip,Automatic,,Auto -> Tap
-Carbine,JURY,Standard,PK-A,Long Barrel,Vertical Grip,,Exotic Slugs,Double
-Carbine,K1A,Standard,MARS,Heavy Suppressor,Hera CQR Grip,Retract Stock,,"Auto -> Auto, short bursts -> Tap"
-Carbine,K1A,7.62x39mm,EXPS3 HOLO,Medium Suppressor,Hera CQR Grip,Retract Stock,7.62x39mm,Auto -> Semi -> Tap
-Carbine,L22A2,Standard,Comp Aimpoint,Heavy Suppressor,Vertical Grip,Blue Laser,60rd Magazine,"Auto -> Auto, short bursts"
-Carbine,L22A2,.22 LR,SUSAT Scope,Medium Suppressor,Vertical Grip,,.22 LR,Auto
-Carbine,M4,Standard,EXPS3 HOLO,Medium Suppressor,Hera CQR Grip,Remove Stock,Armor Piercing,Burst 3
-Carbine,M4,6.5 GRENDEL,PK-A,Squad Barrel,Folding Grip,Remove Stock,6.5 GRENDEL,Burst 3
-Carbine,M4,.25-45 Sharps,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Remove Stock,.25-45 Sharps,Burst 3
-Carbine,M4A1,Standard,Comp Aimpoint,Medium Suppressor,Hera CQR Grip,Remove Stock,Armor Piercing,Auto
-Carbine,M4A1,6.5 GRENDEL,VRO REFLEX,Squad Barrel,Hera CQR Grip,Remove Stock,6.5 GRENDEL,"Auto -> Auto, short bursts"
-Carbine,M4A1,.25-45 Sharps,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Remove Stock,.25-45 Sharps,"Auto -> Auto, short bursts"
-Carbine,M337,Standard,EXPS3 HOLO,Medium Suppressor,Hera CQR Grip,Retract Stock,,"Auto -> Auto, short bursts"
-Carbine,MG89B,Standard,PK-A,Medium Suppressor,Vertical Grip,Full Stock,,Auto -> Burst 3 -> Semi -> Tap
-Carbine,MINI FIX,Standard,PK-A,Muzzle Booster,Folding Grip,Remove Stock,,Semi
-Carbine,MK16 SOCOM SC,Standard,Comp Aimpoint,Integral Suppressor,Hera CQR Grip,Extended Stock,Armor Piercing,"Auto -> Auto, short bursts"
-Carbine,MK16 SOCOM SC,9x19mm,PK-A,Medium Suppressor,Hera CQR Grip,Extended Stock,9x19mm,"Auto -> Auto, short bursts"
-Carbine,MSBS-C,Standard,VRO REFLEX,HBAR Kit,Vertical Grip,Retract Stock,Armor Piercing,"Auto -> Auto, short bursts"
-Carbine,MSBS-C,7.62x39mm,MARS,Medium Suppressor,Vertical Grip,Retract Stock,7.62x39mm,"Auto -> Auto, short bursts -> Tap"
-Carbine,MTS-569,Standard,DCL 120,Heavy Suppressor,Green Laser,Green Laser,,Double
-Carbine,OTS-126,Standard,EXPS3 HOLO,Medium Suppressor,Hera CQR Grip,,7N31 SAP,Auto -> Semi
-Carbine,PDC-45,Standard,PK-A,Medium Suppressor,Folding Grip,,.45 Super,Semi
-Carbine,PDC-45,.40 S&W,DCL 120,Medium Suppressor,Potato Grip,Blue Laser,.40 S&W,Semi
-Carbine,PKP BYCHOK,Standard,PK-A,Medium Suppressor,Potato Grip,Blue Laser,Duplex,"Auto -> Auto, short bursts -> Tap"
-Carbine,R SQUARED,Standard,Comp Aimpoint,Muzzle Brake,Tactical Foregrip,Green Laser,,Double
-Carbine,SA58 OSW,Standard,PK-A,Comped Suppressor,Potato Grip,Remove Stock,Armor Piercing,"Auto -> Auto, short bursts -> Semi -> Tap"
-Carbine,SALTY WEASEL,Standard,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Remove Stock,Armor Piercing,"Auto -> Semi -> Auto, short bursts"
-Carbine,SR-3M,Standard,,Medium Suppressor,Potato Grip,Retract Stock,Extended Magazine,Auto
-Carbine,STG-89C,Standard,Comp Aimpoint,Heavy Suppressor,Vertical Grip,Green Laser,,"Auto -> Auto, short bursts -> Tap"
-Carbine,UAR A3,Standard,PK-A,Duty Suppressor,Hera CQR Grip,,Extended Magazine,"Auto -> Auto, short bursts"
-Carbine,UAR A3,7.62x39mm,EXPS3 HOLO,Medium Suppressor,Hera CQR Grip,Green Laser,7.62x39mm,"Auto -> Auto, short bursts -> Tap"
-Carbine,UAR A3,.300 BLK,VRO REFLEX,Squad Barrel,Hera CQR Grip,Blue Laser,.300 BLK,"Auto -> Auto, short bursts -> Tap"
-Carbine,VIRTUS,Standard,VRO REFLEX,Medium Suppressor,Vertical Grip,Remove Stock,Armor Piercing,"Auto -> Auto, short bursts"
-Carbine,VIRTUS,5.56x45mm,PK-A,Heavy Suppressor,Potato Grip,Remove Stock,5.56x45mm,"Auto -> Auto, short bursts"
-Carbine,X95R,Standard,PK-A,Medium Suppressor,Folding Grip,Blue Laser,Armor Piercing,Auto -> Semi -> Tap
-Carbine,X95R,5.56x45mm,EXPS3 HOLO,Comped Suppressor,Vertical Grip,Blue Laser,5.56x45mm,Auto -> Semi -> Tap
-Carbine,X95R,.300 BLK,Comp Aimpoint,Medium Suppressor,Potato Grip,Green Laser,.300 BLK,Auto -> Semi -> Tap
-Carbine,XM8,Standard,EXPS3 HOLO,Medium Suppressor,Potato Grip,Extend Stock,Beta C Drum Mag,"Auto -> Semi -> Auto, short bursts"
-PDW,AKS-74U,Standard,,Medium Suppressor,Hera CQR Grip,Full Stock,Super Armor Piercing,Auto -> Semi -> Tap
-PDW,AKS-74U,7.62x39mm,,Medium Suppressor,Hera CQR Grip,Full Stock,7.62x39mm,"Auto -> Auto, short bursts -> Tap"
-PDW,AKS-74U,9x19mm,EXPS3 HOLO,Medium Suppressor,Hera CQR Grip,Full Stock,9x19mm,Auto
-PDW,AR36C,Standard,VRO REFLEX,Heavy Suppressor,Vertical Grip,Blue Laser,Armor Piercing,Auto -> Semi
-PDW,AR36C,.300 BLK.,MARS,Medium Suppressor,Vertical Grip,Green Laser,.300 BLK.,Burst 3
-PDW,BWC9 A,Standard,,Comped Suppressor,Vertical Grip,Burst Conv.,Extended Mag,Burst 3 -> Semi
-PDW,FAL PARA SHORTY,Standard,EXPS3 HOLO,Comped Suppressor,Folding Grip,PARA Stock,,"Auto -> Auto, short bursts"
-PDW,FAMAS COMMANDO,Standard,VRO REFLEX,Squad Barrel,Vertical Grip,Blue Laser,Armor Piercing,Auto -> Burst 3
-PDW,FIVE-0,Standard,MARS,Marksman Barrel,Hera CQR Grip,Blue Laser,Hollow Point,Burst 2 -> Binary
-PDW,FIVE-0,9x19mm,,Marksman Barrel,Vertical Grip,,9x19mm,Burst 2 -> Binary
-PDW,FIVE-0,.45 ACP,,Marksman Barrel,Vertical Grip,Full Stock,.45 ACP,Burst 2 -> Binary
-PDW,FIVE-0,Full-Auto Conv.,PKA-S,Marksman Barrel,Vertical Grip,Full-Auto Conv.,,Auto -> Semi -> Tap
-PDW,HONEY BADGER,Standard,PK-A,SD Barrel,Hera CQR Grip,Retract Stock,Subsonic,"Auto -> Auto, short bursts"
-PDW,IA2 SMG,Standard,,Medium Suppressor,Potato Grip,Remove Stock,,"Auto -> Auto, short bursts"
-PDW,K7,Standard,MARS,,Hera CQR Grip,Retract Stock,,"Auto -> Auto, short bursts"
-PDW,K7,5.56x45mm,VRO REFLEX,,Hera CQR Grip,Retract Stock,5.56x45mm,"Auto -> Auto, short bursts"
-PDW,L2A3,Standard,EXPS3 HOLO,Medium Suppressor,Vertical Grip,Remove Stock,,Auto
-PDW,L2A3,.45 ACP,,Medium Suppressor,Folding Grip,Blue Laser,.45 ACP,Auto
-PDW,LUTY,Standard,,Medium Suppressor,Vertical Grip,Full Stock,64rd Drum Magazine,Auto -> Tap
-PDW,M3A1,Standard,,Medium Suppressor,Pistol Grip,Blue Laser,,Auto
-PDW,M416C,Standard,MARS,Medium Suppressor,Hera CQR Grip,Retract Stock,Beta C Drum Mag,Auto
-PDW,MAC-10,Standard,,Sionics Suppressor,Pistol Grip,Extend Stock,.45 Super,Auto -> Semi
-PDW,MAC-10,9x19mm,,Light Suppressor,Pistol Grip,Extend Stock,9x19mm,Auto -> Semi
-PDW,MAC-31,Standard,PK-A,Heavy Suppressor,Potato Grip,Remove Stock,Drum Magazine,"Auto -> Auto, short bursts -> Tap"
-PDW,MARS,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Full Stock,,"Auto -> Auto, short bursts"
-PDW,MARS,9x30mm MARS,EXPS3 HOLO,Medium Suppressor,Vertical Grip,Full Stock,9x30mm MARS,Auto -> Semi
-PDW,MK16 SOCOM CQB,Standard,MARS,Heavy Suppressor,Potato Grip,Full Stock,Extended Magazine,"Auto -> Auto, short bursts -> Tap"
-PDW,MK16 SOCOM CQB,7.62x51mm,PK-A,Medium Suppressor,Potato Grip,Blue Laser,7.62x51mm,"Auto -> Semi -> Auto, short bursts -> Tap"
-PDW,MK16 SOCOM CQB,9x19mm,PK-A,Heavy Suppressor,Vertical Grip,Remove Stock,9x19mm,"Auto -> Auto, short bursts"
-PDW,MP40,Standard,,Medium Suppressor,Vertical Grip,,Plus P,Auto -> Tap
-PDW,MP-9,Standard,VRO REFLEX,Medium Suppressor,,CTR Stock,Drum Magazine,Auto -> Semi
-PDW,P90,Standard,MARS,Medium Suppressor,Hera CQR Grip,Blue Laser,,"Auto -> Auto, short bursts"
-PDW,PDX-45,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Green Laser,.45 Super,Auto -> Burst 2
-PDW,PDX-45,9x19mm,VRO REFLEX,Duty Suppressor,Potato Grip,Remove Stock,9x19mm,"Auto -> Auto, short bursts -> Burst 2"
-PDW,PDX-45,.40 S&W,,Medium Suppressor,Potato Grip,Retract Stock,.40 S&W,"Auto -> Auto, short bursts"
-PDW,PP-19 BIZON,Standard,PK-A,Medium Suppressor,Hera CQR Grip,Blue Laser,,"Auto -> Auto, short bursts"
-PDW,PP-19 BIZON,7.62x25mm,VRO REFLEX,Medium Suppressor,Vertical Grip,Green Laser,7.62x25mm,"Auto -> Auto, short bursts -> Tap"
-PDW,PP-19 BIZON,9x18mm,,Medium Suppressor,Hera CQR Grip,Blue Laser,9x18mm,"Auto -> Semi -> Auto, short bursts"
-PDW,PPSH-41,Standard,PK-A,Heavy Suppressor,Potato Grip,Blue Laser,Armor Piercing,"Auto -> Auto, short bursts"
-PDW,RAMA 1130,Standard,Comp Aimpoint,Medium Suppressor,Vertical Grip,Blue Laser,,"Auto -> Auto, short bursts"
-PDW,RATTLER,Standard,,Medium Suppressor,Potato Grip,LT Kit,Armor Piercing,"Auto -> Auto, short bursts"
-PDW,RATTLER,7.62x39mm,PK-A,Heavy Suppressor,Vertical Grip,LT Kit,7.62x39mm,"Auto -> Auto, short bursts -> Tap"
-PDW,SMX-9,Standard,,Medium Suppressor,Vertical Grip,Burst Grouping,,Burst 3
-PDW,SMX-9/10,Standard,,Long Barrel,Hera CQR Grip,Burst Grouping,Armor Piercing,Burst 3
-PDW,SMX-9/10,.40 S&W,,Heavy Suppressor,Folding Grip,Burst Grouping,.40 S&W,Burst 3
-PDW,SMX-9K,Standard,MARS,Medium Suppressor,Vertical Grip,SMX-9K Stock,,Auto
+Assault Rifle,AEK-971,Standard,,Duty Suppressor,Potato Grip,Red Laser,60rd Casket,Auto -> Burst 3
+Assault Rifle,AEK-971,5.56x45mm,,Comped Suppressor,Skeleton Grip,Red Laser,5.56x45mm,Auto -> Burst 3
+Assault Rifle,AK-12,Standard,PK-A,Light Suppressor,Vertical Grip,Red Laser,Armor Piercing,Burst 3 -> Auto
+Assault Rifle,AK-12,BARS Barrel,MARS,BARS Barrel,Skeleton Grip,Red Laser,Armor Piercing,Burst 3
+Assault Rifle,AK-12M,Standard,,Duty Suppressor,Potato Grip,Remove Stock,Armor Piercing,Auto
+Assault Rifle,AK-15,Standard,,Duty Suppressor,Potato Grip,Remove Stock,,Auto -> Burst 2
+Assault Rifle,AK-19,Standard,Comp Aimpoint,Medium Suppressor,Potato Grip,Remove Stock,6.02x41mm,Auto -> Semi
+Assault Rifle,AK-47,Standard,MARS,Medium Suppressor,Stubby Grip,Remove Stock,,"Auto -> Auto, short bursts -> Tap"
+Assault Rifle,AK-74,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,Collapsible Stock,Armor Piercing,Auto
+Assault Rifle,AK-103,Standard,PK-A,Duty Suppressor,Hera CQR Grip,Red Laser,,Auto
+Assault Rifle,AK-103,6.5 Grendel,VRO REFLEX,Medium Suppressor,Vertical Grip,Red Laser,6.5 Grendel,Auto
+Assault Rifle,AK-103,BARS Barrel,,BARS Barrel,Potato Grip,Red Laser,,Auto -> Semi
+Assault Rifle,AKM,Standard,VRO REFLEX,Duty Suppressor,Hera CQR Grip,Collapsible Stock,Banana,Auto -> Semi
+Assault Rifle,AKM,.366 Shot,,Muzzle Booster,Hera CQR Grip,Red Laser,.366 TKM Birdshot,Semi
+Assault Rifle,AKM,.366 SP,,Muzzle Booster,Hera CQR Grip,Collapsible Stock,.366 TKM Soft Point,Semi
+Assault Rifle,AN-94,Standard,,Medium Suppressor,Skeleton Grip,Red Laser,Armor Piercing,"Auto -> Auto, short bursts"
+Assault Rifle,AN-94,7.62x39mm,VRO REFLEX,Light Suppressor,Hera CQR Grip,Retract Stock,7.62x39mm,"Auto -> Auto, short bursts -> Burst 2"
+Assault Rifle,AR36,Standard,MARS,Light Suppressor,Skeleton Grip,Red Laser,,Auto
+Assault Rifle,AR36,.300 BLK.,VRO REFLEX,Duty Suppressor,Potato Grip,Red Laser,.300 BLK.,Auto
+Assault Rifle,AS VAL,Standard,,,Vertical Grip,Retract Stock,Extended Magazine,Auto -> Semi
+Assault Rifle,C7A2,Standard,PK-A,Duty Suppressor,Potato Grip,Red Laser,Armor Piercing,Auto
+Assault Rifle,C7A2,6.5 GRENDEL,Comp Aimpoint,LSW Barrel,Potato Grip,Remove Stock,6.5 GRENDEL,Auto
+Assault Rifle,C7A2,.20 Tact.,,Duty Suppressor,Potato Grip,Red Laser,.20 Tact.,Auto
+Assault Rifle,F90 MBR,Standard,VRO REFLEX,Duty Suppressor,Potato Grip,Red Laser,Armor Piercing,Auto
+Assault Rifle,F90 MBR,.224 Valkyrie,VRO REFLEX,Medium Suppressor,Potato Grip,Burst Grouping,.224 Valkyrie,Burst 3
+Assault Rifle,FAMAS F1,Standard,Valorise Irons,Medium Suppressor,Skeleton Grip,Red Laser,Armor Piercing,Auto -> Burst 3
+Assault Rifle,FAMAS G2,Standard,Comp Aimpoint,Medium Suppressor,Potato Grip,Red Laser,Armor Piercing,Auto -> Burst 3
+Assault Rifle,GERAT 90,Standard,VRO REFLEX,Light Suppressor,Vertical Grip,Red Laser,,Burst 3
+Assault Rifle,IA2 AR,Standard,VRO REFLEX,Comped Suppressor,Potato Grip,Retract Stock,Armor Piercing,"Auto -> Auto, short bursts"
+Assault Rifle,K2,Standard,,Light Suppressor,Potato Grip,Red Laser,Armor Piercing,Auto
+Assault Rifle,K2,7.62x39mm,,Marksman Barrel,Vertical Grip,Retract Stock,7.62x39mm,Semi
+Assault Rifle,L85A2,Standard,,Squad Barrel,Skeleton Grip,Red Laser,60rd Magazine,"Auto -> Auto, short bursts"
+Assault Rifle,L85A2,.22 LR,,Duty Suppressor,Skeleton Grip,Red Laser,.22 LR,Auto
+Assault Rifle,L85A3,Standard,MARS,Light Suppressor,Skeleton Grip,Blue Laser,60rd Magazine,Auto
+Assault Rifle,L85A3,.22 LR,PK-A,Light Suppressor,Handstop,Blue Laser,.22 LR,Auto
+Assault Rifle,M16A1,Standard,VRO REFLEX,Medium Suppressor,Skeleton Grip,A2 Stock,M855,Auto
+Assault Rifle,M16A2E2 ACR,Standard,MARS,Duty Suppressor,Potato Grip,Remove Stock,M855,Auto
+Assault Rifle,M16A3,Standard,VRO REFLEX,Comped Suppressor,Vertical Grip,Red Laser,Armor Piercing,Auto
+Assault Rifle,M16A3,6.5 GRENDEL,Comp Aimpoint,Duty Suppressor,Skeleton Grip,Burst Grouping,6.5 GRENDEL,Burst 3
+Assault Rifle,M16A3,.25-45 Sharps,VRO REFLEX,Duty Suppressor,Skeleton Grip,Burst Grouping,.25-45 Sharps,Burst 3
+Assault Rifle,M16A4,Standard,VRO REFLEX,Medium Suppressor,Skeleton Grip,Remove Stock,Armor Piercing,Burst 3
+Assault Rifle,M16A4,6.5 GRENDEL,MARS,Medium Suppressor,Vertical Grip,Remove Stock,6.5 GRENDEL,Burst 3
+Assault Rifle,M16A4,.25-45 Sharps,MARS,Medium Suppressor,Vertical Grip,Remove Stock,.25-45 Sharps,Burst 3
+Assault Rifle,M38A7,Standard,VRO REFLEX,Duty Suppressor,Potato Grip,Remove Stock,Armor Piercing,"Auto -> Auto, short bursts"
+Assault Rifle,M231,Standard,,Medium Suppressor,Vertical Grip,Red Laser,Armor Piercing,"Auto -> Auto, short bursts -> Tap"
+Assault Rifle,M231,M855,,Medium Suppressor,Vertical Grip,Red Laser,M855,"Auto -> Auto, short bursts"
+Assault Rifle,M416,Standard,,Duty Suppressor,Potato Grip,Remove Stock,Armor Piercing,Auto
+Assault Rifle,M416,6.8x43mm SPC,VRO REFLEX,Light Suppressor,Hera CQR Grip,Remove Stock,6.8x43mm SPC,Auto
+Assault Rifle,MAC-15,Standard,VRO REFLEX,Duty Suppressor,Stubby Grip,Remove Stock,60rd Magazine,"Auto -> Auto, short bursts"
+Assault Rifle,MAC-15,.25-45 Sharps,,Duty Suppressor,Potato Grip,Remove Stock,.25-45 Sharps,"Auto -> Auto, short bursts"
+Assault Rifle,MK16 SOCOM,Standard,MARS,Duty Suppressor,Potato Grip,Remove Stock,Armor Piercing,"Auto -> Auto, short bursts"
+Assault Rifle,MK16 SOCOM,9x19mm,MARS,Duty Suppressor,Potato Grip,Remove Stock,9x19mm,"Auto -> Auto, short bursts"
+Assault Rifle,MSBS-B,Standard,VRO REFLEX,Duty Suppressor,Skeleton Grip,Red Laser,Armor Piercing,Auto
+Assault Rifle,MSBS-B,7.62x39mm,MARS,Medium Suppressor,Red Laser,Red Laser,7.62x39mm,Auto -> Tap
+Assault Rifle,QBZ-95,Standard,VRO REFLEX,Duty Suppressor,Skeleton Grip,Red Laser,,Auto -> Semi
+Assault Rifle,QBZ-97A,Standard,MARS,Light Suppressor,Potato Grip,Red Laser,Armor Piercing,"Auto -> Auto, short bursts"
+Assault Rifle,SPEAR LT,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,MOE Stock,,"Auto -> Auto, short bursts"
+Assault Rifle,SPEAR LT,5.56x45mm,,Light Suppressor,Handstop,Red Laser,5.56x45mm,"Auto -> Auto, short bursts"
+Assault Rifle,STG-44,Standard,,Comped Suppressor,Stubby Grip,Red Laser,Armor Piercing,Auto -> Semi
+Assault Rifle,STG-44,5.56x45mm,VRO REFLEX,Duty Suppressor,Potato Grip,Red Laser,5.56x45mm,"Auto -> Auto, short bursts"
+Assault Rifle,TAR-21,Standard,MARS,Duty Suppressor,Potato Grip,Red Laser,,Auto -> Semi
+Assault Rifle,TAR-21,Duplex,,Light Suppressor,Skeleton Grip,Tri Laser,Duplex,Auto -> Semi
+Assault Rifle,TYPE 20,Standard,VRO REFLEX,Duty Suppressor,Potato Grip,Remove Stock,60rd Drum,Auto
+Assault Rifle,TYPE 88,Standard,PK-A,Comped Suppressor,Potato Grip,Red Laser,Super Armor Piercing,Auto
+Assault Rifle,TYPE 88,7.62x39mm,MARS,Medium Suppressor,Vertical Grip,Remove Stock,7.62x39mm,Auto -> Semi
+Assault Rifle,UAR A1,Standard,MARS,Light Suppressor,Folded Grip,Red Laser,Armor Piercing,Auto
+Assault Rifle,UAR A1,.22 LR,EXPS3 HOLO,Duty Suppressor,Folded Grip,Burst Grouping,.22 LR,Burst 3 -> Semi
+Assault Rifle,VHS-D2,Standard,VRO REFLEX,Squad Barrel,Potato Grip,Red Laser,Beta C Drum Mag,Auto
+Assault Rifle,VZ. 806,Standard,VRO REFLEX,Light Suppressor,Potato Grip,Extend Stock,Armor Piercing,Auto
+Assault Rifle,VZ. 806,7.62x39mm,VRO REFLEX,Light Suppressor,Potato Grip,Extend Stock,7.62x39mm,Auto -> Semi
+Assault Rifle,VZ. 808,Standard,VRO REFLEX,Light Suppressor,Potato Grip,Extend Stock,Armor Piercing,Auto
+Assault Rifle,VZ. 808,.300 BLK,MARS,Light Suppressor,Skeleton Grip,Extend Stock,.300 BLK,Auto -> Semi
+Battle Rifle,AK-308,Standard,VRO REFLEX,Duty Suppressor,Stubby Grip,Remove Stock,Armor Piercing,Auto -> Burst 2
+Battle Rifle,DOOMBOX,Standard,,Comped Suppressor,Red Laser,Semi Trigger,Hollow Point,Semi
+Battle Rifle,FAL 50.00,Standard,MARS,Medium Suppressor,Potato Grip,Marksman Stock,,"Auto -> Auto, short bursts"
+Battle Rifle,FAL 50.63 PARA,Standard,,Comped Suppressor,Potato Grip,Remove Stock,,"Auto -> Auto, short bursts"
+Battle Rifle,GUSTAV 66,Standard,VRO REFLEX,Duty Suppressor,Potato Grip,Red Laser,,Auto -> Semi
+Battle Rifle,HCAR,Standard,,Heavy Suppressor,Vertical Grip,Remove Stock,,Semi
+Battle Rifle,HCAR,HCAR Open Bolt,VRO REFLEX,Medium Suppressor,Stubby Grip,HCAR Open Bolt,,"Auto -> Auto, short bursts -> Tap"
+Battle Rifle,HENRY 45-70,Standard,VRO REFLEX,Duty Suppressor,Angled Grip,Remove Stock,,Semi
+Battle Rifle,HENRY 45-70,.30-30,VRO REFLEX,Duty Suppressor,Stubby Grip,Remove Stock,.30-30,"Semi -> Semi, head"
+Battle Rifle,HENRY 45-70,.357 Magnum,DCL 120,Duty Suppressor,Handstop,Remove Stock,.357 Magnum,"Semi, head -> Semi"
+Battle Rifle,HENRY 45-70,.410 Bore,DCL 120,Medium Suppressor,Angled Grip,Remove Stock,.410 Bore,Semi
+Battle Rifle,IA2 BR,Standard,VRO REFLEX,Comped Suppressor,Red Laser,Remove Stock,Armor Piercing,"Auto -> Auto, short bursts -> Tap"
+Battle Rifle,M7 NGSW,Standard,MARS,Comped Suppressor,Potato Grip,Red Laser,,"Auto -> Auto, short bursts"
+Battle Rifle,M7 NGSW,6.5mm,VRO REFLEX,Comped Suppressor,Stubby Grip,Collapsible Stock,6.5mm,"Auto -> Auto, short bursts -> Tap"
+Battle Rifle,M7 NGSW,7.62x51mm,VRO REFLEX,Duty Suppressor,Stubby Grip,Retract Stock,7.62x51mm,Semi
+Battle Rifle,M14,Standard,MARS,Light Suppressor,Vertical Grip,Red Laser,,"Auto -> Auto, short bursts -> Tap"
+Battle Rifle,M14,6.5 Creedmoor,VRO REFLEX,Medium Suppressor,Skeleton Grip,Blue Laser,6.5 Creedmoor,"Auto -> Auto, short bursts -> Tap"
+Battle Rifle,M417A2,Standard,VRO REFLEX,Duty Suppressor,Potato Grip,Remove Stock,,"Auto -> Auto, short bursts -> Semi"
+Battle Rifle,MK17 SOCOM,Standard,VRO REFLEX,Duty Suppressor,Potato Grip,Remove Stock,,"Auto -> Semi -> Auto, short bursts"
+Battle Rifle,MK17 SOCOM,6.5 Creedmoor,VRO REFLEX,Comped Suppressor,Potato Grip,Remove Stock,6.5 Creedmoor,"Auto -> Auto, short bursts -> Tap"
+Battle Rifle,MK17 SOCOM,6.8x43mm SPC,VRO REFLEX,Comped Suppressor,Potato Grip,Remove Stock,6.8x43mm SPC,"Auto -> Auto, short bursts"
+Battle Rifle,MK17 ULTRALIGHT,Standard,VRO REFLEX,Muzzle Booster,Potato Grip,Green Laser,Drum Magazine,Binary -> Semi
+Battle Rifle,MK17 ULTRALIGHT,6.5 Creedmoor,PK-A,Duty Suppressor,Potato Grip,Red Laser,6.5 Creedmoor,Semi -> Binary
+Battle Rifle,NEOWULF ECR,Standard,DCL 120,Comped Suppressor,Potato Grip,Remove Stock,Armor Piercing,"Auto -> Burst 3 -> Auto, short bursts"
+Battle Rifle,NEOWULF ECR,5.56x45mm,VRO REFLEX,Medium Suppressor,Skeleton Grip,Remove Stock,5.56x45mm,Auto
+Battle Rifle,NEOWULF ECR,.410 Bore,MARS,Medium Suppressor,Green Laser,Remove Stock,.410 Bore,Semi
+Battle Rifle,NEOWULF ECR,.458 SOCOM,VRO REFLEX,Comped Suppressor,Potato Grip,Remove Stock,.458 SOCOM,Auto -> Burst 3
+Battle Rifle,RM 277,Standard,MARS,Precision Barrel,Potato Grip,Red Laser,Armor Piercing,"Auto -> Auto, short bursts -> Semi"
+Battle Rifle,RM 277,7.62x51mm,Comp Aimpoint,Precision Barrel,Potato Grip,Red Laser,7.62x51mm,"Auto -> Auto, short bursts -> Semi"
+Battle Rifle,RM 277,8.6 BLK,VRO REFLEX,,Potato Grip,Red Laser,8.6 BLK,"Auto -> Auto, short bursts -> Semi"
+Battle Rifle,SHAK-12,Standard,VRO REFLEX,Duty Suppressor,Skeleton Grip,Red Laser,12.7x55mm LP,"Auto -> Auto, short bursts -> Tap"
+Battle Rifle,STG-59H,Standard,,Light Suppressor,Skeleton Grip,Red Laser,,Auto
+Battle Rifle,STG-59H,.45 Super,,Medium Suppressor,Vertical Grip,Retract Stock,.45 Super,Auto
+Battle Rifle,VZ. 806 BR,Standard,MARS,Light Suppressor,Skeleton Grip,Extend Stock,,Auto -> Semi -> Tap
+Carbine,1858 CARBINE,Standard,PK-A,Light Suppressor,Skeleton Grip,,,Semi
+Carbine,1858 CARBINE,.36 Caliber,DCL 120,Comped Suppressor,Stubby Grip,Green Laser,.36 Caliber,"Semi, head"
+Carbine,1858 CARBINE,Snake Shot,,Long Barrel,Vertical Grip,Green Laser,Snake Shot,Semi
+Carbine,AEK-973S,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Red Laser,,Auto -> Burst 3
+Carbine,AK-9,Standard,MARS,Medium Suppressor,Skeleton Grip,Remove Stock,,Burst 3 -> Auto
+Carbine,AK-9,7.62x39mm,,Medium Suppressor,Vertical Grip,Remove Stock,7.62x39mm,Burst 3 -> Auto
+Carbine,AK-12U,Standard,,Light Suppressor,Vertical Grip,Remove Stock,Armor Piercing,Auto
+Carbine,AK-12U,9x19mm,VRO REFLEX,Duty Suppressor,Folding Grip,Remove Stock,9x19mm,Burst 3
+Carbine,AK-105,Standard,MARS,Duty Suppressor,Skeleton Grip,Remove Stock,Armor Piercing,Auto
+Carbine,AK-105,5.56x45mm,PK-A,Medium Suppressor,Vertical Grip,Remove Stock,5.56x45mm,Auto
+Carbine,AK-105,BARS Barrel,VRO REFLEX,BARS Barrel,Skeleton Grip,Remove Stock,Armor Piercing,Auto
+Carbine,AR36K,Standard,MARS,Duty Suppressor,Potato Grip,Red Laser,Armor Piercing,"Auto -> Auto, short bursts"
+Carbine,AR36K,.300 BLK.,VRO REFLEX,Medium Suppressor,Skeleton Grip,Light Stock,.300 BLK.,Burst 3
+Carbine,C8A3,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,SOPMOD Stock,Armor Piercing,Auto
+Carbine,C8A3,6.5 GRENDEL,PK-A,Medium Suppressor,Vertical Grip,SOPMOD Stock,6.5 GRENDEL,Auto -> Semi
+Carbine,C8A3,.20 Tact.,VRO REFLEX,Medium Suppressor,Vertical Grip,SOPMOD Stock,.20 Tact.,Auto -> Semi
+Carbine,C25,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,Remove Stock,Armor Piercing,Auto
+Carbine,C25,.20 Tact.,VRO REFLEX,Light Suppressor,Red Laser,Remove Stock,.20 Tact.,Auto
+Carbine,COLA CANNON,Standard,DCL 120,Heavy Can,Stubby Grip,Red Laser,,"Semi -> Semi, head"
+Carbine,COLA CANNON,7.62x39 Blanks,DCL 120,Heavy Can,Folding Grip,,7.62x39 Blanks,"Semi -> Semi, head"
+Carbine,COLA CANNON,12.7x42mm Blanks,PK-A,Heavy Can,Skeleton Grip,Marksman Kit,12.7x42mm Blanks,"Semi -> Semi, head"
+Carbine,COLA CANNON,.17 HMR Blanks,VRO REFLEX,,Handstop,,.17 HMR Blanks,"Semi -> Semi, head"
+Carbine,COLA CANNON,.223 Blanks,VRO REFLEX,Heavy Can,Folding Grip,,.223 Blanks,"Semi -> Semi, head"
+Carbine,COLA CANNON,Cannon Ball,Comp Aimpoint,Cannon Ball,Folding Grip,,,Semi
+Carbine,COLA CANNON,Golf Ball,Comp Aimpoint,Golf Ball,Potato Grip,,,"Semi, head -> Semi"
+Carbine,COLA CANNON,Marble Jar,DCL 120,Marble Jar,Folding Grip,Green Laser,,Semi
+Carbine,COLA CANNON,Tennis Balls,DCL 120,Tennis Balls,Angled Grip,Marksman Kit,,Semi
+Carbine,EF88,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Red Laser,Armor Piercing,Auto
+Carbine,GROZA-1,Standard,,Medium Suppressor,Potato Grip,Red Laser,,"Auto -> Auto, short bursts -> Tap"
+Carbine,GROZA-1,5.45x39mm,MARS,Comped Suppressor,Stubby Grip,Red Laser,5.45x39mm,"Auto -> Auto, short bursts"
+Carbine,GROZA-1,5.56x45mm,VRO REFLEX,Comped Suppressor,Potato Grip,Red Laser,5.56x45mm,"Auto -> Auto, short bursts"
+Carbine,GROZA-4,Standard,,,Potato Grip,Red Laser,,Auto
+Carbine,GYROJET CARBINE,Standard,,,Handstop,,,Semi
+Carbine,GYROJET CARBINE,12mm Rocket,,,Potato Grip,Red Laser,12mm Rocket,Semi
+Carbine,GYROJET CARBINE,Automatic,,,Skeleton Grip,Automatic,,"Auto -> Auto, short bursts"
+Carbine,JURY,Standard,DCL 120,Long Barrel,Stubby Grip,Remove Stock,Exotic Slugs,Double
+Carbine,K1A,Standard,EXPS3 HOLO,Duty Suppressor,Hera CQR Grip,Retract Stock,Armor Piercing,Auto
+Carbine,K1A,7.62x39mm,,Medium Suppressor,Hera CQR Grip,Red Laser,7.62x39mm,Auto -> Semi -> Tap
+Carbine,L22A2,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,Red Laser,60rd Magazine,Auto -> Semi
+Carbine,L22A2,.22 LR,SUSAT Scope,Medium Suppressor,Skeleton Grip,Red Laser,.22 LR,Auto
+Carbine,M4,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Remove Stock,Armor Piercing,Burst 3
+Carbine,M4,6.5 GRENDEL,VRO REFLEX,Squad Barrel,Potato Grip,Remove Stock,6.5 GRENDEL,Burst 3
+Carbine,M4,.25-45 Sharps,VRO REFLEX,Medium Suppressor,Red Laser,Remove Stock,.25-45 Sharps,Burst 3
+Carbine,M4A1,Standard,,Duty Suppressor,Potato Grip,Remove Stock,Armor Piercing,Auto
+Carbine,M4A1,6.5 GRENDEL,VRO REFLEX,Duty Suppressor,Potato Grip,Remove Stock,6.5 GRENDEL,Auto
+Carbine,M4A1,.25-45 Sharps,,Medium Suppressor,Potato Grip,Remove Stock,.25-45 Sharps,Auto
+Carbine,M337,Standard,VRO REFLEX,Duty Suppressor,Potato Grip,Remove Stock,Armor Piercing,Auto
+Carbine,MG89B,Standard,VRO REFLEX,Medium Suppressor,Vertical Grip,Full Stock,,Auto -> Semi -> Tap
+Carbine,MINI FIX,Standard,PK-A,Muzzle Booster,Vertical Grip,Remove Stock,,"Semi, head -> Semi"
+Carbine,MK16 SOCOM SC,Standard,,Integral Suppressor,Potato Grip,Remove Stock,Armor Piercing,Auto
+Carbine,MK16 SOCOM SC,9x19mm,VRO REFLEX,Light Suppressor,Skeleton Grip,Remove Stock,9x19mm,"Auto -> Auto, short bursts"
+Carbine,MSBS-C,Standard,VRO REFLEX,HBAR Kit,Potato Grip,Retract Stock,Armor Piercing,Auto
+Carbine,MSBS-C,7.62x39mm,VRO REFLEX,Duty Suppressor,Vertical Grip,Retract Stock,7.62x39mm,Auto
+Carbine,MTS-569,Standard,PK-A,Comped Suppressor,Green Laser,Remove Stock,,Double
+Carbine,OTS-126,Standard,,Duty Suppressor,Vertical Grip,Collapsible Stock,7N31 SAP,Auto -> Semi
+Carbine,PDC-45,Standard,VRO REFLEX,Duty Suppressor,Potato Grip,Red Laser,.45 Super,Semi
+Carbine,PDC-45,.40 S&W,PK-A,Medium Suppressor,Skeleton Grip,Red Laser,.40 S&W,Semi
+Carbine,PKP BYCHOK,Standard,,Medium Suppressor,Potato Grip,Red Laser,Duplex,"Auto -> Auto, short bursts"
+Carbine,R SQUARED,Standard,VRO REFLEX,,Skeleton Grip,,,Double
+Carbine,SA58 OSW,Standard,EXPS3 HOLO,Comped Suppressor,Potato Grip,Remove Stock,Armor Piercing,"Auto -> Auto, short bursts -> Tap"
+Carbine,SALTY WEASEL,Standard,VRO REFLEX,Medium Suppressor,Vertical Grip,Remove Stock,Armor Piercing,Auto
+Carbine,SR-3M,Standard,VRO REFLEX,Duty Suppressor,Potato Grip,Retract Stock,Extended Magazine,Auto
+Carbine,STG-89C,Standard,,Comped Suppressor,Potato Grip,Red Laser,,Auto -> Semi -> Tap
+Carbine,UAR A3,Standard,,Duty Suppressor,Skeleton Grip,Red Laser,Extended Magazine,"Auto -> Auto, short bursts"
+Carbine,UAR A3,7.62x39mm,,Medium Suppressor,Vertical Grip,Red Laser,7.62x39mm,Auto
+Carbine,UAR A3,.300 BLK,,Squad Barrel,Potato Grip,Red Laser,.300 BLK,Auto
+Carbine,VIRTUS,Standard,PK-A,Medium Suppressor,Potato Grip,Remove Stock,Armor Piercing,Auto
+Carbine,VIRTUS,5.56x45mm,VRO REFLEX,Light Suppressor,Vertical Grip,Remove Stock,5.56x45mm,"Auto -> Auto, short bursts"
+Carbine,X95R,Standard,MARS,Medium Suppressor,Vertical Grip,Red Laser,Armor Piercing,Auto -> Semi -> Tap
+Carbine,X95R,5.56x45mm,PK-A,Comped Suppressor,Vertical Grip,Red Laser,5.56x45mm,Auto -> Tap
+Carbine,X95R,.300 BLK,VRO REFLEX,Medium Suppressor,Vertical Grip,Red Laser,.300 BLK,Auto -> Semi -> Tap
+Carbine,XM8,Standard,VRO REFLEX,Medium Suppressor,Skeleton Grip,Extend Stock,Beta C Drum Mag,Auto
+PDW,AKS-74U,Standard,Comp Aimpoint,Medium Suppressor,Hera CQR Grip,Red Laser,Super Armor Piercing,Auto
+PDW,AKS-74U,7.62x39mm,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Red Laser,7.62x39mm,Auto -> Semi -> Tap
+PDW,AKS-74U,9x19mm,Comp Aimpoint,Medium Suppressor,Vertical Grip,Red Laser,9x19mm,Auto
+PDW,AR36C,Standard,,Duty Suppressor,Vertical Grip,Light Stock,Armor Piercing,Auto
+PDW,AR36C,.300 BLK.,VRO REFLEX,Medium Suppressor,Potato Grip,Light Stock,.300 BLK.,Burst 3
+PDW,BWC9 A,Standard,EXPS3 HOLO,Duty Suppressor,Potato Grip,Burst Conv.,Extended Mag,Burst 3
+PDW,FAL PARA SHORTY,Standard,VRO REFLEX,Comped Suppressor,Folding Grip,Folded Stock,Armor Piercing,"Auto -> Auto, short bursts"
+PDW,FAMAS COMMANDO,Standard,VRO REFLEX,Medium Suppressor,Vertical Grip,Red Laser,Armor Piercing,Auto -> Burst 3
+PDW,FIVE-0,Standard,,Marksman Barrel,Skeleton Grip,Light Stock,,Burst 2 -> Binary
+PDW,FIVE-0,9x19mm,MARS,Marksman Barrel,Skeleton Grip,Light Stock,9x19mm,Burst 2 -> Binary
+PDW,FIVE-0,.45 ACP,,Marksman Barrel,Vertical Grip,Red Laser,.45 ACP,Burst 2 -> Binary
+PDW,FIVE-0,Full-Auto Conv.,MARS,Marksman Barrel,Skeleton Grip,Full-Auto Conv.,,Auto
+PDW,HONEY BADGER,Standard,VRO REFLEX,Medium Suppressor,Vertical Grip,Remove Stock,Subsonic,Auto
+PDW,IA2 SMG,Standard,VRO REFLEX,Comped Suppressor,Potato Grip,Remove Stock,,Auto
+PDW,K7,Standard,,,Potato Grip,Retract Stock,,Auto
+PDW,K7,5.56x45mm,VRO REFLEX,,Potato Grip,Retract Stock,5.56x45mm,"Auto -> Auto, short bursts"
+PDW,L2A3,Standard,,Medium Suppressor,Skeleton Grip,Remove Stock,,Auto
+PDW,L2A3,.45 ACP,,Duty Suppressor,Vertical Grip,Remove Stock,.45 ACP,Auto
+PDW,LUTY,Standard,,Medium Suppressor,Vertical Grip,Red Laser,64rd Drum Magazine,Auto -> Tap
+PDW,M3A1,Standard,,Duty Suppressor,Red Laser,Retract Stock,Plus P,Auto
+PDW,M416C,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Retract Stock,Beta C Drum Mag,Auto
+PDW,MAC-10,Standard,,Medium Suppressor,Pistol Grip,Extend Stock,,Auto -> Semi
+PDW,MAC-10,9x19mm,,Medium Suppressor,Pistol Grip,Extend Stock,9x19mm,Auto -> Semi
+PDW,MAC-31,Standard,VRO REFLEX,Medium Suppressor,Stubby Grip,Remove Stock,,"Auto -> Semi -> Auto, short bursts"
+PDW,MARS,Standard,VRO REFLEX,Medium Suppressor,Vertical Grip,Red Laser,,Auto
+PDW,MARS,9x30mm MARS,VRO REFLEX,Medium Suppressor,Vertical Grip,Red Laser,9x30mm MARS,Auto -> Semi
+PDW,MK16 SOCOM CQB,Standard,,Duty Suppressor,Potato Grip,Remove Stock,Extended Magazine,Auto
+PDW,MK16 SOCOM CQB,7.62x51mm,,Medium Suppressor,Folding Grip,Remove Stock,7.62x51mm,"Auto -> Semi -> Auto, short bursts -> Tap"
+PDW,MK16 SOCOM CQB,9x19mm,VRO REFLEX,Duty Suppressor,Folding Grip,Remove Stock,9x19mm,Auto
+PDW,MP40,Standard,VRO REFLEX,Light Suppressor,Potato Grip,Red Laser,Plus P,Auto
+PDW,MP-9,Standard,,Duty Suppressor,Angled Grip,Red Laser,Drum Magazine,Auto
+PDW,P90,Standard,VRO REFLEX,Duty Suppressor,Skeleton Grip,Red Laser,,Auto
+PDW,PDX-45,Standard,VRO REFLEX,Duty Suppressor,Potato Grip,Remove Stock,.45 Super,Auto
+PDW,PDX-45,9x19mm,,Duty Suppressor,Potato Grip,Remove Stock,9x19mm,Auto
+PDW,PDX-45,.40 S&W,,Duty Suppressor,Potato Grip,Remove Stock,.40 S&W,Auto
+PDW,PP-19 BIZON,Standard,,Duty Suppressor,Vertical Grip,Red Laser,,Auto
+PDW,PP-19 BIZON,7.62x25mm,,Medium Suppressor,Potato Grip,Red Laser,7.62x25mm,Auto -> Semi
+PDW,PP-19 BIZON,9x18mm,,Medium Suppressor,Potato Grip,Red Laser,9x18mm,Auto
+PDW,PPSH-41,Standard,,Medium Suppressor,Vertical Grip,Red Laser,Armor Piercing,"Auto -> Auto, short bursts"
+PDW,RAMA 1130,Standard,,Medium Suppressor,Vertical Grip,Red Laser,,"Auto -> Auto, short bursts"
+PDW,RATTLER,Standard,MARS,Medium Suppressor,Stubby Grip,Remove Stock,Armor Piercing,"Auto -> Auto, short bursts"
+PDW,RATTLER,7.62x39mm,VRO REFLEX,Light Suppressor,Potato Grip,LT Kit,7.62x39mm,"Auto -> Auto, short bursts"
+PDW,SMX-9,Standard,,Light Suppressor,Skeleton Grip,Red Laser,,Auto
+PDW,SMX-9/10,Standard,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Red Laser,Plus P,Auto -> Burst 2 -> Tap
+PDW,SMX-9/10,.40 S&W,,Comped Suppressor,Potato Grip,Remove Stock,.40 S&W,Auto
+PDW,SMX-9K,Standard,VRO REFLEX,Medium Suppressor,Skeleton Grip,SMX-9K Stock,,Auto
 PDW,SMX-9K,10mm Auto,,Medium Suppressor,Potato Grip,Burst Grouping,10mm Auto,Burst 3
-PDW,SMX-9SD,Standard,EXPS3 HOLO,Long Barrel,Vertical Grip,Burst Grouping,,Burst 3
-PDW,SMX-10,Standard,Comp Aimpoint,Medium Suppressor,Vertical Grip,Blue Laser,Hollow Point,Auto
-PDW,TOMMY GUN,Standard,VRO REFLEX,Medium Suppressor,Vertical Grip,30rd Mag,.45 Super,"Auto -> Auto, short bursts"
-PDW,TOMMY GUN,10mm Auto,,Medium Suppressor,Vertical Grip,50rd Drum,10mm Auto,"Auto -> Auto, short bursts -> Tap"
-PDW,UAR A3 PARA,Standard,Comp Aimpoint,Medium Suppressor,Hera CQR Grip,Blue Laser,32rd Magazine,Auto
-PDW,UAR A3 PARA,.40 S&W,PK-A,Medium Suppressor,Folding Grip,Blue Laser,.40 S&W,Auto
-PDW,UZI,Standard,Comp Aimpoint,Medium Suppressor,Vertical Grip,Blue Laser,Plus P,Auto -> Semi
-PDW,UZI,.22 LR,PK-A,Medium Suppressor,Potato Grip,,.22 LR,Auto
-PDW,UZI,.41 AE,,Muzzle Booster,Potato Grip,Blue Laser,.41 AE,Semi
-PDW,UZI,.45 ACP,,Medium Suppressor,Skeleton Grip,Extend Stock,.45 ACP,Auto
-PDW,VECTOR 45,Standard,EXPS3 HOLO,Medium Suppressor,Vertical Grip,Blue Laser,.45 Super,"Auto -> Burst 2 -> Auto, short bursts -> Semi -> Tap"
-PDW,VECTOR 45,9x19mm,PK-A,Medium Suppressor,Vertical Grip,Blue Laser,9x19mm,"Auto -> Burst 2 -> Auto, short bursts"
-PDW,VECTOR 45,.22 LR,,Medium Suppressor,Vertical Grip,Blue Laser,.22 LR,"Auto -> Burst 2 -> Auto, short bursts"
-PDW,VECTOR 45,.357 SIG,Comp Aimpoint,Medium Suppressor,Vertical Grip,Green Laser,.357 SIG,Auto -> Semi
-PDW,X46A2,Standard,VRO REFLEX,Heavy Suppressor,Hera CQR Grip,Blue Laser,Armor Piercing,Auto
-PDW,X95 SMG,Standard,,Medium Suppressor,Potato Grip,Green Laser,Plus P,Auto -> Semi -> Tap
-PDW,X95 SMG,5.56x30mm MINSAS,PKA-S,Medium Suppressor,Vertical Grip,,5.56x30mm MINSAS,Auto -> Semi
-PDW,XM633 DOE,Standard,,Medium Suppressor,Vertical Grip,Burst Grouping,Beta C Drum Mag,Burst 3
-DMR,DRAGUNOV SVU,Standard,PK-A,Heavy Suppressor,Folding Grip,Green Laser,,Semi
-DMR,DRAGUNOV SVU,9.6x53mm,DCL 120,Medium Suppressor,Potato Grip,,9.6x53mm,Semi
-DMR,DRAGUNOV SVU,SVU-A Conv.,PK-A,Comped Suppressor,Potato Grip,SVU-A Conv.,,"Auto -> Tap -> Auto, short bursts"
-DMR,JG-90,Standard,VRO REFLEX,Heavy Suppressor,Hera CQR Grip,Blue Laser,,Semi
-DMR,JG-90,.308 Win.,MARS,Heavy Suppressor,Hera CQR Grip,Blue Laser,.308 Win.,Semi
-DMR,M21,Standard,VRO REFLEX,Medium Suppressor,Folding Grip,Green Laser,,Semi
-DMR,M21,6.5 Creedmoor,VRO REFLEX,Comped Suppressor,Potato Grip,Green Laser,6.5 Creedmoor,Semi
-DMR,M28 GDMR,Standard,PK-A,Muzzle Booster,Potato Grip,Green Laser,,Semi
-DMR,M28 GDMR,.308 Win.,VRO REFLEX,Comped Suppressor,Hera CQR Grip,Green Laser,.308 Win.,Semi
-DMR,MK11 MOD 2,Standard,Comp Aimpoint,Light Suppressor,Hera CQR Grip,Green Laser,Drum Magazine,Semi
-DMR,MK11 MOD 2,6.5mm Creedmoor,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Collapsible Stock,6.5mm Creedmoor,Semi
-DMR,MK11 MOD 2,.338 Federal,,Marksman Barrel,Skeleton Grip,Extend Stock,.338 Federal,Semi
-DMR,MK11 MOD 2,.500 Phantom,Comp Aimpoint,Marksman Barrel,Hera CQR Grip,Green Laser,.500 Phantom,Semi
-DMR,MK12 SPR,Standard,PK-A,Comped Suppressor,Potato Grip,,Armor Piercing,Auto -> Semi
-DMR,MK12 SPR,Marksman Barrel,PK-A,Marksman Barrel,Potato Grip,Green Laser,,Semi
-DMR,MK20 SSR,Standard,,Duty Suppressor,Hera CQR Grip,Blue Laser,,Semi
-DMR,MK20 SSR,6.5mm Creedmoor,EXPS3 HOLO,Heavy Suppressor,Hera CQR Grip,Retract Stock,6.5mm Creedmoor,Semi
-DMR,NEOWULF TCR,Standard,,Light Suppressor,Stubby Grip,Remove Stock,,Semi
+PDW,SMX-9SD,Standard,,Long Barrel,Skeleton Grip,Red Laser,Plus P,Auto
+PDW,SMX-10,Standard,,Duty Suppressor,Potato Grip,Red Laser,,Auto
+PDW,TOMMY GUN,Standard,MARS,Medium Suppressor,Vertical Grip,50rd Drum,.45 Super,"Auto -> Auto, short bursts"
+PDW,TOMMY GUN,10mm Auto,,Medium Suppressor,Vertical Grip,30rd Mag,10mm Auto,Auto -> Semi -> Tap
+PDW,UAR A3 PARA,Standard,VRO REFLEX,Medium Suppressor,Handstop,Red Laser,32rd Magazine,Auto
+PDW,UAR A3 PARA,.40 S&W,Comp Aimpoint,Medium Suppressor,Skeleton Grip,Red Laser,.40 S&W,Auto
+PDW,UZI,Standard,,Medium Suppressor,Vertical Grip,Red Laser,Plus P,Auto
+PDW,UZI,.22 LR,MARS,Medium Suppressor,Skeleton Grip,Light Bolt,.22 LR,Auto
+PDW,UZI,.41 AE,,Muzzle Booster,Skeleton Grip,Extend Stock,.41 AE,Semi
+PDW,UZI,.45 ACP,,Medium Suppressor,Potato Grip,Red Laser,.45 ACP,Auto
+PDW,VECTOR 45,Standard,Comp Aimpoint,Medium Suppressor,Vertical Grip,Remove Stock,.45 Super,Auto -> Semi -> Tap
+PDW,VECTOR 45,9x19mm,VRO REFLEX,Medium Suppressor,Vertical Grip,Red Laser,9x19mm,"Auto -> Auto, short bursts"
+PDW,VECTOR 45,.22 LR,VRO REFLEX,Medium Suppressor,Vertical Grip,Red Laser,.22 LR,Auto -> Burst 2
+PDW,VECTOR 45,.357 SIG,,Medium Suppressor,Vertical Grip,Remove Stock,.357 SIG,"Auto -> Auto, short bursts -> Semi"
+PDW,X46A2,Standard,VRO REFLEX,LMX Suppressor,Hera CQR Grip,Red Laser,Armor Piercing,Auto
+PDW,X95 SMG,Standard,VRO REFLEX,Medium Suppressor,Vertical Grip,Red Laser,Plus P,Auto
+PDW,X95 SMG,5.56x30mm MINSAS,,Duty Suppressor,Skeleton Grip,Blue Laser,5.56x30mm MINSAS,Auto
+PDW,XM633 DOE,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Red Laser,Beta C Drum Mag,Auto
+DMR,DRAGUNOV SVU,Standard,VRO REFLEX,Heavy Suppressor,Stubby Grip,Red Laser,,Semi
+DMR,DRAGUNOV SVU,9.6x53mm,VRO REFLEX,Comped Suppressor,Stubby Grip,Green Laser,9.6x53mm,Semi
+DMR,DRAGUNOV SVU,SVU-A Conv.,PK-A,Medium Suppressor,Vertical Grip,SVU-A Conv.,,"Auto -> Tap -> Tap, head"
+DMR,JG-90,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,Green Laser,,Semi
+DMR,JG-90,.308 Win.,VRO REFLEX,Light Suppressor,Skeleton Grip,Red Laser,.308 Win.,Semi
+DMR,M21,Standard,,Comped Suppressor,Potato Grip,Blue Laser,Armor Piercing,"Semi, head -> Semi"
+DMR,M21,6.5 Creedmoor,VRO REFLEX,Muzzle Booster,Potato Grip,Red Laser,6.5 Creedmoor,Semi
+DMR,M28 GDMR,Standard,VRO REFLEX,Muzzle Booster,Potato Grip,Light Stock,Armor Piercing,Semi
+DMR,M28 GDMR,.308 Win.,Comp Aimpoint,Muzzle Booster,Potato Grip,Light Stock,.308 Win.,Semi
+DMR,MK11 MOD 2,Standard,VRO REFLEX,Duty Suppressor,Skeleton Grip,Red Laser,Drum Magazine,Semi
+DMR,MK11 MOD 2,6.5mm Creedmoor,,Duty Suppressor,Skeleton Grip,Light Stock,6.5mm Creedmoor,"Semi, head -> Semi"
+DMR,MK11 MOD 2,.338 Federal,VRO REFLEX,Duty Suppressor,Red Laser,Light Stock,.338 Federal,"Semi, head -> Semi"
+DMR,MK11 MOD 2,.500 Phantom,VRO REFLEX,Marksman Barrel,Angled Grip,Light Stock,.500 Phantom,Semi
+DMR,MK12 SPR,Standard,VRO REFLEX,Duty Suppressor,Folding Grip,Remove Stock,Armor Piercing,Auto -> Semi
+DMR,MK12 SPR,Marksman Barrel,VRO REFLEX,Marksman Barrel,Skeleton Grip,Remove Stock,Armor Piercing,Semi
+DMR,MK20 SSR,Standard,VRO REFLEX,Light Suppressor,Stubby Grip,Remove Stock,,"Semi, head -> Semi"
+DMR,MK20 SSR,6.5mm Creedmoor,,Duty Suppressor,Skeleton Grip,Remove Stock,6.5mm Creedmoor,"Semi, head -> Semi"
+DMR,NEOWULF TCR,Standard,PKA-S,Light Suppressor,Skeleton Grip,Remove Stock,,Semi
 DMR,NEOWULF TCR,5.56x45mm,VRO REFLEX,Squad Barrel,Stubby Grip,Remove Stock,5.56x45mm,Semi
 DMR,NEOWULF TCR,.458 SOCOM,PK-A,Duty Suppressor,Stubby Grip,Remove Stock,.458 SOCOM,Semi
-DMR,PL8,Standard,VRO REFLEX,Heavy Suppressor,Potato Grip,Pistol Brace,Armor Piercing,Semi
-DMR,PL8,.300 Whisper,Comp Aimpoint,,Pistol Grip,Binary Trigger,.300 Whisper,Binary
-DMR,QBU-88,Standard,VRO REFLEX,Muzzle Booster,Potato Grip,,DBP88,Semi
-DMR,R-10/22,Standard,PK-A,Medium Suppressor,,Remove Stock,,Semi
-DMR,REGULATOR,Standard,MARS,Heavy Suppressor,Vertical Grip,Green Laser,60 Round Magazine,Semi
-DMR,REGULATOR,7.62x39mm,EXPS3 HOLO,Medium Suppressor,Vertical Grip,Remove Stock,7.62x39mm,Semi
-DMR,SA58 SPR,Standard,VRO REFLEX,Comped Suppressor,Potato Grip,Green Laser,Drum Magazine,Semi
-DMR,SA58 SPR,.243 Win.,PK-A,Comped Suppressor,Potato Grip,Blue Laser,.243 Win.,Semi
-DMR,SA58 SPR,.308 Win.,PK-A,Comped Suppressor,Hera CQR Grip,,.308 Win.,Semi
-DMR,SAIGA SAR,Standard,PK-A,Duty Suppressor,Vertical Grip,Remove Stock,,Semi
-DMR,SAIGA SAR,5.6x39mm,VRO REFLEX,Medium Suppressor,Vertical Grip,Blue Laser,5.6x39mm,Semi
-DMR,SAIGA SAR,5.45x39mm,VRO REFLEX,Heavy Suppressor,Vertical Grip,Remove Stock,5.45x39mm,Semi
-DMR,SAIGA SAR,7.62x39mm,VRO REFLEX,Medium Suppressor,Vertical Grip,Green Laser,7.62x39mm,Semi
-DMR,SAIGA SAR,.223 Rem,Comp Aimpoint,Medium Suppressor,Stubby Grip,Blue Laser,.223 Rem,"Auto -> Auto, short bursts"
-DMR,SKS,Standard,PK-A,Duty Suppressor,Potato Grip,Retract Stock,,Semi
-DMR,SKS,.366 Shot,,Medium Suppressor,Potato Grip,Retract Stock,.366 Shot,Semi
-DMR,SKS,.366 TKM Polymer Slug,PK-A,Comped Suppressor,Hera CQR Grip,Retract Stock,.366 TKM Polymer Slug,Semi
-DMR,SVK-12,Standard,,Medium Suppressor,Hera CQR Grip,Remove Stock,,Burst 3 -> Semi -> Tap
-DMR,SVK-12,7.62x51mm,PK-A,Heavy Suppressor,Hera CQR Grip,Remove Stock,7.62x51mm,Burst 2
-DMR,SVK-12,12.7x55mm,DCL 120,Medium Suppressor,Hera CQR Grip,Blue Laser,12.7x55mm,Semi
-DMR,UAR A3M2,Standard,Comp Aimpoint,Muzzle Booster,Hera CQR Grip,Blue Laser,60rd Drum,Semi
-DMR,VSS VINTOREZ,Standard,,,Vertical Grip,Retract Stock,,Auto -> Semi -> Tap
-DMR,VSS VINTOREZ,7.62x39mm,PK-A,,Potato Grip,Retract Stock,7.62x39mm,"Auto -> Auto, short bursts -> Tap"
-DMR,VZ. 806 PPS,Standard,VRO REFLEX,Heavy Suppressor,Vertical Grip,Extend Stock,20rd Magazine,Semi
-LMG,AEK-999,Standard,,Carbine Barrel,Blue Laser,,,Auto -> Tap
-LMG,AK-12BR,Standard,PK-A,Comped Suppressor,Potato Grip,Retract Stock,Armor Piercing,"Auto -> Auto, short bursts"
+DMR,PL8,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,Remove Stock,Armor Piercing,Semi
+DMR,PL8,.300 Whisper,VRO REFLEX,,Skeleton Grip,Binary Trigger,.300 Whisper,"Binary, head -> Binary"
+DMR,QBU-88,Standard,PK-A,Muzzle Booster,Potato Grip,Red Laser,DBP88,Semi
+DMR,R-10/22,Standard,,Medium Suppressor,Handstop,Remove Stock,Rat Shot,Binary
+DMR,REGULATOR,Standard,,Duty Suppressor,Potato Grip,Red Laser,60 Round Magazine,Semi
+DMR,REGULATOR,7.62x39mm,VRO REFLEX,Medium Suppressor,Skeleton Grip,Light Stock,7.62x39mm,Semi
+DMR,SA58 SPR,Standard,MARS,Comped Suppressor,Potato Grip,Remove Stock,Drum Magazine,Semi
+DMR,SA58 SPR,.243 Win.,PK-A,Comped Suppressor,Potato Grip,Remove Stock,.243 Win.,Semi
+DMR,SA58 SPR,.308 Win.,VRO REFLEX,Comped Suppressor,Potato Grip,Remove Stock,.308 Win.,Semi
+DMR,SAIGA SAR,Standard,PK-A,Duty Suppressor,Skeleton Grip,Remove Stock,,Semi
+DMR,SAIGA SAR,5.6x39mm,,Duty Suppressor,Stubby Grip,Remove Stock,5.6x39mm,Semi
+DMR,SAIGA SAR,5.45x39mm,,Light Suppressor,Skeleton Grip,Retract Stock,5.45x39mm,Semi
+DMR,SAIGA SAR,7.62x39mm,VRO REFLEX,Light Suppressor,Stubby Grip,Remove Stock,7.62x39mm,Semi
+DMR,SAIGA SAR,.223 Rem,,Medium Suppressor,Stubby Grip,Remove Stock,.223 Rem,"Auto -> Auto, short bursts"
+DMR,SKS,Standard,,Medium Suppressor,Potato Grip,Retract Stock,,Semi
+DMR,SKS,.366 Shot,,Medium Suppressor,Skeleton Grip,Retract Stock,.366 Shot,Semi
+DMR,SKS,.366 TKM Polymer Slug,VRO REFLEX,Duty Suppressor,Stubby Grip,Retract Stock,.366 TKM Polymer Slug,Semi
+DMR,SVK-12,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Remove Stock,,Burst 3 -> Auto -> Tap
+DMR,SVK-12,7.62x51mm,VRO REFLEX,Medium Suppressor,Stubby Grip,Remove Stock,7.62x51mm,Burst 2
+DMR,SVK-12,12.7x55mm,MARS,Medium Suppressor,Hera CQR Grip,Remove Stock,12.7x55mm,Semi
+DMR,UAR A3M2,Standard,,Muzzle Booster,Stubby Grip,Red Laser,60rd Drum,Semi
+DMR,VSS VINTOREZ,Standard,,,Potato Grip,Retract Stock,,"Auto -> Auto, short bursts -> Semi"
+DMR,VSS VINTOREZ,7.62x39mm,VRO REFLEX,,Potato Grip,Retract Stock,7.62x39mm,Auto -> Semi -> Tap
+DMR,VZ. 806 PPS,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,Red Laser,20rd Magazine,Semi
+LMG,AEK-999,Standard,,Carbine Barrel,Red Laser,Red Laser,,"Auto -> Auto, short bursts -> Tap"
+LMG,AK-12BR,Standard,VRO REFLEX,Comped Suppressor,Potato Grip,Remove Stock,Armor Piercing,Auto -> Burst 3
 LMG,AK-12BR,7.62x39mm,VRO REFLEX,Medium Suppressor,Potato Grip,Remove Stock,7.62x39mm,"Auto -> Auto, short bursts"
-LMG,ChainSAW,Standard,,Medium Suppressor,,,Armor Piercing,Auto -> Semi
-LMG,FALO 50.41,Standard,,Comped Suppressor,Potato Grip,Marksman Stock,Drum Magazine,"Auto -> Auto, short bursts -> Tap"
-LMG,HAMR IAR,Standard,MARS,Medium Suppressor,Hera CQR Grip,Extended Stock,Armor Piercing,"Auto -> Semi -> Auto, short bursts"
-LMG,HAMR IAR,6.8x43mm SPC,Comp Aimpoint,Medium Suppressor,Hera CQR Grip,Extended Stock,6.8x43mm SPC,"Auto -> Auto, short bursts -> Tap"
-LMG,HAMR IAR,9x19mm,PK-A,Medium Suppressor,Potato Grip,Extended Stock,9x19mm,"Auto -> Auto, short bursts"
-LMG,IAR36,Standard,PK-A,Medium Suppressor,Potato Grip,Pistol Brace,,"Auto -> Auto, short bursts -> Tap"
-LMG,IAR36,.300 BLK.,Comp Aimpoint,Medium Suppressor,Vertical Grip,Pistol Brace,.300 BLK.,"Auto -> Auto, short bursts -> Tap"
-LMG,JUGGUN,Standard,,Heavy Suppressor,Tactical Foregrip,Tri Laser,Armor Piercing,"Auto -> Auto, short bursts"
-LMG,KORD-R,Standard,,Heavy Suppressor,Vertical Grip,Blue Laser,,Auto -> Tap
-LMG,L86A2 LSW,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Blue Laser,Beta C Drum Mag,"Auto -> Auto, short bursts -> Tap"
-LMG,L86A2 LSW,.22 LR,SUSAT Scope,Medium Suppressor,Blue Laser,,.22 LR,Auto
-LMG,LSV M/04,Standard,,Heavy Suppressor,Vertical Grip,Remove Stock,Beta C Drum Mag,"Auto -> Auto, short bursts -> Tap"
-LMG,LSV M/04,6.5 GRENDEL,PK-A,Medium Suppressor,Vertical Grip,Retract Stock,6.5 GRENDEL,"Auto -> Auto, short bursts -> Tap"
-LMG,LSV M/04,.20 Tactical,PK-A,Heavy Suppressor,Vertical Grip,Remove Stock,.20 Tactical,"Auto -> Auto, short bursts -> Tap"
-LMG,M27 IAR,Standard,,Squad Barrel,Hera CQR Grip,Retract Stock,Beta C Drum Mag,"Auto -> Auto, short bursts"
-LMG,M60E6,Standard,VRO REFLEX,Heavy Suppressor,Hera CQR Grip,Blue Laser,,"Auto -> Auto, short bursts -> Tap"
-LMG,M249 SAW,Standard,MARS,Medium Suppressor,Hera CQR Grip,Remove Stock,60rd Casket,Auto
-LMG,M1918A2,Standard,VRO REFLEX,Medium Suppressor,Vertical Grip,Blue Laser,Armor Piercing,"Auto -> Auto, short bursts -> Tap"
-LMG,MG3KWS,Standard,,Duty Suppressor,Potato Grip,Retract Stock,Armor Piercing,"Auto -> Auto, short bursts"
-LMG,MG42,Standard,VRO REFLEX,Comped Suppressor,Hera CQR Grip,Heavy Bolt,,"Auto -> Auto, short bursts -> Tap"
-LMG,MG80,Standard,,Medium Suppressor,Potato Grip,Blue Laser,Armor Piercing,Auto -> Semi -> Burst 3
-LMG,MGV-176,Standard,VRO REFLEX,Medium Suppressor,Folding Grip,Blue Laser,Hollow Point,Auto
-LMG,PKM,Standard,MARS,Heavy Suppressor,Green Laser,Green Laser,,Auto -> Tap
-LMG,PKP PECHENEG,Standard,,Heavy Suppressor,Blue Laser,,Duplex,Auto -> Tap
-LMG,QJB-95 LSW,Standard,,Duty Suppressor,Hera CQR Grip,Blue Laser,,"Auto -> Auto, short bursts -> Tap"
-LMG,REAPR-338,Standard,MARS,Heavy Suppressor,Potato Grip,Green Laser,,"Auto -> Auto, short bursts -> Semi -> Tap"
-LMG,RPK,Standard,PK-A,Medium Suppressor,Hera CQR Grip,Blue Laser,Drum Magazine,Auto -> Semi -> Tap
-LMG,RPK-12,Standard,,Medium Suppressor,Skeleton Grip,Full Stock,,Burst 3 -> Auto
-LMG,RPK-12,7.62x39mm,,Medium Suppressor,Hera CQR Grip,Blue Laser,7.62x39mm,Auto -> Semi
-LMG,RPK-16,Standard,Comp Aimpoint,Medium Suppressor,Vertical Grip,Blue Laser,,Auto -> Burst 2 -> Tap
-LMG,RPK-74,Standard,Comp Aimpoint,Medium Suppressor,Vertical Grip,Blue Laser,,Auto -> Semi
-LMG,STONER 96,Standard,PK-A,Medium Suppressor,Folding Grip,Collapsible Stock,,Auto -> Semi
-LMG,UAR HBAR,Standard,,Heavy Suppressor,Potato Grip,Blue Laser,60rd Drum,"Auto -> Auto, short bursts -> Tap"
-Shotgun,AA-12,Standard,,Medium Suppressor,Pistol Grip,Semi-Auto Conv.,20rd Drum,Semi
-Shotgun,AK-12/76,Standard,,Medium Suppressor,Vertical Grip,Green Laser,Birdshot,Semi
-Shotgun,AK-12/76,.30-06,PK-A,Heavy Suppressor,Hera CQR Grip,,.30-06,"Auto -> Auto, short bursts"
-Shotgun,AK-12/76,.410 Bore,PK-A,Heavy Suppressor,Vertical Grip,Remove Stock,.410 Bore,Burst 2
-Shotgun,DT11,Standard,VRO REFLEX,Integral Suppressor,Folding Grip,Green Laser,,Semi
-Shotgun,E-GUN,Standard,,,Blue Laser,Blue Laser,,Burst 5
-Shotgun,E-GUN,Heavy Discs,Comp Aimpoint,,,,Heavy Discs,Burst 5
-Shotgun,E-GUN,Light Discs,VRO REFLEX,,Folding Grip,Blue Laser,Light Discs,Burst 5 -> Semi
-Shotgun,E-GUN,Pennies,MARS,,,Green Laser,Pennies,Burst 5
-Shotgun,KS-23M,Standard,EXPS3 HOLO,Medium Suppressor,Stubby Grip,Blue Laser,4 Gauge,Semi
-Shotgun,KSG 12,Standard,VRO REFLEX,Medium Suppressor,Blue Laser,Green Laser,Birdshot,Semi
-Shotgun,M37 12G,Standard,PK-A,Medium Suppressor,Extended Tube,Stakeout II Grip,Flechette,Semi
-Shotgun,MODEL 870,Standard,,Medium Suppressor,Potato Grip,Extended Tube,Flechette,Semi
-Shotgun,SAIGA-12,Standard,,Medium Suppressor,Folding Grip,Green Laser,Flechette,Semi
-Shotgun,SAIGA-12,.50 BMG,DCL 120,Lengthened Barrel,Blue Laser,,.50 BMG,Semi
-Shotgun,SAIGA-12,Full-Auto Conv.,PK-A,Lengthened Barrel,Potato Grip,,Full-Auto Conv.,"Auto -> Auto, short bursts -> Tap"
-Shotgun,SCX-12,Standard,,Duty Suppressor,Vertical Grip,Extended Stock,Birdshot,Semi
-Shotgun,SPAS-12,Standard,Extended Stock,Medium Suppressor,Vertical Grip,Green Laser,Birdshot,Semi
-Shotgun,STEVENS DB,Standard,DCL 120,Muffler,,,Flechette,Burst 2 -> Semi
-Shotgun,TERMINATOR 12G,Standard,DCL 120,Heavy Suppressor,Vertical Grip,,Flechette,Semi
-Shotgun,USAS-12,Standard,MARS,Medium Suppressor,Stubby Grip,,Birdshot,"Auto -> Auto, short bursts -> Tap"
-Shotgun,USAS-12,Semi-Auto Conv.,MARS,Medium Suppressor,Vertical Grip,Semi-Auto Conv.,Birdshot,Semi
-Sniper Rifle,AWM,Standard,PK-A,Muffler,Potato Grip,Blue Laser,,Semi
-Sniper Rifle,AWM,.308 Win,DCL 120,Duty Suppressor,Handstop,Green Laser,.308 Win,Semi
-Sniper Rifle,AWM,.338 Norma,VRO REFLEX,Light Suppressor,Potato Grip,Blue Laser,.338 Norma,Semi
-Sniper Rifle,AWS,Standard,PK-A,,Folding Grip,Marksman Kit,7.62x51mm Subsonic,Semi
-Sniper Rifle,BALLISTA,Standard,DCL 120,Duty Suppressor,,Marksman Kit,.300 WinMag,Semi
-Sniper Rifle,BFG 50,Standard,DCL 120,Heavy Suppressor,Pistol Grip,,M903 SLAP,Semi
-Sniper Rifle,CS/LR-3,Standard,PK-A,Medium Suppressor,Skeleton Grip,Blue Laser,,Semi
-Sniper Rifle,CS/LR-4A,Standard,DCL 120,Medium Suppressor,Folding Grip,Green Laser,,Semi
-Sniper Rifle,CS/LR-4A,.308 Win.,DCL 120,Muzzle Booster,Vertical Grip,,.308 Win.,Semi
-Sniper Rifle,DRAGUNOV SVDS,Standard,DCL 120,Medium Suppressor,Hera CQR Grip,Green Laser,,Semi
-Sniper Rifle,DRAGUNOV SVDS,9.6x53mm,DCL 120,Heavy Suppressor,Folding Grip,,9.6x53mm,Semi
-Sniper Rifle,DSR-50,Standard,PK-A,Medium Suppressor,Blue Laser,Green Laser,Rat Shot,Semi
-Sniper Rifle,FT300,Standard,DCL 120,Heavy Suppressor,Pistol Grip,,,Semi
-Sniper Rifle,FT300,6XC,DCL 120,Integral Suppressor,Vertical Grip,,6XC,Semi
-Sniper Rifle,FT300,7.5x55mm,DCL 120,Medium Suppressor,Pistol Grip,,7.5x55mm,Semi
-Sniper Rifle,FT300,.22 LR,DCL 120,Duty Suppressor,Pistol Grip,,.22 LR,Semi
-Sniper Rifle,FT300,.308 Win.,DCL 120,Medium Suppressor,Vertical Grip,Blue Laser,.308 Win.,Semi
-Sniper Rifle,FT300,Marksman Kit,DCL 120,Integral Suppressor,,Marksman Kit,,Semi
-Sniper Rifle,HECATE II,Standard,PK-A,Medium Suppressor,Tactical Foregrip,Marksman Kit,Rat Shot,Semi
-Sniper Rifle,INTERVENTION,Standard,DCL 120,Comped Suppressor,Potato Grip,Remove Stock,.375 CheyTac,Semi
-Sniper Rifle,K14,Standard,MARS,Light Suppressor,Potato Grip,,,Semi
-Sniper Rifle,K14,.308 Win.,DCL 120,Oil Filter,Sideways Grip,Marksman Kit,.308 Win.,Semi
-Sniper Rifle,M82A1,Standard,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Blue Laser,Rat Shot,Semi
-Sniper Rifle,M110A1 CSASS,Standard,VRO REFLEX,Comped Suppressor,Potato Grip,Extended Stock,20 Round Magazine,Semi
-Sniper Rifle,M1903,Standard,VRO REFLEX,Heavy Suppressor,Stubby Grip,Green Laser,Air Service Mag,Semi
-Sniper Rifle,M1903,Pedersen Device,Comp Aimpoint,Medium Suppressor,Potato Grip,,Pedersen Device,Semi
-Sniper Rifle,MODEL 700,Standard,DCL 120,Medium Suppressor,Blue Laser,,,Semi
-Sniper Rifle,MODEL 700,.32 ACP,DCL 120,Heavy Barrel,,Extended Magazine,.32 ACP,Semi
-Sniper Rifle,MOSIN NAGANT,Standard,DCL 120,Light Suppressor,Tactical Foregrip,Extended Magazine,,Semi
-Sniper Rifle,MOSIN NAGANT,8x50mmR,DCL 120,Medium Suppressor,Skeleton Grip,Extended Magazine,8x50mmR,Semi
-Sniper Rifle,MOSIN NAGANT,.410 Bore,PK-A,Duty Suppressor,Green Laser,Extended Magazine,.410 Bore,Semi
-Sniper Rifle,NTW-20,Standard,VRO REFLEX,Duty Suppressor,Folding Grip,Green Laser,,Semi
-Sniper Rifle,NTW-20,14.5x114mm B-32,DCL 120,Duty Suppressor,Handstop,Blue Laser,14.5x114mm B-32,Semi
-Sniper Rifle,NTW-20,20x110mm HS,DCL 120,Heavy Barrel,,,20x110mm HS,Semi
-Sniper Rifle,RCS-10/22,Standard,VRO REFLEX,Medium Suppressor,,,,Semi
-Sniper Rifle,RCS-10/22,.17 HMR,DCL 120,Muzzle Booster,Skeleton Grip,Green Laser,.17 HMR,Semi
-Sniper Rifle,RCS-10/22,.22 Win. Magnum,DCL 120,Duty Suppressor,Potato Grip,Green Laser,.22 Win. Magnum,Semi
-Sniper Rifle,SCOUT RIFLE,Standard,DCL 120,Light Suppressor,Tactical Foregrip,Marksman Kit,,Semi
-Sniper Rifle,SCOUT RIFLE,9.5x59mmRB,DCL 120,Light Suppressor,Folding Grip,Green Laser,9.5x59mmRB,Semi
-Sniper Rifle,THE FIX,Standard,PK-A,PORQ Chop,Folding Grip,,,Semi
-Sniper Rifle,THE FIX,6.5 Creedmoor,DCL 120,Duty Suppressor,Folding Grip,,6.5 Creedmoor,Semi
-Sniper Rifle,THE FIX,.308 Win.,Comp Aimpoint,Medium Suppressor,Green Laser,Green Laser,.308 Win.,Semi
-Sniper Rifle,TIMBERWOLF,Standard,DCL 120,Hunting Barrel,Sideways Grip,Blue Laser,,Semi
-Sniper Rifle,TIMBERWOLF,.308 Win.,DCL 120,Precision Barrel,Sideways Grip,Remove Stock,.308 Win.,Semi
-Sniper Rifle,TIMBERWOLF,.408 CheyTac,PK-A,Oil Filter,Pistol Grip,Marksman Kit,.408 CheyTac,Semi
-Sniper Rifle,TRG-42,Standard,DCL 120,Light Suppressor,Tactical Foregrip,,,Semi
-Sniper Rifle,TRG-42,.338 Norma,DCL 120,Duty Suppressor,Skeleton Grip,Blue Laser,.338 Norma,Semi
-Sniper Rifle,TRG-42,TRG-22 Kit,DCL 120,Medium Suppressor,Folding Grip,Blue Laser,TRG-22 Kit,Semi
-Sniper Rifle,TRG-42,TRG-S Kit,VRO REFLEX,Comped Suppressor,Tactical Foregrip,Green Laser,TRG-S Kit,Semi
-Sniper Rifle,VKS,Standard,DCL 120,Comped Suppressor,Green Laser,Green Laser,,Semi
-Sniper Rifle,WA2000,Standard,PK-A,Comped Suppressor,Hera CQR Grip,Green Laser,,Semi
-Sniper Rifle,WA2000,7.5x55mm,MARS,Comped Suppressor,Hera CQR Grip,Green Laser,7.5x55mm,Semi
-Sniper Rifle,WA2000,.300 WinMag,DCL 120,Comped Suppressor,Folding Grip,Green Laser,.300 WinMag,Semi
-Pistols,AF2011-A1,Standard,,Medium Suppressor,,Shoulder Stock,Plus P,Burst 2
-Pistols,AF2011-A1,Double Dart,DCL 120,Medium Suppressor,,Blue Laser,Double Dart,Burst 2
-Pistols,ALIEN,Standard,,Medium Suppressor,,Blue Laser,Plus P,Semi
-Pistols,AUTOMAG III,Standard,DCL 120,Heavy Suppressor,,Green Laser,Armor Piercing,Semi
-Pistols,AUTOMAG III,.45 WinMag,,Heavy Suppressor,,Green Laser,.45 WinMag,Semi
-Pistols,AUTOMAG III,.50 AE,PK-A,Heavy Suppressor,,Blue Laser,.50 AE,Semi
-Pistols,BOXY BUSTER,Standard,PK-A,,,Blue Laser,Elite Darts,Semi
-Pistols,DEAGLE L5,Standard,EXPS3 HOLO,Extended Barrel,,Green Laser,,Semi
-Pistols,DEAGLE L5,.357 Magnum,DCL 120,Heavy Suppressor,,Green Laser,.357 Magnum,Semi
-Pistols,DEAGLE XIX,Standard,,Extended Barrel,,Green Laser,Armor Piercing,Semi
-Pistols,DEAGLE XIX,.440 COR-BON,PK-A,Extended Barrel,,Green Laser,.440 COR-BON,Semi
-Pistols,FIVE SEVEN,Standard,Comp Aimpoint,Medium Suppressor,,Extended Magazine,,Semi
-Pistols,G17,Standard,MARS,Medium Suppressor,,,33rd Mag,Semi
-Pistols,G21,Standard,VRO REFLEX,Medium Suppressor,,Blue Laser,26rd Mag,Semi
-Pistols,G23,Standard,,Medium Suppressor,,Blue Laser,22rd Mag,Semi
-Pistols,G40,Standard,,Heavy Suppressor,,Green Laser,Plus P,Semi
-Pistols,G50,Standard,,Medium Suppressor,,G Stock,Armor Piercing,Semi
-Pistols,GB-22,Standard,M145,Osprey Suppressor,,,,Semi
-Pistols,GB-22,10mm Auto,C79,Comped Suppressor,,,10mm Auto,Semi
-Pistols,GB-22,.50 AE,C79,Duty Suppressor,,Blue Laser,.50 AE,Semi
-Pistols,GB-22,Minishells,DCL 120,,,,Minishells,Semi
-Pistols,GI M1,Standard,,Muzzle Booster,,Shoulder Stock,Armor Piercing,Semi
-Pistols,GRIZZLY,Standard,PK-A,Medium Suppressor,,Green Laser,,Semi
-Pistols,GSH-18,Standard,,Medium Suppressor,,Blue Laser,7N31 SAP,Semi
-Pistols,GSP,Standard,DCL 120,Light Suppressor,,,Hollow Point,Semi
-Pistols,GSP,.32 S&W,MARS,Heavy Suppressor,,Green Laser,.32 S&W,Semi
-Pistols,GSP,GSP Rat Shot,VRO REFLEX,Osprey Suppressor,,,GSP Rat Shot,Semi
-Pistols,GYROJET MARK I,Standard,,,,Green Laser,,Semi
-Pistols,GYROJET MARK I,12mm Rocket,DCL 120,,,,12mm Rocket,Semi
-Pistols,GYROJET MARK I,Automatic,DCL 120,,,Automatic,,Auto -> Tap
-Pistols,HARDBALLER,Standard,DCL 120,Muzzle Brake,,,Plus P,Semi
-Pistols,IZHEVSK PB,Standard,VRO REFLEX,,,Extended Magazine,,Semi
-Pistols,KG-99,Standard,DCL 120,Medium Suppressor,,,Extended Magazine,Semi
-Pistols,M9,Standard,,Medium Suppressor,,Extended Magazine,Plus P,Semi
-Pistols,M17,Standard,VRO REFLEX,Medium Suppressor,,,Extended Mag,Semi
-Pistols,M45A1,Standard,,Medium Suppressor,,Shoulder Stock,Extended Magazine,Semi
-Pistols,M45A1,Dart,PKA-S,Duty Suppressor,,Blue Laser,Dart,Semi
+LMG,ChainSAW,Standard,,Medium Suppressor,Red Laser,Red Laser,Armor Piercing,Auto
+LMG,FALO 50.41,Standard,VRO REFLEX,Comped Suppressor,Potato Grip,Marksman Stock,Drum Magazine,"Auto -> Auto, short bursts"
+LMG,HAMR IAR,Standard,,Medium Suppressor,Potato Grip,Remove Stock,Armor Piercing,"Auto -> Semi -> Auto, short bursts"
+LMG,HAMR IAR,6.8x43mm SPC,VRO REFLEX,Medium Suppressor,Skeleton Grip,Remove Stock,6.8x43mm SPC,Auto -> Semi -> Tap
+LMG,HAMR IAR,9x19mm,VRO REFLEX,Light Suppressor,Potato Grip,Remove Stock,9x19mm,"Auto -> Auto, short bursts"
+LMG,IAR36,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Pistol Brace,,"Auto -> Auto, short bursts"
+LMG,IAR36,.300 BLK.,MARS,Duty Suppressor,Potato Grip,Pistol Brace,.300 BLK.,"Auto -> Auto, short bursts"
+LMG,JUGGUN,Standard,,Muzzle Brake,Green Laser,Red Laser,Armor Piercing,"Auto -> Tap -> Auto, short bursts"
+LMG,KORD-R,Standard,EXPS3 HOLO,Light Suppressor,Stubby Grip,Red Laser,,Auto -> Tap
+LMG,L86A2 LSW,Standard,,Comped Suppressor,Skeleton Grip,Blue Laser,Beta C Drum Mag,"Auto -> Auto, short bursts"
+LMG,L86A2 LSW,.22 LR,MARS,Duty Suppressor,Skeleton Grip,Red Laser,.22 LR,Auto
+LMG,LSV M/04,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,Remove Stock,Beta C Drum Mag,"Auto -> Auto, short bursts"
+LMG,LSV M/04,6.5 GRENDEL,,Medium Suppressor,Potato Grip,Remove Stock,6.5 GRENDEL,Auto -> Tap
+LMG,LSV M/04,.20 Tactical,,Light Suppressor,Potato Grip,Remove Stock,.20 Tactical,"Auto -> Auto, short bursts"
+LMG,M27 IAR,Standard,,Medium Suppressor,Skeleton Grip,Retract Stock,Beta C Drum Mag,"Auto -> Auto, short bursts"
+LMG,M60E6,Standard,,Medium Suppressor,Hera CQR Grip,Red Laser,,Auto
+LMG,M249 SAW,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,Remove Stock,Armor Piercing,Auto
+LMG,M1918A2,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Red Laser,Armor Piercing,Auto
+LMG,MG3KWS,Standard,,Medium Suppressor,Potato Grip,Retract Stock,Armor Piercing,"Auto -> Auto, short bursts"
+LMG,MG42,Standard,VRO REFLEX,Medium Suppressor,Hera CQR Grip,Heavy Bolt,,"Auto -> Auto, short bursts"
+LMG,MG80,Standard,VRO REFLEX,Heavy Suppressor,Vertical Grip,,Armor Piercing,Auto -> Burst 3 -> Semi
+LMG,MGV-176,Standard,MARS,Medium Suppressor,Potato Grip,Red Laser,Hollow Point,Auto
+LMG,PKM,Standard,VRO REFLEX,Comped Suppressor,Red Laser,Red Laser,,Auto -> Tap
+LMG,PKP PECHENEG,Standard,,Heavy Suppressor,Red Laser,Red Laser,Duplex,"Auto -> Auto, short bursts -> Tap"
+LMG,QJB-95 LSW,Standard,VRO REFLEX,Duty Suppressor,Skeleton Grip,Red Laser,,"Auto -> Auto, short bursts"
+LMG,REAPR-338,Standard,VRO REFLEX,Light Suppressor,Potato Grip,Red Laser,,"Auto -> Auto, short bursts -> Tap"
+LMG,RPK,Standard,,Medium Suppressor,Potato Grip,Red Laser,Drum Magazine,Auto -> Semi -> Tap
+LMG,RPK-12,Standard,,Light Suppressor,Skeleton Grip,Red Laser,Armor Piercing,Burst 3 -> Auto
+LMG,RPK-12,7.62x39mm,VRO REFLEX,Medium Suppressor,Skeleton Grip,Red Laser,7.62x39mm,Auto
+LMG,RPK-16,Standard,MARS,Medium Suppressor,Potato Grip,Red Laser,,Auto -> Burst 2
+LMG,RPK-74,Standard,MARS,Light Suppressor,Skeleton Grip,Red Laser,,Auto
+LMG,STONER 96,Standard,VRO REFLEX,Light Suppressor,Red Laser,Red Laser,,Auto
+LMG,UAR HBAR,Standard,VRO REFLEX,Light Suppressor,Potato Grip,Red Laser,60rd Drum,"Auto -> Auto, short bursts"
+Shotgun,AA-12,Standard,,Medium Suppressor,Stubby Grip,Semi-Auto Conv.,20rd Drum,Semi
+Shotgun,AK-12/76,Standard,,Medium Suppressor,Hera CQR Grip,Green Laser,Birdshot,Semi
+Shotgun,AK-12/76,.30-06,PK-A,Light Suppressor,Vertical Grip,Remove Stock,.30-06,"Auto -> Auto, short bursts"
+Shotgun,AK-12/76,.410 Bore,PK-A,Medium Suppressor,Vertical Grip,Remove Stock,.410 Bore,Burst 2
+Shotgun,DT11,Standard,DCL 120,Muzzle Brake,Vertical Grip,Remove Stock,,Semi
+Shotgun,E-GUN,Standard,,,Handstop,Red Laser,,Burst 5
+Shotgun,E-GUN,Heavy Discs,,,Blue Laser,Green Laser,Heavy Discs,Burst 5
+Shotgun,E-GUN,Light Discs,,,Skeleton Grip,Home Defense Setup,Light Discs,Burst 5
+Shotgun,E-GUN,Pennies,VRO REFLEX,,Skeleton Grip,Crowd Control Setup,Pennies,Auto
+Shotgun,KS-23M,Standard,VRO REFLEX,Medium Suppressor,Potato Grip,Remove Stock,4 Gauge,Semi
+Shotgun,KSG 12,Standard,,Duty Suppressor,Skeleton Grip,Red Laser,Flechette,Semi
+Shotgun,M37 12G,Standard,PK-A,Medium Suppressor,Extended Tube,Teufort Grip,Flechette,Semi
+Shotgun,MODEL 870,Standard,DCL 120,Medium Suppressor,Red Laser,Remove Stock,Flechette,Semi
+Shotgun,SAIGA-12,Standard,PK-A,Medium Suppressor,Red Laser,Green Laser,Flechette,Semi
+Shotgun,SAIGA-12,.50 BMG,DCL 120,Light Suppressor,Tactical Foregrip,Remove Stock,.50 BMG,Semi
+Shotgun,SAIGA-12,Full-Auto Conv.,,Lengthened Barrel,Skeleton Grip,Green Laser,Full-Auto Conv.,Auto -> Tap
+Shotgun,SCX-12,Standard,,Medium Suppressor,Vertical Grip,Remove Stock,Flechette,Semi
+Shotgun,SPAS-12,Standard,Extended Stock,Duty Suppressor,Vertical Grip,Green Laser,Birdshot,Semi
+Shotgun,STEVENS DB,Standard,PK-A,Muffler,Vertical Grip,,Flechette,Burst 2 -> Semi
+Shotgun,TERMINATOR 12G,Standard,DCL 120,Medium Suppressor,Skeleton Grip,Retract Stock,Flechette,Semi
+Shotgun,USAS-12,Standard,MARS,Duty Suppressor,Stubby Grip,Red Laser,Birdshot,"Auto -> Auto, short bursts -> Tap"
+Shotgun,USAS-12,Semi-Auto Conv.,VRO REFLEX,Medium Suppressor,Potato Grip,Semi-Auto Conv.,Birdshot,Semi
+Sniper Rifle,AWM,Standard,DCL 120,Duty Suppressor,Blue Laser,,,"Semi -> Semi, head"
+Sniper Rifle,AWM,.308 Win,DCL 120,Muffler,Skeleton Grip,Red Laser,.308 Win,Semi
+Sniper Rifle,AWM,.338 Norma,DCL 120,Duty Suppressor,Blue Laser,Green Laser,.338 Norma,"Semi -> Semi, head"
+Sniper Rifle,AWS,Standard,VRO REFLEX,,Vertical Grip,Red Laser,7.62x51mm Subsonic,"Semi -> Semi, head"
+Sniper Rifle,BALLISTA,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,Remove Stock,.300 WinMag,Semi
+Sniper Rifle,BFG 50,Standard,DCL 120,Light Suppressor,Blue Laser,Light Stock,M903 SLAP,"Semi -> Semi, head"
+Sniper Rifle,CS/LR-3,Standard,DCL 120,Medium Suppressor,Red Laser,Blue Laser,,"Semi -> Semi, head"
+Sniper Rifle,CS/LR-4A,Standard,PK-A,Comped Suppressor,Handstop,Blue Laser,,"Semi -> Semi, head"
+Sniper Rifle,CS/LR-4A,.308 Win.,PK-A,Muzzle Booster,Skeleton Grip,Red Laser,.308 Win.,"Semi -> Semi, head"
+Sniper Rifle,DRAGUNOV SVDS,Standard,VRO REFLEX,Medium Suppressor,Vertical Grip,Remove Stock,,"Semi, head -> Semi"
+Sniper Rifle,DRAGUNOV SVDS,9.6x53mm,PK-A,Medium Suppressor,Hera CQR Grip,Remove Stock,9.6x53mm,Semi
+Sniper Rifle,DSR-50,Standard,DCL 120,Medium Suppressor,Handstop,Light Stock,Rat Shot,Semi
+Sniper Rifle,FT300,Standard,PK-A,Medium Suppressor,Olympic Foregrip,,,"Semi -> Semi, head"
+Sniper Rifle,FT300,6XC,DCL 120,Integral Suppressor,Olympic Foregrip,,6XC,"Semi -> Semi, head"
+Sniper Rifle,FT300,7.5x55mm,DCL 120,,,Remove Stock,7.5x55mm,"Semi -> Semi, head"
+Sniper Rifle,FT300,.22 LR,DCL 120,Duty Suppressor,Potato Grip,Remove Stock,.22 LR,"Semi, head -> Semi"
+Sniper Rifle,FT300,.308 Win.,VRO REFLEX,Medium Suppressor,Angled Grip,,.308 Win.,"Semi -> Semi, head"
+Sniper Rifle,FT300,Marksman Kit,DCL 120,Integral Suppressor,Red Laser,Marksman Kit,,Semi
+Sniper Rifle,HECATE II,Standard,PK-A,Medium Suppressor,Tri Laser,Marksman Kit,Rat Shot,Semi
+Sniper Rifle,INTERVENTION,Standard,DCL 120,Comped Suppressor,Potato Grip,Green Laser,.375 CheyTac,Semi
+Sniper Rifle,K14,Standard,PK-A,Light Suppressor,,Remove Stock,,"Semi -> Semi, head"
+Sniper Rifle,K14,.308 Win.,DCL 120,Muffler,Skeleton Grip,Remove Stock,.308 Win.,"Semi -> Semi, head"
+Sniper Rifle,M82A1,Standard,PK-A,M107 Muzzle Brake,Hera CQR Grip,Red Laser,Rat Shot,Semi
+Sniper Rifle,M110A1 CSASS,Standard,,Comped Suppressor,Potato Grip,Red Laser,20 Round Magazine,"Semi, head -> Semi"
+Sniper Rifle,M1903,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,Remove Stock,Air Service Mag,Semi
+Sniper Rifle,M1903,Pedersen Device,,Medium Suppressor,Potato Grip,Red Laser,Pedersen Device,Semi
+Sniper Rifle,MODEL 700,Standard,DCL 120,Oil Filter,Stubby Grip,Remove Stock,,"Semi -> Semi, head"
+Sniper Rifle,MODEL 700,.32 ACP,DCL 120,Medium Suppressor,,,.32 ACP,"Semi, head"
+Sniper Rifle,MOSIN NAGANT,Standard,VRO REFLEX,Light Suppressor,Skeleton Grip,Extended Magazine,,"Semi, head -> Semi"
+Sniper Rifle,MOSIN NAGANT,8x50mmR,DCL 120,Medium Suppressor,Handstop,Remove Stock,8x50mmR,Semi
+Sniper Rifle,MOSIN NAGANT,.410 Bore,PK-A,Duty Suppressor,Handstop,Remove Stock,.410 Bore,Semi
+Sniper Rifle,NTW-20,Standard,MARS,Light Suppressor,Skeleton Grip,Red Laser,,Semi
+Sniper Rifle,NTW-20,14.5x114mm B-32,PK-A,Light Suppressor,Skeleton Grip,Red Laser,14.5x114mm B-32,Semi
+Sniper Rifle,NTW-20,20x110mm HS,VRO REFLEX,Light Suppressor,Skeleton Grip,Red Laser,20x110mm HS,Semi
+Sniper Rifle,RCS-10/22,Standard,VRO REFLEX,Duty Suppressor,,Blue Laser,,Semi
+Sniper Rifle,RCS-10/22,.17 HMR,DCL 120,Muzzle Booster,Vertical Grip,Red Laser,.17 HMR,"Semi, head"
+Sniper Rifle,RCS-10/22,.22 Win. Magnum,VRO REFLEX,Duty Suppressor,Red Laser,Braced Stock,.22 Win. Magnum,Semi
+Sniper Rifle,SCOUT RIFLE,Standard,DCL 120,Oil Filter,Skeleton Grip,,,"Semi, head -> Semi"
+Sniper Rifle,SCOUT RIFLE,9.5x59mmRB,DCL 120,Duty Suppressor,Handstop,Blue Laser,9.5x59mmRB,Semi
+Sniper Rifle,THE FIX,Standard,,PORQ Chop,Potato Grip,Remove Stock,,Semi
+Sniper Rifle,THE FIX,6.5 Creedmoor,Comp Aimpoint,Duty Suppressor,Angled Grip,Remove Stock,6.5 Creedmoor,"Semi -> Semi, head"
+Sniper Rifle,THE FIX,.308 Win.,VRO REFLEX,Medium Suppressor,Skeleton Grip,Remove Stock,.308 Win.,"Semi -> Semi, head"
+Sniper Rifle,TIMBERWOLF,Standard,PK-A,Hunting Barrel,Sideways Grip,Remove Stock,,"Semi, head -> Semi"
+Sniper Rifle,TIMBERWOLF,.308 Win.,DCL 120,Precision Barrel,Folding Grip,Remove Stock,.308 Win.,Semi
+Sniper Rifle,TIMBERWOLF,.408 CheyTac,VRO REFLEX,Oil Filter,Angled Grip,,.408 CheyTac,"Semi, head -> Semi"
+Sniper Rifle,TRG-42,Standard,DCL 120,Oil Filter,Blue Laser,Remove Stock,,Semi
+Sniper Rifle,TRG-42,.338 Norma,PK-A,Duty Suppressor,Skeleton Grip,,.338 Norma,Semi
+Sniper Rifle,TRG-42,TRG-22 Kit,PK-A,Medium Suppressor,Blue Laser,Remove Stock,TRG-22 Kit,Semi
+Sniper Rifle,TRG-42,TRG-S Kit,PK-A,Muffler,Handstop,Remove Stock,TRG-S Kit,"Semi -> Semi, head"
+Sniper Rifle,VKS,Standard,VRO REFLEX,Light Suppressor,Potato Grip,Red Laser,,Semi
+Sniper Rifle,WA2000,Standard,Comp Aimpoint,Medium Suppressor,Potato Grip,Green Laser,XM155 'SILENT',Semi
+Sniper Rifle,WA2000,7.5x55mm,VRO REFLEX,Comped Suppressor,Hera CQR Grip,Green Laser,7.5x55mm,Semi
+Sniper Rifle,WA2000,.300 WinMag,VRO REFLEX,Comped Suppressor,Potato Grip,Green Laser,.300 WinMag,Semi
+Pistols,AF2011-A1,Standard,,Duty Suppressor,,Red Laser,.45 Super,Burst 2
+Pistols,AF2011-A1,Double Dart,,Medium Suppressor,,Red Laser,Double Dart,"Burst 2 -> Burst 2, head"
+Pistols,ALIEN,Standard,VRO REFLEX,Light Suppressor,,Red Laser,Plus P,Semi
+Pistols,AUTOMAG III,Standard,PK-A,Medium Suppressor,,Green Laser,,Semi
+Pistols,AUTOMAG III,.45 WinMag,DCL 120,Duty Suppressor,,Green Laser,.45 WinMag,"Semi, head -> Semi"
+Pistols,AUTOMAG III,.50 AE,PK-A,Duty Suppressor,,Blue Laser,.50 AE,Semi
+Pistols,BOXY BUSTER,Standard,M145,,,Blue Laser,,"Semi, head -> Semi"
+Pistols,DEAGLE L5,Standard,,Light Suppressor,,Red Laser,Armor Piercing,Semi
+Pistols,DEAGLE L5,.357 Magnum,,Light Suppressor,,Green Laser,.357 Magnum,Semi
+Pistols,DEAGLE XIX,Standard,VRO REFLEX,Extended Barrel,,Green Laser,Armor Piercing,Semi
+Pistols,DEAGLE XIX,.440 COR-BON,VRO REFLEX,Comped Suppressor,,Green Laser,.440 COR-BON,Semi
+Pistols,FIVE SEVEN,Standard,,Duty Suppressor,,Blue Laser,,Semi
+Pistols,G17,Standard,,Medium Suppressor,,G Switch,Plus P,Switch -> Semi
+Pistols,G21,Standard,,Duty Suppressor,,Blue Laser,26rd Mag,Semi
+Pistols,G23,Standard,VRO REFLEX,Medium Suppressor,,Blue Laser,22rd Mag,Semi
+Pistols,G40,Standard,,Medium Suppressor,,Red Laser,30rd Mag,Semi
+Pistols,G50,Standard,MARS,Medium Suppressor,,Red Laser,Armor Piercing,Semi
+Pistols,GB-22,Standard,ACOG Scope,Light Suppressor,,Blue Laser,,"Semi, head -> Semi"
+Pistols,GB-22,10mm Auto,C79,Comped Suppressor,,Red Laser,10mm Auto,"Semi, head -> Semi"
+Pistols,GB-22,.50 AE,VRO REFLEX,Light Suppressor,,Red Laser,.50 AE,"Semi -> Semi, head"
+Pistols,GB-22,Minishells,DCL 120,Duty Suppressor,,Blue Laser,Minishells,Semi
+Pistols,GI M1,Standard,VRO REFLEX,Muzzle Booster,,Shoulder Stock,Armor Piercing,Semi
+Pistols,GRIZZLY,Standard,PK-A,Medium Suppressor,,Red Laser,,Semi
+Pistols,GSH-18,Standard,VRO REFLEX,Light Suppressor,,Red Laser,7N31 SAP,Semi
+Pistols,GSP,Standard,PK-A,Light Suppressor,,Blue Laser,Hollow Point,"Semi, head -> Semi"
+Pistols,GSP,.32 S&W,VRO REFLEX,Duty Suppressor,,Red Laser,.32 S&W,Semi
+Pistols,GSP,GSP Rat Shot,DCL 120,Medium Suppressor,,Red Laser,GSP Rat Shot,Semi
+Pistols,GYROJET MARK I,Standard,,,,Red Laser,,Semi
+Pistols,GYROJET MARK I,12mm Rocket,PK-A,,,Green Laser,12mm Rocket,Semi
+Pistols,GYROJET MARK I,Automatic,,,,Automatic,,"Auto -> Auto, short bursts -> Tap"
+Pistols,HARDBALLER,Standard,,Duty Suppressor,,Red Laser,Armor Piercing,Semi
+Pistols,IZHEVSK PB,Standard,,,,Extended Magazine,,Semi
+Pistols,KG-99,Standard,PK-A,Medium Suppressor,,Red Laser,Plus P,Semi
+Pistols,M9,Standard,MARS,Duty Suppressor,,Extended Magazine,Plus P,Semi
+Pistols,M17,Standard,PK-A,Medium Suppressor,,Blue Laser,Plus P,Semi
+Pistols,M45A1,Standard,PK-A,Duty Suppressor,,Green Laser,Extended Magazine,Semi
+Pistols,M45A1,Dart,DCL 120,Comped Suppressor,,,Dart,"Semi, head -> Semi"
 Pistols,M1911A1,Standard,MARS,Medium Suppressor,,Shoulder Stock,.45 Super,Semi
-Pistols,M1911A1,.38 Super,VRO REFLEX,Medium Suppressor,,Shoulder Stock,.38 Super,Semi
-Pistols,M1911A1,Dart,MARS,,,Shoulder Stock,Dart,Semi
-Pistols,M1911A1,Ratshot,,Medium Suppressor,,Shoulder Stock,Ratshot,Semi
-Pistols,M2011,Standard,EXPS3 HOLO,Duty Suppressor,,Blue Laser,9mm Major,Semi
-Pistols,MAKAROV PM,Standard,,Medium Suppressor,,Extended Magazine,Plus P,Semi
-Pistols,U-416/22,Standard,,Duty Suppressor,,Skeleton Grip,30 Round Magazine,Semi
-Pistols,ZIP 22,Standard,DCL 120,Medium Suppressor,,Pro Mag,,Semi
-Machine Pistols,93R,Standard,,Muzzle Booster,,Blue Laser,Plus P,Burst 3 -> Semi
-Machine Pistols,AEK-919K,Standard,MARS,Medium Suppressor,,Extended Stock,Extended Magazine,Auto
-Machine Pistols,ARM PISTOL,Standard,,Medium Suppressor,,Extended Magazine,Armor Piercing,Auto -> Semi -> Tap
-Machine Pistols,ASMI,Standard,PK-A,Medium Suppressor,,Potato Grip,Hollow Point,Auto -> Semi
-Machine Pistols,G18C,Standard,,Medium Suppressor,,G Stock,33rd Mag,"Auto -> Auto, short bursts -> Tap"
-Machine Pistols,MAC-11,Standard,Comp Aimpoint,Medium Suppressor,,Extend Stock,32rd Magazine,Auto -> Semi
-Machine Pistols,MICRO UZI,Standard,Z-Point,Medium Suppressor,,Full Stock,,Auto -> Semi -> Tap
-Machine Pistols,MICRO UZI,.45 ACP,,Medium Suppressor,,Full Stock,.45 ACP,Semi
-Machine Pistols,MICRO UZI,Strike-3,Comp Aimpoint,Medium Suppressor,,Tri Laser,Strike-3,"Auto -> Auto, short bursts"
-Machine Pistols,MP1911,Standard,Comp Aimpoint,Medium Suppressor,,Blue Laser,.45 Super,Auto -> Semi -> Tap
-Machine Pistols,MP1911,9x19mm,MARS,Muzzle Brake,,Green Laser,9x19mm,Auto -> Semi
-Machine Pistols,PP-2000,Standard,MARS,Medium Suppressor,,Green Laser,7N31 SAP,Auto -> Semi -> Tap
-Machine Pistols,TEC-9,Standard,VRO REFLEX,Medium Suppressor,,Full Stock,Extended Magazine,"Auto -> Auto, short bursts -> Tap"
-Machine Pistols,Å KORPION VZ.61,Standard,VRO REFLEX,Medium Suppressor,,Full Stock,,Auto -> Semi
-Machine Pistols,Å KORPION VZ.61,9x18mm,MARS,Medium Suppressor,,Full Stock,9x18mm,Auto -> Semi
-Machine Pistols,Å KORPION VZ.61,Rat Shot,DCL 120,Duty Suppressor,,Blue Laser,Rat Shot,Auto -> Semi
-Machine Pistols,Å KORPION VZ.61,Rubber Bullets,PK-A,Medium Suppressor,,Full Stock,Rubber Bullets,Auto -> Semi
-Revolvers,1858 NEW ARMY,Standard,DCL 120,Long Barrel,,Blue Laser,Armor Piercing,Semi
-Revolvers,1858 NEW ARMY,.36 Caliber,DCL 120,Long Barrel,,Blue Laser,.36 Caliber,Semi
+Pistols,M1911A1,.38 Super,,Medium Suppressor,,,.38 Super,Semi
+Pistols,M1911A1,Dart,DCL 120,Light Suppressor,,,Dart,"Semi, head -> Semi"
+Pistols,M1911A1,Ratshot,,Medium Suppressor,,,Ratshot,Semi
+Pistols,M2011,Standard,VRO REFLEX,Duty Suppressor,,Red Laser,9mm Major,Semi
+Pistols,MAKAROV PM,Standard,,Duty Suppressor,,Extended Magazine,Plus P,Semi
+Pistols,U-416/22,Standard,PK-A,Medium Suppressor,,Skeleton Grip,Hollow Point,Semi
+Pistols,ZIP 22,Standard,VRO REFLEX,Medium Suppressor,,Pro Mag,,Semi
+Machine Pistols,93R,Standard,,Light Suppressor,,Blue Laser,Plus P,Burst 3 -> Semi
+Machine Pistols,AEK-919K,Standard,VRO REFLEX,Medium Suppressor,,Extended Stock,Extended Magazine,Auto
+Machine Pistols,ARM PISTOL,Standard,,Medium Suppressor,,Extended Magazine,Armor Piercing,Auto -> Semi
+Machine Pistols,ASMI,Standard,MARS,Medium Suppressor,,Potato Grip,Armor Piercing,Auto
+Machine Pistols,G18C,Standard,MARS,Medium Suppressor,,G Stock,33rd Mag,Auto -> Semi
+Machine Pistols,MAC-11,Standard,Z-Point,Medium Suppressor,,Extend Stock,32rd Magazine,Auto -> Semi
+Machine Pistols,MICRO UZI,Standard,,Medium Suppressor,,Blue Laser,,Auto -> Semi -> Tap
+Machine Pistols,MICRO UZI,.45 ACP,MARS,Medium Suppressor,,Red Laser,.45 ACP,Semi
+Machine Pistols,MICRO UZI,Strike-3,,Osprey Suppressor,,Tri Laser,Strike-3,Auto -> Semi
+Machine Pistols,MP1911,Standard,VRO REFLEX,Medium Suppressor,,Remove Stock,.45 Super,Auto -> Semi -> Tap
+Machine Pistols,MP1911,9x19mm,DCL 120,Muzzle Brake,,Blue Laser,9x19mm,Auto -> Semi
+Machine Pistols,PP-2000,Standard,,Medium Suppressor,,Red Laser,7N31 SAP,Auto -> Semi
+Machine Pistols,TEC-9,Standard,,Medium Suppressor,,Full Stock,Extended Magazine,"Auto -> Auto, short bursts -> Tap"
+Machine Pistols,Å KORPION VZ.61,Standard,PK-A,Medium Suppressor,,Red Laser,,Auto -> Semi
+Machine Pistols,Å KORPION VZ.61,9x18mm,,Medium Suppressor,,Red Laser,9x18mm,Auto -> Semi
+Machine Pistols,Å KORPION VZ.61,Rat Shot,VRO REFLEX,Long Barrel,,Blue Laser,Rat Shot,Auto
+Machine Pistols,Å KORPION VZ.61,Rubber Bullets,VRO REFLEX,Medium Suppressor,,Full Stock,Rubber Bullets,Auto -> Semi
+Revolvers,1858 NEW ARMY,Standard,,Long Barrel,,Red Laser,Armor Piercing,Semi
+Revolvers,1858 NEW ARMY,.36 Caliber,DCL 120,Long Barrel,,Green Laser,.36 Caliber,"Semi, head -> Semi"
 Revolvers,1858 NEW ARMY,Snake Shot,,Long Barrel,,Green Laser,Snake Shot,Semi
-Revolvers,EXECUTIONER,Standard,VRO REFLEX,Heavy Suppressor,,Green Laser,Armor Piercing,Double -> Single
-Revolvers,JUDGE,Standard,Comp Aimpoint,Taurus Barrel,,Green Laser,Flechette,Double -> Single
-Revolvers,MATEBA 6,Standard,EXPS3 HOLO,Cowboy Barrel,,Speedloader,Armor Piercing,Semi
-Revolvers,MATEBA 6,.454 Casull,PK-A,Medium Suppressor,,Speedloader,.454 Casull,Semi
-Revolvers,MP412 REX,Standard,Comp Aimpoint,Muzzle Booster,,Speedloader,.38 Special,Double
-Revolvers,RH-44,Standard,DCL 120,Medium Suppressor,,Green Laser,Armor Piercing,Double
-Revolvers,RH-44,.45 Long Colt,,Medium Suppressor,,R2 Stock,.45 Long Colt,Single
-Revolvers,RSH-12,Standard,PK-A,Comped Suppressor,,Green Laser,,Double
-Other secondaries,COILGUN,Standard,DCL 120,,,,,Burst 5 -> Semi
-Other secondaries,COILGUN,Heavy Discs,EXPS3 HOLO,,,Green Laser,Heavy Discs,Burst 5 -> Auto
-Other secondaries,COILGUN,Light Discs,PK-A,,,,Light Discs,Burst 5
-Other secondaries,COILGUN,Pennies,DCL 120,,,Blue Laser,Pennies,Burst 5
-Other secondaries,M79 THUMPER,Standard,DCL 120,T-Brake,,,M1001 Flechette,Semi
-Other secondaries,OBREZ,Standard,VRO REFLEX,Duty Suppressor,,Extended Magazine,,Semi
-Other secondaries,OBREZ,8x50mmR,PK-A,Light Suppressor,,Extended Magazine,8x50mmR,Semi
-Other secondaries,OBREZ,.410 Bore,DCL 120,Medium Suppressor,,Extended Magazine,.410 Bore,Semi
+Revolvers,EXECUTIONER,Standard,DCL 120,Muzzle Brake,,Green Laser,Armor Piercing,"Double -> Single, head -> Single"
+Revolvers,JUDGE,Standard,,Taurus Barrel,,Green Laser,Flechette,Double -> Single
+Revolvers,MATEBA 6,Standard,PK-A,Cowboy Barrel,,Speedloader,Armor Piercing,Semi
+Revolvers,MATEBA 6,.454 Casull,VRO REFLEX,Medium Suppressor,,Speedloader,.454 Casull,Semi
+Revolvers,MP412 REX,Standard,VRO REFLEX,Muzzle Booster,,Speedloader,.38 Special,Double
+Revolvers,RH-44,Standard,PK-A,Light Suppressor,,Blue Laser,Armor Piercing,Double
+Revolvers,RH-44,.45 Long Colt,VRO REFLEX,Medium Suppressor,,,.45 Long Colt,"Single -> Single, head"
+Revolvers,RSH-12,Standard,VRO REFLEX,Light Suppressor,,Green Laser,,Double
+Other secondaries,COILGUN,Standard,DCL 120,,,Red Laser,,Burst 5 -> Semi
+Other secondaries,COILGUN,Heavy Discs,PK-A,,,Red Laser,Heavy Discs,Burst 5
+Other secondaries,COILGUN,Light Discs,DCL 120,,,Red Laser,Light Discs,Burst 5
+Other secondaries,COILGUN,Pennies,DCL 120,,,Crowd Control Setup,Pennies,Auto
+Other secondaries,M79 THUMPER,Standard,PK-A,,,Remove Stock,M1001 Flechette,Semi
+Other secondaries,OBREZ,Standard,PK-A,Duty Suppressor,,Extended Magazine,,"Semi, head -> Semi"
+Other secondaries,OBREZ,8x50mmR,VRO REFLEX,Duty Suppressor,,Extended Magazine,8x50mmR,"Semi -> Semi, head"
+Other secondaries,OBREZ,.410 Bore,DCL 120,Long Barrel,,Blue Laser,.410 Bore,Semi
 Other secondaries,SAIGA-12U,Standard,,Medium Suppressor,,Green Laser,Extended Magazine,Semi
-Other secondaries,SAIGA-12U,.50 BMG,DCL 120,Heavy Suppressor,,Full Stock,.50 BMG,Semi
-Other secondaries,SAIGA-12U,Full-Auto Conv.,,Medium Suppressor,,Full Stock,Full-Auto Conv.,"Auto -> Auto, short bursts -> Tap"
-Other secondaries,SASS 308,Standard,DCL 120,Light Barrel,,,,Semi
-Other secondaries,SASS 308,.358 Win.,DCL 120,Osprey Suppressor,,,.358 Win.,Semi
-Other secondaries,SAWED OFF,Standard,,Muffler,,Blue Laser,Flechette,Burst 2 -> Semi
-Other secondaries,sfg 50,Standard,DCL 120,Duty Suppressor,,,M903 SLAP,Semi
-Other secondaries,STAKEOUT,Standard,DCL 120,Medium Suppressor,,Blue Laser,Extended Tube,Semi
-Other secondaries,SUPER SHORTY,Standard,MARS,Medium Suppressor,,Extended Tube,Flechette,Semi
-Other secondaries,THUNDER,Standard,DCL 120,,,,M903 SLAP,Semi
+Other secondaries,SAIGA-12U,.50 BMG,DCL 120,Comped Suppressor,,Blue Laser,.50 BMG,"Semi -> Semi, head"
+Other secondaries,SAIGA-12U,Full-Auto Conv.,,X-Ring,,Green Laser,Full-Auto Conv.,Auto -> Tap
+Other secondaries,SASS 308,Standard,DCL 120,Light Barrel,,,XM155 'SILENT',"Semi -> Semi, head"
+Other secondaries,SASS 308,.358 Win.,DCL 120,Medium Suppressor,,,.358 Win.,"Semi -> Semi, head"
+Other secondaries,SAWED OFF,Standard,DCL 120,Paradox Choke,,Green Laser,Slugs,"Burst 2 -> Burst 2, head -> Semi"
+Other secondaries,sfg 50,Standard,DCL 120,Light Suppressor,,Remove Stock,M903 SLAP,Semi
+Other secondaries,STAKEOUT,Standard,,Duty Suppressor,,Stakeout II Grip,Extended Tube,Semi
+Other secondaries,SUPER SHORTY,Standard,Comp Aimpoint,Medium Suppressor,,Extended Tube,Flechette,Semi
+Other secondaries,THUNDER,Standard,DCL 120,Heavy Barrel,,,M903 SLAP,"Semi -> Semi, head"

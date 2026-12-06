@@ -274,7 +274,7 @@ el("csv").addEventListener("click", () => {
 
 // ------------------------------------------------------------------ the detail panel
 const MODEL_LABEL = {
-  comp70: "Recoil pulled down 70 % (not 90 %)", comp100: "Recoil pulled down perfectly from the first shot",
+  comp70: "Recoil pulled down 70 % (not 95 %)", comp100: "Recoil pulled down perfectly from the first shot",
   tau0: "No ramp-up in pulling down recoil", tau15: "Slower ramp-up in pulling down recoil (0.15 s)",
   aimsharp: "Half the aim error (a sharper player)", aimwide: "1.5 times the aim error", snappy: "Older, snappier aim model",
   ads0: "Fights always start already aimed", ads1: "Fights always start from the hip",
@@ -289,12 +289,18 @@ const MODEL_LABEL = {
   zoom0: "Scope zoom doesn't matter", zoom2x: "Scope zoom matters twice as much",
   ballistics0: "Perfect bullet drop and lead", ballistics2x: "Twice the drop / lead error",
   aimtorso: "Aiming at the middle of the torso", aimneck: "Aiming at the neck",
-  compsd0: "Recoil pulled down the same every fight", compsd30: "Recoil control three times as uneven",
+  compsd0: "Recoil pulled down the same every fight", compsd10: "Recoil control twice as uneven",
+  compsd30: "Recoil control six times as uneven",
   cover0: "No fights through walls", cover40: "40 % of fights through walls (not 25 %)",
   wallsthin: "Mostly thin walls", wallsthick: "Mostly thick walls",
   spare0: "No rounds spent between fights", spare2x: "Twice the rounds spent between fights",
   stealth0: "Suppressors give no stealth", stealth2x: "Suppressors' stealth worth twice as much",
   bursts0: "Automatics never fired in short bursts", bursts8: "Automatics fired in bursts of 8",
+  burstpro: "Bursts timed perfectly", burstbad: "Each burst 0.2 s late",
+  nohead: "Nobody aims for the head",
+  pullfree: "No limit on dragging the aim down", pull8: "Aim dragged down at most 8°/s",
+  sprint0: "Pushes never start from a sprint", sprint1: "Pushes always start from a sprint",
+  comp90: "Recoil pulled down 90% with a 0.1 s ramp (first version)",
   free20: "Fewer enemies caught unaware (20 %)", free70: "More enemies caught unaware (70 %)",
   pair0: "Never two enemies at once", pair50: "Two enemies at once twice as often",
 };

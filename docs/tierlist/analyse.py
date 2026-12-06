@@ -231,12 +231,12 @@ as you. Distances are drawn with these weights: {wt}; the Range lists use only c
 (60-300 studs).</p>
 <p>Three situations, all in the score:</p>
 <ul>
-<li><b>Pushing</b> (50%): both of you see each other at once, you aim down sights first (half the aim time on average)
-and walking speed helps. 30% of the time another enemy is right behind the first; otherwise a gap of 1.5 s plus 4 s on
+<li><b>Pushing</b> (45%): both of you see each other at once, you aim down sights first (half the aim time on average,
+and half the time the gun has to come up from a sprint first: the game's sprint-to-fire speed) and walking speed helps. 30% of the time another enemy is right behind the first; otherwise a gap of 1.5 s plus 4 s on
 average.</li>
 <li><b>Holding an angle</b> (30%): you're already aimed at about the right spot (half the flick), the enemy reacts
 0.1 s late, half the time another enemy follows straight away, and the gaps are half as long.</li>
-<li><b>Streams of enemies</b> (20%): spawn traps, holding a flag or a choke point. You're aimed in, 60% of enemies
+<li><b>Streams of enemies</b> (25%): spawn traps, holding a flag or a choke point. You're aimed in, 60% of enemies
 come straight after the last kill and the rest within about 1.5 s, so there's rarely time for a full reload. This is
 where a big magazine pays.</li>
 </ul>
@@ -248,13 +248,14 @@ lists rank each situation alone.</p></details>
 falloff, head / torso / limb multipliers, fire rate (frame by frame, at 60 FPS), bullet speed and the magazine. On
 top of that, a human player:</p>
 <ul>
-<li><b>Aims at the chest</b>, not the middle of the torso, as people do: a shot a little high is a headshot, a wide
+<li><b>Aims at the upper chest</b>, not the middle of the torso, as people do: a shot a little high is a headshot, a wide
 one an arm. So kills that mix head, torso and limb hits count for what they're worth (a gun that kills with one head
 and one limb, or two torso and a head, gets those kills when they happen).</li>
-<li><b>Recoil</b>: the hand knows the gun's pull and holds down 90% of its average climb, give or take 10% from fight
-to fight, but needs about 0.1 s to get going from the first shot. So the first kicks of a spray, and the whole of a
-fast burst, are only partly held, and a hard-kicking gun is less consistent. The random part of recoil can't be pulled
-down at all.</li>
+<li><b>Recoil</b>: the hand knows the gun's pull and holds down 95% of its average climb, give or take 5% from fight
+to fight, but needs about 0.05 s to get going from the first shot, and can't drag down faster than 15° a second and
+stay on target. So the first kicks of a spray, and the whole of a fast burst, are only partly held, a hard-kicking gun
+is less consistent, and a gun that climbs faster than a hand can follow isn't held at all. The random part of recoil
+can't be pulled down at all.</li>
 <li><b>Aim error</b>, set for a real player on a strafing target rather than a perfect one: at the start of a fight the
 crosshair is off by about 2 studs + 3°, settling over about 0.15 s; a strafing target adds about 0.8 studs per shot and
 unsteadiness 0.16°; and the whole fight's aim is off by about 0.5 studs. Misses cost a semi-automatic or a burst more
@@ -265,9 +266,12 @@ up close harder (×(zoom / 1.5)^0.4 each way).</li>
 far a target strafing at 12 studs/s moves while the bullet flies.</li>
 <li><b>Fire mode</b>: at each distance the gun uses its best mode. Automatics may tap-fire (300 rpm) from 40 studs,
 or fire short bursts (4 rounds, then 0.15 s to settle) from 60 studs;
-semi-automatics and bursts are clicked at up to 480 rpm and may wait 0.15 s for a steadier first shot. A held
-automatic keeps firing 0.15 s past the kill. A switch (the G Switch, the Five-seveN's full auto) can't be stopped once
-the trigger is pulled, so it empties the magazine every fight.</li>
+semi-automatics are clicked at up to 480 rpm and may wait 0.15 s for a steadier first shot. Burst guns are janky to
+time (a click during the cooldown is lost), so each next burst comes 0.06 s after the gun would allow it. A gun that can
+kill with one headshot may aim for the head instead of the chest. A held automatic keeps firing 0.15 s past the kill.
+A switch (the G Switch, the Five-seveN's full auto) can't be stopped once the trigger is pulled: after a kill it keeps
+spraying, into the next enemy if they're right there (with the rounds fired while you turn wasted), and otherwise the
+magazine empties before you can reload.</li>
 <li><b>Walls</b>: a quarter of fights are through cover a bullet can go through, with walls needing this much
 penetration: 0.5 (15%), 1.0 (20%), 1.2 (35%), 1.5 (10%), 2.0 (15%), 3.0 (5%). If only one side's gun gets through,
 that side wins 80% of the time; the share of enemies who can shoot back through it comes from the field. So 1.2 is the
@@ -276,7 +280,8 @@ big step (it opens most of the walls), and Hollow Point's cut to penetration cos
 head start in each later fight. (Suppressors also change damage ranges, velocity and recoil, all simulated.)</li>
 <li><b>Rounds between fights</b>: finishing someone, spraying a wall, shooting at an enemy who gets away: on average a
 second of the gun's fire between fights, out of the magazine before any reload.</li>
-<li><b>Walking speed</b>: each stud/s above 14 is worth a 10 ms head start when pushing.</li>
+<li><b>Walking speed</b>: each stud/s above 14 is worth a 40 ms head start when pushing (getting to the angle
+first).</li>
 <li><b>Luck</b>: 80 ms of random timing either way, so a gun that's 10 ms quicker wins a bit more often, not every time.</li>
 <li>An enemy whose gun can't kill at a distance (a shotgun at 300 studs) doesn't take that fight, so long-range guns
 aren't flattered by easy wins.</li>
@@ -297,8 +302,9 @@ tester-only ones and test guns.</p></details>
 <p>Many of the numbers above are judgement calls, so the whole list was scored again with each one changed:
 {len(out['models'])} versions in all (each gun's panel lists them, with its score and rank under each):</p>
 <ul>
-<li>recoil pulled down 70%, or perfectly from the first shot; no ramp-up, or a slower one; recoil control the same
-every fight, or three times as uneven;</li>
+<li>recoil pulled down 70%, or 90% with the first version's 0.1 s ramp, or perfectly from the first shot; no
+ramp-up, or a slower one; recoil control the same every fight, or twice or six times as uneven; no limit on how fast the aim
+can be dragged down, or 8° a second;</li>
 <li>half the aim error (a sharper player) or 1.5 times; the first version's snappier aim; aiming at the middle of the
 torso, or at the neck;</li>
 <li>fights always starting aimed, or always from the hip;</li>
@@ -308,8 +314,9 @@ fewer or more enemies caught unaware;</li>
 <li>no fights through walls, or 40%; mostly thin walls, or mostly thick ones;</li>
 <li>suppressors' stealth worth nothing, or twice as much; no rounds spent between fights, or twice as many;</li>
 <li>more or less luck; no rounds wasted after a kill, or twice as many; automatics never fired in short bursts,
-or in bursts of 8;</li>
-<li>walking speed not counting, or counting double; semi-automatics clicked at 360 or 600 rpm;</li>
+or in bursts of 8; bursts timed perfectly, or 0.2 s late; nobody aiming for the head;</li>
+<li>walking speed not counting, or counting double; pushes never from a sprint, or always; semi-automatics clicked
+at 360 or 600 rpm;</li>
 <li>scope zoom not mattering, or twice as much; perfect bullet drop and lead, or twice the error.</li>
 </ul>
 <p>"Rank if the assumptions change" is the lowest and highest rank a gun gets across all of them.</p></details>
@@ -372,8 +379,8 @@ def findings(out):
 
 
 def FINDINGS(ctx):
-    """Written for the 6 December 2026 run: names the guns it discusses; every number is read from the run except
-    the recoil figures quoted from the engine (`tierlist probe`, 110 studs, best setups)."""
+    """Written for the 6 December 2026 run (calibrated model): names the guns it discusses; every number is read from
+    the run except the recoil figures quoted from the engine (`tierlist probe` / `shake`, best setups)."""
     rows, byid, med, out = ctx["rows"], ctx["byid"], ctx["med"], ctx["out"]
     lists = out["lists"]
     nm = len(out["models"])
@@ -389,53 +396,59 @@ def FINDINGS(ctx):
 
     top = rows[0]
     byname = {r["name"]: r for r in rows}
-    iar, st, g17, an, ia2, cs = (byname.get(k) for k in ("IAR36 (.300 BLK.)", "STONER 96", "G17", "AN-94", "IA2 AR", "ChainSAW"))
+    g = byname.get
+    iar, m4, spear, st, g17, fs, cs = (g(k) for k in ("IAR36 (.300 BLK.)", "M4", "SPEAR LT", "STONER 96", "G17", "FIVE SEVEN", "ChainSAW"))
+    alien, gsp = g("ALIEN"), g("GSP")
     secs = lists["Secondaries"]["ids"]
     streams = "Streams of enemies (spawn traps, objectives)"
     li = []
-    li.append(f"""<li><b>The best gun is the {esc(top['name'])}</b> ({top['combat']:.2f} kills per life; #{top['rank_range'][0]}-#{top['rank_range'][1]}
-under the {nm} alternative assumptions, #1 under {sum(1 for v in top['sens_rank'].values() if v == 1)} of them).
-In this game data it's a 950 rpm 3-round burst whose 3 torso shots kill to 41 studs, so one trigger pull kills in
-about 0.13 s. It aims in fast, and its burst barely climbs: about 3 studs over 11 shots at 110 studs, with 0.7 studs
-of scatter. With Armor Piercing it still goes through 1.2-penetration walls, and its best setup is suppressed.</li>""")
+    li.append("""<li><b>How the settings were chosen.</b> The game files fix the guns; they can't fix the player. How well
+recoil is held down, how janky bursts are to time, how much mobility and sprint-to-fire matter and how often fights come
+in streams were calibrated against the community's read of the game: the IAR36 (.300 BLK.) as the best all-rounder,
+the M4 burst strong but janky for most players, and the SPEAR LT too hard to control for most. Every one of those
+settings is also scored at other values (see "How sure is each ranking?").</li>""")
     if iar:
-        li.append(f"""<li><b>IAR36 (.300 BLK.): a strong jack of all trades, not #1 by the game's numbers</b> (#{iar['rank']}, tier
-{tier(iar['id'])}; #{iar['rank_range'][0]}-#{iar['rank_range'][1]} under the alternatives). Everything the community likes
-about it counts here: 1.5 penetration, 100 rounds, a 3-torso-shot kill to 43 studs, and in streams of enemies it's
-#{rank_in(streams, iar['id'])}. What holds it back is its recoil in the game data. At 110 studs it climbs about 8 studs
-over 11 shots, and its shots scatter about 1.3 studs sideways, nearly twice the M4's. At 150 studs it wins
-{100 * iar['win_hold'][6]:.0f}% of held-angle fights, against the {esc(top['name'])}'s {100 * top['win_hold'][6]:.0f}%. If
-in-game it feels much steadier than that, the .300 conversion's recoil numbers in the simulator are what to check.</li>""")
+        lead = "The best gun is the IAR36 (.300 BLK.)" if top["id"] == iar["id"] else f"IAR36 (.300 BLK.): #{iar['rank']}"
+        li.append(f"""<li><b>{lead}</b> ({iar['combat']:.2f} kills per life, tier {tier(iar['id'])}; #{iar['rank_range'][0]}-#{iar['rank_range'][1]}
+under the {nm} alternative assumptions). It does everything: 1.5 penetration, 100 rounds, 3 torso shots to 43 studs at
+750 rpm, a climb that's steady enough to hold down, and good handling for an LMG (walking speed and sprint-to-fire
+close to a rifle's). #{rank_in('Pushing', iar['id'])} pushing, #{rank_in('Holding an angle', iar['id'])} holding an angle,
+#{rank_in(streams, iar['id'])} in streams. Its weak spot is past 150 studs: the .300 conversion's slower bullets and
+sideways kick.{"" if top["id"] == iar["id"] else f" The {esc(top['name'])} is ahead by {top['combat'] - iar['combat']:.2f}."}</li>""")
+    if m4:
+        li.append(f"""<li><b>M4: strong on paper, janky in hand</b> (#{m4['rank']}, tier {tier(m4['id'])}). One 950 rpm burst kills to
+41 studs, and its burst barely climbs. But a click during the burst cooldown is lost, so most players' next bursts come
+late; with bursts timed perfectly it's #{alt(m4['id'], 'burstpro')}, and 0.2 s late #{alt(m4['id'], 'burstbad')}.</li>""")
+    if spear:
+        li.append(f"""<li><b>SPEAR LT: too much recoil</b> (#{spear['rank']}). It climbs about 7 studs over 10 shots at 100 studs with
+over a stud of sideways kick, too much to hold steady; its best rank under any alternative is #{spear['rank_range'][0]}.</li>""")
     pen_top = sum(1 for r in rows[:50] if r["pen"] >= 1.2)
     pen_all = sum(1 for r in rows if r["pen"] >= 1.2)
     hp = [r for r in rows if r["shown"].get("Ammo") == "Hollow Point"]
-    li.append(f"""<li><b>Penetration matters</b>: {pen_top} of the top 50 have at least 1.2 penetration, against {pen_all} of all
-{len(rows)} guns. A quarter of fights are through walls, and most of those walls need 1.2. Hollow Point is in only
-{len(hp)} best setups{f" (the highest is the {esc(hp[0]['name'])}, #{hp[0]['rank']})" if hp else ""}: the extra damage
-rarely makes up for the penetration it loses.</li>""")
+    ap = sum(1 for r in rows[:50] if r["shown"].get("Ammo") == "Armor Piercing")
+    li.append(f"""<li><b>Penetration matters</b>: {pen_top} of the top 50 have at least 1.2 penetration (against {pen_all} of all
+{len(rows)} guns), and {ap} of the top 50 best setups run Armor Piercing to get there. Hollow Point is in
+{len(hp)} best setups{f" (the highest: the {esc(hp[0]['name'])}, #{hp[0]['rank']})" if hp else ""}: the search tries it on every
+gun, and it only wins where its damage buys a new kill and the lost penetration costs little.""" + (f""" The ALIEN with
+Hollow Point does one-shot the head to about 29 studs, and the model lets it aim for the head, but for a player who
+lands a head as often as an average one, Plus P's steadier shots win (the ALIEN is #{alien['rank']}).""" if alien else "") + (f""" The
+GSP does run Hollow Point (its one-shot head), but its body shots are so weak that it's still #{gsp['rank']}.""" if gsp and gsp["shown"].get("Ammo") == "Hollow Point" else "") + "</li>")
     sup_top = sum(1 for r in rows[:50] if r.get("suppressed"))
-    li.append(f"""<li><b>Suppressors</b>: {sup_top} of the top 50 best setups are suppressed. Without a radar ping, the enemies after
-your first fight aren't already looking your way, and that's worth more than most muzzle devices' recoil.
-Muzzle Booster: on the AN-94 it gives the lowest recoil of any muzzle and 8% more fire rate. It comes out about even
-with a suppressor, and ahead if suppressors gave no stealth. On the IA2 AR it raises the climb by about 15%, so there
-it's a fire-rate pick that the model rates a little below a suppressor.</li>""")
-    if cs or st:
-        li.append(f"""<li><b>Staying power counts now.</b> Fights come in streams, two enemies at once, and with rounds spent between
-fights, so big magazines pay off.""" + (f""" The {esc(cs['name'])} (200 rounds) is #{cs['rank']} overall and
-#{rank_in(streams, cs['id'])} in streams.""" if cs else "") + (f""" The Stoner 96 is #{rank_in(streams, st['id'])} in streams and
-#{rank_in('Long range (60-300 studs)', st['id'])} at long range, but it aims slowly and needs 4 shots at 550 rpm, so it
-loses close pushes (it wins {100 * st['win_push'][1]:.0f}% at 25 studs): #{st['rank']} overall.""" if st else "") + "</li>")
+    li.append(f"""<li><b>Suppressors</b>: {sup_top} of the top 50 best setups are suppressed (no radar ping, so the next enemy isn't
+already looking your way). Muzzle Booster: lowest recoil of any muzzle on the AN-94 plus 8% fire rate, about even with a
+suppressor there; on the IA2 AR it raises the climb by about 15%.</li>""")
     if g17:
-        best_sec = byid[secs[0]]
-        li.append(f"""<li><b>Secondaries: the switch pistols were overrated.</b> The G Switch can't stop once the trigger is pulled, so
-each fight empties the magazine. The first version missed that. The {esc(g17['name'])} is now #{secs.index(g17['id']) + 1} of
-{len(secs)} secondaries (it was #1). The best is the {esc(best_sec['name'])} (#{best_sec['rank']} overall). The ASMI
-(#{secs.index(byname['ASMI']['id']) + 1}) and PP-2000 (#{secs.index(byname['PP-2000']['id']) + 1}) are still lower than
-their reputation: 600 rpm and 3+ shots.</li>""")
-    if an or ia2:
-        li.append(f"""<li><b>AN-94 and IA2 AR</b>: the standard AN-94 is #{an['rank'] if an else '?'} and the IA2 AR #{ia2['rank'] if ia2 else '?'}.
-Both need 4 torso shots where the top guns need 3, so in an even fight the faster kill usually wins. The AN-94's
-7.62x39mm conversion is #{byname['AN-94 (7.62x39mm)']['rank'] if 'AN-94 (7.62x39mm)' in byname else '?'}.</li>""")
+        sw = "uses the G Switch" if "Switch" in str(g17["shown"]) else "doesn't use the G Switch"
+        li.append(f"""<li><b>Switch pistols</b>: a switch can't stop once the trigger is pulled. After a kill it keeps spraying,
+into the next enemy if they're right there, and otherwise the magazine empties before you can reload. The {esc(g17['name'])}
+{sw} (#{secs.index(g17['id']) + 1} of {len(secs)} secondaries).""" + (f""" The {esc(fs['name'])}'s full-auto conversion wins far more
+single fights than its semi, but its 20 rounds often run dry on a second enemy, so its best setup stays semi-auto
+(#{secs.index(fs['id']) + 1} of the secondaries).""" if fs else "") + f""" The best secondary is the
+{esc(byid[secs[0]]['name'])}.</li>""")
+    if cs or st:
+        li.append("<li><b>Big magazines</b>:" + (f""" the {esc(cs['name'])} (200 rounds) is #{cs['rank']} overall and
+#{rank_in(streams, cs['id'])} in streams, held back by slow aiming and sprint-to-fire.""" if cs else "") + (f""" The Stoner 96 is
+#{rank_in(streams, st['id'])} in streams but #{st['rank']} overall: it aims slowly and needs 4 shots at 550 rpm.""" if st else "") + "</li>")
     li.append(f"""<li><b>Classes, by median score</b> (standard versions only): {", ".join(f"{esc(pretty(c))} {m:.2f}" for m, c in med)}.</li>""")
     stable = sum(1 for r in rows[:20] if r["rank_range"][1] <= 40)
     li.append(f"""<li><b>How sure is it?</b> {stable} of the top 20 stay in the top 40 under every one of the {nm} alternative

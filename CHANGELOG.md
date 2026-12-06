@@ -1,3 +1,19 @@
+# RecoilSim changelog — 6 December 2026 (tier list, calibrated)
+
+- **Calibrated against the community's read**: the human settings the game files can't fix were tuned so the
+  IAR36 (.300 BLK.) comes out the best all-rounder (#1), the M4 burst strong but janky (#3), and the SPEAR LT too
+  hard to control (#49). Recoil is held down 95 % (±5 % fight to fight) with a 0.05 s ramp, and no faster than
+  15°/s; upper-chest aim; 45 / 30 / 25 % pushing / holding / streams.
+- **New handling costs**: walking speed is worth 40 ms of head start per stud/s, and half of pushes start from a
+  sprint (the game's sprint-to-fire speed).
+- **Burst guns are janky to time**: each next burst comes 0.06 s after the cooldown allows it.
+- **Head aim**: a gun that can kill with one headshot may aim for the head.
+- **Switches spray on**: after a kill a switch keeps firing into the next enemy if they're right there, else it empties
+  before you can reload. The G17 now uses the G Switch (#4 secondary).
+- 56 alternative assumptions; `tierlist.rs` gained `shake` (a gun's visual camera shake).
+
+---
+
 # RecoilSim changelog — 6 December 2026 (tier list, rebuilt again)
 
 - **Wallbangs**: a quarter of fights are through walls (mostly ones needing 1.2 penetration); if only one side's

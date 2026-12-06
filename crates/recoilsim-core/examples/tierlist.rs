@@ -74,6 +74,18 @@ struct Model {
     /// pulls (s) while the gun settles
     burst_n: f64,
     burst_gap: f64,
+    /// how late an average player starts each next burst after the gun's cooldown allows it (s): a
+    /// click during the cooldown is lost, so bursts are janky to time
+    burst_late: f64,
+    /// the fastest a player can drag the aim down and stay on target (degrees/s; 0: no limit): a
+    /// gun that climbs faster than this can't be fully held down, however well its pattern is known
+    max_pull: f64,
+    /// share of pushes that start from a sprint: the gun has to come up first (the game's
+    /// unsprintspeed, read like aimspeed) before it aims
+    sprint_frac: f64,
+    /// where a gun that can kill with one headshot is aimed when going for the head (studs above the
+    /// torso's centre; the head is 1.1-2.1)
+    head_y: f64,
     /// human aim error, all scaled by `aim`: a flick that settles (studs `flick_s` + degrees
     /// `flick_a`, time constant `settle` s from the start of each fight), a strafing target
     /// (studs per shot, sideways; up-down 0.6 of it) and steadiness (degrees per shot), and an
@@ -167,8 +179,8 @@ const INTEGRAL: [&str; 8] = [
 ];
 
 const BASE_MODEL: Model = Model {
-    comp: 0.9,
-    tau: 0.1,
+    comp: 0.95,
+    tau: 0.05,
     ads_frac: 0.5,
     human_sd: 0.08,
     retarget: 0.2,
@@ -176,6 +188,10 @@ const BASE_MODEL: Model = Model {
     tap_rpm: 300.0,
     burst_n: 4.0,
     burst_gap: 0.15,
+    burst_late: 0.06,
+    max_pull: 15.0,
+    sprint_frac: 0.5,
+    head_y: 1.5,
     aim: 2.0,
     flick_s: 1.0,
     flick_a: 1.5,
@@ -190,7 +206,7 @@ const BASE_MODEL: Model = Model {
     target_v: 12.0,
     wait: 0.15,
     overshoot: 0.15,
-    mob: 0.01,
+    mob: 0.04,
     hold_w: 0.3,
     react: 0.1,
     hold_flick: 0.5,
@@ -198,8 +214,8 @@ const BASE_MODEL: Model = Model {
     imm_hold: 0.5,
     gap_min: 1.5,
     gap_mean: 4.0,
-    aim_y: 0.5,
-    comp_sd: 0.1,
+    aim_y: 0.25,
+    comp_sd: 0.05,
     cover: 0.25,
     walls: &WALLS,
     cover_edge: 0.8,
@@ -207,7 +223,7 @@ const BASE_MODEL: Model = Model {
     stealth: 0.06,
     pair: 0.25,
     pair_lag: 0.3,
-    stream_w: 0.2,
+    stream_w: 0.25,
     imm_stream: 0.6,
     stream_gap: 1.2,
     free: 0.45,
@@ -294,6 +310,11 @@ impl Reload {
 }
 
 /// Time to aim down sights: the aim spring (speed `aimspeed`) 90 % of the way there.
+/// Sprint to ready, read like the aim time.
+fn unsprint_time(cfg: &Config) -> f64 {
+    3.9 / num(cfg.stats.get("unsprintspeed")).filter(|x| *x > 0.0).unwrap_or(12.0)
+}
+
 fn ads_time(cfg: &Config) -> f64 {
     3.9 / num(cfg.stats.get("aimspeed")).filter(|x| *x > 0.0).unwrap_or(12.0)
 }
@@ -375,6 +396,12 @@ fn pull_down(path: &[[f64; 2]], times: &[f64], comp: f64, tau: f64) -> Vec<[f64;
         .collect()
 }
 
+/// A burst mode's rounds per pull.
+fn burst_size(cfg: &Config, mode: usize) -> Option<i64> {
+    let l = firemode_label(firemodes(&cfg.stats).get(mode)?);
+    l.strip_prefix("BURST ")?.trim().parse().ok().filter(|n| *n > 1)
+}
+
 /// One fire mode at one distance: per run, the kill time and rounds when pushing (aiming starts
 /// `start` s before the first shot) and when holding an angle (already aimed, a smaller flick).
 #[allow(clippy::too_many_arguments)]
@@ -388,6 +415,7 @@ fn fights(
     seed: u32,
     start: f64,
     wait: f64,
+    aim_y: f64,
 ) -> Dist {
     let mag = num(cfg.stats.get("magsize")).unwrap_or(1.0).ceil().max(1.0) as i64;
     let shots = mag.min(MAX_SHOTS);
@@ -395,11 +423,32 @@ fn fights(
         distance: dist,
         firemode_index: mode as i64,
         shots: Some(shots),
-        trigger_rpm: if how == Use::Click { Some(model.click_rpm) } else { None },
+        trigger_rpm: if how == Use::Click {
+            Some(match burst_size(cfg, mode) {
+                Some(n) => {
+                    // the quickest bursts can come (clicking whenever the gun is ready), plus lateness
+                    let quick = SimSettings {
+                        distance: dist,
+                        firemode_index: mode as i64,
+                        shots: Some(2 * n),
+                        gravity: false,
+                        runs: 1,
+                        seed: Some(vec![seed]),
+                        ..SimSettings::default()
+                    };
+                    let ft = simulate(cfg, &quick).plan.fire_times;
+                    let cycle = ft.get(n as usize).map_or(60.0 / model.click_rpm, |t| t - ft[0]);
+                    60.0 / (cycle.max(60.0 / model.click_rpm) + model.burst_late)
+                }
+                None => model.click_rpm,
+            })
+        } else {
+            None
+        },
         gravity: false,
         runs,
         seed: Some(vec![seed]),
-        aim_offset: Some(model.aim_y),
+        aim_offset: Some(aim_y),
         ..SimSettings::default()
     };
     if how == Use::Tap {
@@ -427,11 +476,22 @@ fn fights(
         let t0 = res.plan.sample_times.first().copied().unwrap_or(0.0);
         res.plan.sample_times.iter().map(|t| t - t0 + wait).collect()
     };
-    let pull = if model.comp > 0.0 {
+    let mut pull = if model.comp > 0.0 {
         pull_down(&mean_path(cfg, &st, false).0, &times, model.comp, model.tau)
     } else {
         vec![[0.0, 0.0]; res.shots]
     };
+    if model.max_pull > 0.0 {
+        let t0 = times.first().copied().unwrap_or(0.0);
+        for (p, t) in pull.iter_mut().zip(&times) {
+            let cap = dist * (model.max_pull * (t - t0).max(0.0)).to_radians().tan();
+            let m = p[0].hypot(p[1]);
+            if m > cap {
+                p[0] *= cap / m;
+                p[1] *= cap / m;
+            }
+        }
+    }
     let dv = res.dmg_values;
     let mult = [dv.head, dv.torso, dv.limb, dv.limb, dv.limb, dv.limb, 0.0];
     let (ss, pp) = (res.shots, res.pellets);
@@ -541,7 +601,7 @@ fn median(v: &[f64]) -> Option<f64> {
 
 fn evaluate(gd: &mut GameData, weapon: &str, atts: &Atts, model: &Model, runs: usize, seed: u32) -> Option<Eval> {
     let cfg = gd.compile(weapon, atts)?;
-    let ads = ads_time(&cfg) * model.ads_frac;
+    let ads = ads_time(&cfg) * model.ads_frac + model.sprint_frac * unsprint_time(&cfg);
     let walk = num(cfg.stats.get("walkspeed")).unwrap_or(14.0);
     let category = |a: &str| {
         gd.raw_attachments
@@ -558,6 +618,15 @@ fn evaluate(gd: &mut GameData, weapon: &str, atts: &Atts, model: &Model, runs: u
     } else {
         rate(&cfg).min(model.click_rpm)
     } / 60.0;
+    // one headshot kills somewhere: such a gun may be aimed at the head instead of the chest
+    let one_shot_head = {
+        let head = num(cfg.stats.get("multhead")).unwrap_or(1.0);
+        let top = cfg.stats["damageGraph"]
+            .as_array()
+            .map(|g| g.iter().filter_map(|p| p["damage"].as_f64()).fold(0.0, f64::max))
+            .unwrap_or(0.0);
+        model.head_y > 0.0 && top * head >= 100.0
+    };
     let mut labels: Vec<String> = vec![];
     let mut uses = vec![];
     for (i, fm) in firemodes(&cfg.stats).iter().enumerate() {
@@ -567,24 +636,33 @@ fn evaluate(gd: &mut GameData, weapon: &str, atts: &Atts, model: &Model, runs: u
         }
         labels.push(l.clone());
         if fm.is_auto() {
-            uses.push((l.clone(), i, Use::Hold, 0.0));
+            uses.push((l.clone(), i, Use::Hold, 0.0, model.aim_y));
             if rate(&cfg) > model.tap_rpm * 1.3 {
-                uses.push(("TAP".to_string(), i, Use::Tap, 0.0));
+                uses.push(("TAP".to_string(), i, Use::Tap, 0.0, model.aim_y));
+                if one_shot_head {
+                    uses.push(("TAP, head".to_string(), i, Use::Tap, 0.0, model.head_y));
+                }
             }
             if model.burst_n >= 1.0 {
-                uses.push((format!("{l}, short bursts"), i, Use::Bursts, 0.0));
+                uses.push((format!("{l}, short bursts"), i, Use::Bursts, 0.0, model.aim_y));
             }
         } else {
-            uses.push((l.clone(), i, Use::Click, 0.0));
+            uses.push((l.clone(), i, Use::Click, 0.0, model.aim_y));
             if model.wait > 0.0 {
-                uses.push((format!("{l}, steadied"), i, Use::Click, model.wait));
+                uses.push((format!("{l}, steadied"), i, Use::Click, model.wait, model.aim_y));
+            }
+            if one_shot_head && !l.starts_with("SWITCH") {
+                uses.push((format!("{l}, head"), i, Use::Click, 0.0, model.head_y));
+                if model.wait > 0.0 {
+                    uses.push((format!("{l}, steadied, head"), i, Use::Click, model.wait, model.head_y));
+                }
             }
         }
     }
     let mut modes = vec![];
     let mut extra = vec![];
     let mut dump = vec![];
-    for (l, i, how, wait) in uses {
+    for (l, i, how, wait, aim_y) in uses {
         dump.push(l.starts_with("SWITCH"));
         extra.push(if how == Use::Hold {
             (model.overshoot * rate(&cfg) / 60.0).round() as i64
@@ -603,7 +681,7 @@ fn evaluate(gd: &mut GameData, weapon: &str, atts: &Atts, model: &Model, runs: u
                         whole: false,
                     }
                 } else {
-                    fights(&cfg, model, i, how, d, runs, seed, ads, wait)
+                    fights(&cfg, model, i, how, d, runs, seed, ads, wait, aim_y)
                 }
             })
             .collect();
@@ -812,14 +890,26 @@ fn kills_per_life(e: &Eval, field: &Field, model: &Model, pk: &[[Pick; 2]], w: &
         let mut d = 0usize;
         // a second enemy of the same fight: how long they've been shooting when you turn to them
         let mut pending: Option<f64> = None;
+        // a switch keeps firing after the kill: the rounds still in the magazine then
+        let mut dumping: Option<i64> = None;
         for k in 0..enemies {
             let paired = pending.take();
             let straight = paired.is_some() || (k > 0 && rng.next() < imm);
-            let gap = match sit {
+            let mut gap = match sit {
                 Sit::Push => model.gap_min - model.gap_mean * rng.next().ln(),
                 Sit::Hold => 0.5 * (model.gap_min - model.gap_mean * rng.next().ln()),
                 Sit::Stream => 0.3 - model.stream_gap * rng.next().ln(),
             };
+            if let Some(left) = dumping.take() {
+                if straight {
+                    // still spraying while you turn to the next enemy
+                    have = (left - (model.retarget * e.spare_rate).round() as i64).max(0);
+                } else {
+                    // it empties, and only then can you reload
+                    gap = (gap - left as f64 / e.spare_rate.max(1e-9)).max(0.0);
+                    have = 0;
+                }
+            }
             if !straight {
                 let mut x = rng.next() * wsum;
                 d = 0;
@@ -865,7 +955,7 @@ fn kills_per_life(e: &Eval, field: &Field, model: &Model, pk: &[[Pick; 2]], w: &
                 have -= used;
             }
             if e.dump[p.mode] {
-                have = 0;
+                dumping = Some(have);
             }
             let mut them = if hold && !straight { model.react } else { 0.0 };
             if let Some(head) = paired {
@@ -1242,7 +1332,7 @@ fn report(gd: &mut GameData, meta: &Value, atts: &Atts, e: &Eval, field: &Field,
 }
 
 fn alternatives() -> Vec<(&'static str, Model)> {
-    let b = BASE_MODEL;
+    let b = overrides(BASE_MODEL);
     vec![
         ("base", b),
         ("comp70", Model { comp: 0.7, ..b }),
@@ -1322,7 +1412,7 @@ fn alternatives() -> Vec<(&'static str, Model)> {
         ("overshoot0", Model { overshoot: 0.0, ..b }),
         ("overshoot30", Model { overshoot: 0.3, ..b }),
         ("mob0", Model { mob: 0.0, ..b }),
-        ("mob2x", Model { mob: 0.02, ..b }),
+        ("mob2x", Model { mob: 0.08, ..b }),
         ("click360", Model { click_rpm: 360.0, ..b }),
         ("click600", Model { click_rpm: 600.0, ..b }),
         ("zoom0", Model { zoom_k: 0.0, ..b }),
@@ -1346,6 +1436,7 @@ fn alternatives() -> Vec<(&'static str, Model)> {
         ("aimtorso", Model { aim_y: 0.0, ..b }),
         ("aimneck", Model { aim_y: 1.0, ..b }),
         ("compsd0", Model { comp_sd: 0.0, ..b }),
+        ("compsd10", Model { comp_sd: 0.1, ..b }),
         ("compsd30", Model { comp_sd: 0.3, ..b }),
         ("cover0", Model { cover: 0.0, ..b }),
         ("cover40", Model { cover: 0.4, ..b }),
@@ -1373,6 +1464,21 @@ fn alternatives() -> Vec<(&'static str, Model)> {
         ("pair50", Model { pair: 0.5, ..b }),
         ("bursts0", Model { burst_n: 0.0, ..b }),
         ("bursts8", Model { burst_n: 8.0, ..b }),
+        ("burstpro", Model { burst_late: 0.0, ..b }),
+        ("burstbad", Model { burst_late: 0.2, ..b }),
+        ("nohead", Model { head_y: 0.0, ..b }),
+        ("pullfree", Model { max_pull: 0.0, ..b }),
+        ("pull8", Model { max_pull: 8.0, ..b }),
+        ("sprint0", Model { sprint_frac: 0.0, ..b }),
+        ("sprint1", Model { sprint_frac: 1.0, ..b }),
+        (
+            "comp90",
+            Model {
+                comp: 0.9,
+                tau: 0.1,
+                ..b
+            },
+        ),
     ]
 }
 
@@ -1448,6 +1554,10 @@ fn overrides(mut m: Model) -> Model {
             "tap_rpm" => &mut m.tap_rpm,
             "burst_n" => &mut m.burst_n,
             "burst_gap" => &mut m.burst_gap,
+            "burst_late" => &mut m.burst_late,
+            "max_pull" => &mut m.max_pull,
+            "sprint_frac" => &mut m.sprint_frac,
+            "head_y" => &mut m.head_y,
             "aim" => &mut m.aim,
             "flick_s" => &mut m.flick_s,
             "flick_a" => &mut m.flick_a,
@@ -1676,6 +1786,42 @@ fn main() {
                 std::fs::write(&a[2], serde_json::to_string(&Value::Object(out)).unwrap()).unwrap();
             }
             eprintln!("done, {:.0} s", t.elapsed().as_secs_f64());
+        }
+        "shake" => {
+            // shake <weapon> <slot=att;...> [data dir]: the visual camera shake (CameraHead, which
+            // moves the view but not the bullets) over a 10-round spray: RMS and peak, degrees
+            let mut gd = load(a.get(3).map(String::as_str).unwrap_or("data"));
+            let atts: Atts = a[2]
+                .split(';')
+                .filter(|x| !x.is_empty())
+                .map(|x| {
+                    let (s, v) = x.split_once('=').unwrap();
+                    (s.to_string(), v.to_string())
+                })
+                .collect();
+            let cfg = gd.compile(&a[1], &atts).unwrap();
+            let (mut sum, mut n, mut peak) = (0.0f64, 0.0f64, 0.0f64);
+            for seed in 0..20u32 {
+                let st = SimSettings {
+                    distance: 100.0,
+                    shots: Some(10),
+                    gravity: false,
+                    runs: 1,
+                    seed: Some(vec![seed]),
+                    record_track: true,
+                    ..SimSettings::default()
+                };
+                let res = simulate(&cfg, &st);
+                let end = res.plan.sample_times.last().copied().unwrap_or(0.0);
+                for row in res.track.iter().filter(|r| r[0] <= end) {
+                    let h = &row[row.len() - 3..];
+                    let m = (h[0] * h[0] + h[1] * h[1] + h[2] * h[2]).sqrt().to_degrees();
+                    sum += m * m;
+                    n += 1.0;
+                    peak = peak.max(m);
+                }
+            }
+            println!("{:.3} {:.3}", (sum / n.max(1.0)).sqrt(), peak);
         }
         "probe" => {
             // probe <weapon> <slot=att;slot=att> <distance> <mode index> [data dir]: the average
