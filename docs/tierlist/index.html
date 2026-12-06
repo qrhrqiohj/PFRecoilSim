@@ -86,6 +86,7 @@ details > summary { cursor: pointer; font-weight: 600; }
 .setups tbody tr.sel { box-shadow: inset 3px 0 0 var(--series-1); }
 .setups .att { color: var(--text-primary); }
 .setups .none { color: var(--text-secondary); }
+.setups tr.group th { background: var(--surface-2); color: var(--text-primary); font-size: 13px; padding: 8px; cursor: default; }
 .dl { font: inherit; font-size: 13px; color: var(--series-1); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
 .layout.wide { grid-template-columns: 1fr; }
 .layout.wide .panel { position: fixed; right: 16px; top: 16px; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); z-index: 10; box-shadow: 0 8px 28px rgba(0,0,0,.3); display: none; }
@@ -207,18 +208,31 @@ function saveHash() {
   try { history.replaceState(null, "", "#" + new URLSearchParams({ list: sel.value, ...(view === "table" ? { view } : {}), ...(current ? { gun: current } : {}) })); } catch (e) { /* a page without history */ }
 }
 
+const CLASS_ORDER = ["ASSAULT RIFLE", "BATTLE RIFLE", "CARBINE", "PDW", "DMR", "LMG", "SHOTGUN", "SNIPER RIFLE",
+  "PISTOLS", "MACHINE PISTOLS", "REVOLVERS", "OTHER"];
+const classIdx = (c) => { const i = CLASS_ORDER.indexOf(c); return i < 0 ? CLASS_ORDER.length : i; };
+
+// the setups table: no ranks or tiers, just every gun by class and name (each gun's conversions after it)
 function renderTable() {
   const list = D.lists[sel.value];
   const withConv = el("convs").checked;
   const q = el("find").value.trim().toLowerCase();
   const ids = list.ids.filter((i) => withConv || !byId[i].lock);
-  const rows = ids.map((i, n) => [n + 1, byId[i]]).filter(([, r]) => !q || r.name.toLowerCase().includes(q) || r.weapon.toLowerCase().includes(q));
+  const rows = ids.map((i) => byId[i]).filter((r) => !q || r.name.toLowerCase().includes(q) || r.weapon.toLowerCase().includes(q));
+  rows.sort((a, b) => classIdx(a.class) - classIdx(b.class) || baseName(a).localeCompare(baseName(b), undefined, { numeric: true })
+    || (!!a.lock - !!b.lock) || convName(a).localeCompare(convName(b), undefined, { numeric: true }));
   const cell = (r, s) => r.shown[s] ? `<td class="att">${esc(r.shown[s])}</td>` : `<td class="none">–</td>`;
-  const body = rows.map(([n, r]) => `<tr data-id="${esc(r.id)}"${current === r.id ? ' class="sel"' : ""}><td class="n">${n}</td><td><span class="badge" style="background:var(--t${TIERS.indexOf(list.tiers[r.id])});color:${TIERS.indexOf(list.tiers[r.id]) < 3 ? "var(--t-ink-dark)" : "var(--t-ink-light)"}">${list.tiers[r.id]}</span></td>`
-    + `<td><b>${esc(r.name)}</b><br><span class="muted">${esc(className(r.class))}</span></td><td class="n">${kd(scoreOf(r, list))}</td>${SLOTS.map((s) => cell(r, s)).join("")}<td>${esc(usualModes(r))}</td></tr>`).join("");
-  el("tiers").innerHTML = `<div class="scroll"><table class="setups"><thead><tr><th class="n">#</th><th>Tier</th><th>Gun</th><th class="n">Kills / life</th>${SLOTS.map((s) => `<th>${SLOT_LABEL[s]}</th>`).join("")}<th>Fire mode used</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  const ncol = SLOTS.length + 2;
+  let last = null;
+  const body = rows.map((r) => {
+    const head = r.class !== last ? `<tr class="group"><th colspan="${ncol}">${esc(className(r.class))}</th></tr>` : "";
+    last = r.class;
+    return head + `<tr data-id="${esc(r.id)}"${current === r.id ? ' class="sel"' : ""}><td><b>${esc(baseName(r))}</b>${r.lock ? ` <span class="muted">${esc(convName(r))}</span>` : ""}</td>`
+      + `${SLOTS.map((s) => cell(r, s)).join("")}<td>${esc(usualModes(r))}</td></tr>`;
+  }).join("");
+  el("tiers").innerHTML = `<div class="scroll"><table class="setups"><thead><tr><th>Gun</th>${SLOTS.map((s) => `<th>${SLOT_LABEL[s]}</th>`).join("")}<th>Fire mode used</th></tr></thead><tbody>${body}</tbody></table></div>`;
   el("count").textContent = `${ids.length} guns${q ? `, ${rows.length} match` : ""}`;
-  el("listnote").textContent = `${sel.selectedOptions[0].textContent}: every gun's best setup, ranked by ${listWhat(list)}. An empty slot (–) means the gun is best with nothing there (or has no choice). Click a row for the details.`;
+  el("listnote").textContent = `${sel.selectedOptions[0].textContent}: every gun's best setup, by class and name (conversions under their gun). An empty slot (–) means the gun is best with nothing there (or has no choice). Click a row for its score and details.`;
   saveHash();
 }
 
