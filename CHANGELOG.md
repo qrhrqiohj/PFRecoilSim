@@ -1,3 +1,14 @@
+# RecoilSim changelog — 14 December 2026 (game data)
+
+- **Prod data from the 12 December update** (was 15 November): 307 guns, 772 attachments. New guns: CAR-15SD,
+  HENRY 410, M4 URG-I, MK18 CQBR, MK18 MJOLNIR; 13 new attachments (the .410 shells, CAR-15 .300BLK, Full Auto
+  Trigger, Rangefinder and more).
+- **Test place data from the 12 December test place**: 312 guns, 775 attachments. Test-only guns: ADAR 2-15, AK74M,
+  CGNL545, M9 TEST, MK47; 44 guns reworked from prod (the AK-47 / AKM / AK74 / AK105 family, the bolt-action and
+  anti-materiel snipers, M4, G36 and more). **Diff** lists everything.
+
+---
+
 # RecoilSim changelog — 6 December 2026 (tier list, mechanics fixed)
 
 - **Semi-automatics fire at a human pace**: at most 6 clicks a second, and never before the last shot's kick has
