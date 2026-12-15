@@ -24,8 +24,10 @@ for (const c of golden.cases) {
 }
 console.log(`engine ${w.engine_version()}: ${checked} numbers checked, ${bad} different`);
 
-/* the engine itself, through the .wasm: the page's requests and search evaluations against the
-   Python engine's own answers (crates/golden/, from tools/golden.py) */
+/* the engine itself, through the .wasm: the page's requests, search evaluations, searches, every-gun
+   jobs, the Kill ranges tables and the changelog against the native engine's answers (crates/golden/,
+   from `cargo run --release -p recoilsim-core --example golden`). Numbers may differ in the last
+   bits only: the .wasm has its own sin / cos / exp / pow, a unit in the last place off at times. */
 const zlib = require("zlib");
 const root = path.join(__dirname, "..", "..");
 const gz = (p) => (fs.existsSync(p) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(p)).toString("utf8")) : null);
@@ -49,25 +51,6 @@ function same(a, b, at, errs, tol = 1e-9) {
   if (a !== b) errs.push(`${at}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
 }
 let engineBad = 0;
-const known = [];
-/* /api/attachment_groups answers that differ only by the Rust engine having merged whole groups */
-function onlyMerged(got, want) {
-  const slots = Object.keys(want);
-  if (Object.keys(got).length !== slots.length) return false;
-  return slots.every((slot) => {
-    const py = (want[slot] || []).map((g) => g.members), rs = got[slot] || [];
-    let used = 0;
-    for (const g of rs) {
-      const mine = [...g.members].sort();
-      const touched = py.filter((p) => p.some((m) => mine.includes(m)));
-      const union = touched.flat().sort();
-      if (JSON.stringify(union) !== JSON.stringify(mine)) return false;
-      used += touched.length;
-    }
-    const pyEmpty = py.filter((p) => !p.length).length, rsEmpty = rs.filter((g) => !g.members.length).length;
-    return used === py.length - pyEmpty && pyEmpty === rsEmpty;
-  });
-}
 (async () => {
 if (w.RustEngine) {
   for (const [src, dir] of [["prod", "data"], ["test", "data/test"]]) {
@@ -85,12 +68,10 @@ if (w.RustEngine) {
       const got = JSON.parse(eng.handle("POST", c.path, JSON.stringify(c.body)));
       const errs = [];
       if (eng.code !== c.code) errs.push(`code ${eng.code} vs ${c.code}`);
-      // the 3D view's part placements: rounded to 5 places after 4x4 matrix products summed in
-      // another order than numpy's, so one right on a rounding boundary can be a unit apart (golden_sim.rs)
+      // the 3D view's part placements are rounded to 5 places after rotations (sin / cos): one
+      // right on a rounding boundary can come out a unit apart
       else same(got, c.result, "", errs, c.path === "/api/model" ? 1.1e-5 : 1e-9);
       n++;
-      // the known int/float difference: Python splits options that differ only by 1 vs 1.0 (golden_sim.rs)
-      if (errs.length && c.path === "/api/attachment_groups" && onlyMerged(got, c.result)) { known.push(`${src} ${c.body.weapon}`); continue; }
       if (errs.length) { engineBad++; console.log(`${src} ${c.path} ${c.body.weapon || c.body.name}:\n    ${errs.slice(0, 6).join("\n    ")}`); }
     }
     for (const c of (ev && ev.cases) || []) {
@@ -98,7 +79,7 @@ if (w.RustEngine) {
       const got = JSON.parse(eng.eval(JSON.stringify([c.weapon, c.attachments, c.settings, c.metric, c.runs, c.seed, c.want_summary])));
       const k = eng.take_k();
       const errs = [];
-      for (const key of ["score", "stderr", "third", "summary", "per_run", "parts"]) same(got[key], c.result[key], key, errs);
+      for (const key of Object.keys(c.result)) if (key !== "K") same(got[key], c.result[key], key, errs);
       if (!!k !== !!c.result.K) errs.push("K present differs");
       else if (k) {
         const ones = k.reduce((s, x) => s + x, 0);
@@ -120,7 +101,7 @@ if (w.RustEngine) {
       const errs = [];
       for (const k of ["error", "guns_done", "guns_total", "rows", "table"]) same(st[k], c.result[k], k, errs);
       if (errs.length) { engineBad++; console.log(`${src} batch ${c.body.kind}:\n    ${errs.slice(0, 6).join("\n    ")}`); }
-      console.log(`${src}: every-gun ${c.body.kind} job on ${c.body.weapons.length} guns in ${Date.now() - t2} ms, ${errs.length ? "DIFFERENT" : "same as Python"}`);
+      console.log(`${src}: every-gun ${c.body.kind} job on ${c.body.weapons.length} guns in ${Date.now() - t2} ms, ${errs.length ? "DIFFERENT" : "same as native"}`);
       job.free();
     }
     console.log(`${src}: engine loaded in ${loadMs} ms; ${n} requests and evaluations in ${Date.now() - t1} ms, ${engineBad} different`);
@@ -138,7 +119,7 @@ if (w.RustEngine) {
       const st = JSON.parse(job.status());
       if (st.evaluated !== c.evaluated) errs.push(`evaluated ${st.evaluated} vs ${c.evaluated}`);
       if (errs.length) { engineBad++; console.log(`${src} search ${c.request.weapon} ${c.request.metric}:\n    ${errs.slice(0, 6).join("\n    ")}`); }
-      console.log(`${src}: search ${c.request.weapon} ${c.request.metric}: ${st.evaluated} setups in ${Date.now() - t2} ms, ${errs.length ? "DIFFERENT" : "same as Python"}`);
+      console.log(`${src}: search ${c.request.weapon} ${c.request.metric}: ${st.evaluated} setups in ${Date.now() - t2} ms, ${errs.length ? "DIFFERENT" : "same as native"}`);
       job.free();
     }
     eng.free();
@@ -149,21 +130,10 @@ if (w.RustEngine) {
       const ke = new w.RustEngine(zlib.gunzipSync(fs.readFileSync(gamePath)), fs.existsSync(models) ? zlib.gunzipSync(fs.readFileSync(models)) : new Uint8Array());
       const got = JSON.parse(ke.kill_profiles(src));
       ke.free();
-      // rows with the shared tables they point at filled in (Python's indices can differ: it tells 1 from 1.0)
-      const rows = (p, g) => g.s.map((r) => {
-        const n = p.slots.length, t = (name, i) => (i >= 0 ? p[name][i] : null);
-        return [...r.slice(0, n), t("graphs", r[n]), ...r.slice(n + 1, n + 9), t("poses", r[n + 9]), t("poses", r[n + 10]), t("names", r[n + 11]), t("modes", r[n + 12]), t("rates", r[n + 13])];
-      });
-      const want = kg.profiles, errs = [];
-      for (const k of ["v", "source", "date", "slots"]) same(got[k], want[k], k, errs);
-      if (got.guns.length !== want.guns.length) errs.push(`guns ${got.guns.length} vs ${want.guns.length}`);
-      else got.guns.forEach((g, i) => {
-        const h = want.guns[i];
-        for (const k of ["w", "c", "r", "t", "x", "a", "q"]) same(g[k], h[k], `${g.w}.${k}`, errs);
-        same(rows(got, g), rows(want, h), `${g.w}.s`, errs, 2e-6);
-      });
+      const errs = [];
+      same(got, kg.profiles, "", errs);
       if (errs.length) { engineBad++; console.log(`${src} kill tables:\n    ${errs.slice(0, 6).join("\n    ")}`); }
-      console.log(`${src}: kill tables of ${got.guns.length} guns in ${Date.now() - t3} ms (Python ${kg.seconds} s), ${errs.length ? "DIFFERENT" : "same as Python"}`);
+      console.log(`${src}: kill tables of ${got.guns.length} guns in ${Date.now() - t3} ms (native ${kg.seconds} s), ${errs.length ? "DIFFERENT" : "same as native"}`);
     }
   }
   // the changelog live -> test place
@@ -174,10 +144,8 @@ if (w.RustEngine) {
     const errs = [];
     same(got, dg.changelog, "", errs);
     if (errs.length) { engineBad++; console.log(`changelog:\n    ${errs.slice(0, 6).join("\n    ")}`); }
-    console.log(`changelog in ${Date.now() - t4} ms (Python ${dg.seconds} s), ${errs.length ? "DIFFERENT" : "same as Python"}`);
+    console.log(`changelog in ${Date.now() - t4} ms (native ${dg.seconds} s), ${errs.length ? "DIFFERENT" : "same as native"}`);
   }
 }
-if (known.length) console.log(`known int/float grouping differences (allowed): ${known.join(", ")}`);
-if (known.length > 2) { console.log("more than expected"); engineBad++; }
 process.exit(bad || engineBad ? 1 : 0);
 })();

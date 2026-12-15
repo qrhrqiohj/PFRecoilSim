@@ -4,7 +4,7 @@ use serde_json::{Map, Value, json};
 
 use crate::analysis::{
     ONESHOT_CHANCE, Profile, STK_STEP, aim_error, apply_compensation, band_text, best_stk, grid_coverage,
-    handling_score, mean_path, one_shot_averages, one_shot_mode, one_shot_profile, oneshot_target, pattern_parts,
+    OneShotMemo, handling_score, mean_path, one_shot_averages, one_shot_mode, one_shot_profile_memo, oneshot_target, pattern_parts,
     score_runs, stk_profile, summarize,
 };
 use crate::gamedata::{Atts, Config, GameData};
@@ -187,6 +187,8 @@ pub fn evaluate(
     if oneshot {
         let chance = sget(settings, "oneshot_chance").filter(|v| jtruthy(v)).and_then(jnum).unwrap_or(ONESHOT_CHANCE * 100.0) / 100.0;
         let mode = one_shot_mode(&base.stats, &cfg.weapon_class);
+        // the damage at each distance, worked out once for every profile of this simulation
+        let memo = std::cell::RefCell::new(OneShotMemo::new());
         let stk_for = |part: &str| -> Result<(f64, i64, Profile), String> {
             let mut k0 = best_stk(&cfg.stats, health, part).filter(|k| *k != 0).unwrap_or(99);
             let tcy = oneshot_target(part);
@@ -195,7 +197,7 @@ pub fn evaluate(
                 let k_lo = ["head", "torso", "limb"].iter().map(|p| best_stk(&cfg.stats, health, p).filter(|k| *k != 0).unwrap_or(99)).min().unwrap();
                 let mut found = None;
                 for k in k_lo..k0 + 4 {
-                    let p = one_shot_profile(&res, &cfg, health, tcy, chance, want_summary, None, k as usize)?;
+                    let p = one_shot_profile_memo(&res, &cfg, health, tcy, chance, want_summary, None, k as usize, &mut memo.borrow_mut())?;
                     if !p.bands.is_empty() {
                         k0 = k;
                         found = Some(p);
@@ -207,7 +209,7 @@ pub fn evaluate(
                     None => stk_profile(&cfg, health, part, k0),
                 };
             } else if k0 == 1 {
-                prof = one_shot_profile(&res, &cfg, health, tcy, chance, want_summary, None, 1)?;
+                prof = one_shot_profile_memo(&res, &cfg, health, tcy, chance, want_summary, None, 1, &mut memo.borrow_mut())?;
             } else {
                 prof = stk_profile(&cfg, health, part, k0);
             }
@@ -255,7 +257,7 @@ pub fn evaluate(
             m.insert("first_stk".into(), json!(k0));
             m.insert("oneshot_part".into(), json!(part));
             m.insert("oneshot_band".into(), json!(if k0 < 99 { format!("{k0}-shot: {}", band_text(&prof.bands)) } else { "–".into() }));
-            m.insert("oneshot_avg".into(), one_shot_averages(&res, &cfg, health, if k0 == 1 { Some((part, &prof)) } else { None }));
+            m.insert("oneshot_avg".into(), one_shot_averages(&res, &cfg, health, if k0 == 1 { Some((part, &prof)) } else { None }, &mut memo.borrow_mut()));
             parts.insert("batches".into(), batches.clone().unwrap_or(Value::Null));
             summ = Some(s);
         }

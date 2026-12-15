@@ -1,5 +1,5 @@
-//! The Rust generator against numpy's own numbers (tests/data/numpy_rng.json, from
-//! `python tools/golden.py rng`): every value must be identical, bit for bit.
+//! The Rust generator against numpy's own numbers (tests/data/numpy_rng.json, written once by
+//! numpy 2.2.3; numpy isn't needed to run this): every value must be identical, bit for bit.
 
 use recoilsim_core::rng::{Generator, words_from_decimal};
 use serde_json::Value;

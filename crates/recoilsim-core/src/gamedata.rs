@@ -445,7 +445,7 @@ impl GameData {
             }
         }
 
-        let mut data = if mods.is_empty() { base } else { compile_modifiers(&base, &mods) };
+        let mut data = if mods.is_empty() { base } else { compile_modifiers(base, &mods) };
         let Lv::Tab(d) = &mut data else { return None };
         for k in ["sparerounds", "magsize"] {
             if let Some(x) = d.g(k).num() {

@@ -492,7 +492,7 @@ impl Engine {
             keep_rays: true,
             ..SimSettings::default()
         };
-        let osa = one_shot_averages(&simulate(&cfg, &st), &cfg, health, None);
+        let osa = one_shot_averages(&simulate(&cfg, &st), &cfg, health, None, &mut Default::default());
         let single = pellets == 1.0;
         let out = json!({
             "displayname": cfg.displayname,

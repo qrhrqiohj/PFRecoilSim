@@ -1,14 +1,18 @@
-//! The Rust engine against the Python engine's own results (crates/golden/, from
-//! `python tools/golden.py sim`): every gun's compiled stats, shot plan and pattern.
+//! The engine against its golden files (crates/golden/, made by this engine:
+//! `cargo run --release -p recoilsim-core --example golden`): every answer must be exactly the
+//! same, number for number. They're the check that a change to the engine (a faster way to work
+//! something out, a tidy-up) doesn't change anything it answers.
 //!
-//! Compiled stats and shot plans must be identical. Impacts are compared to 1e-9 (relative):
-//! the random numbers are numpy's own, so only the last bits of maths (exp, cos, numpy's
-//! summation order) can differ. A bullet right on a hitbox edge may then land on the other side,
-//! so a handful of hit parts may differ.
+//! The files depend on the game data: after a data update they're made again (tools/build_site.py
+//! does that when the engine hasn't changed). A test here stops with a clear message when the
+//! files were made from other data.
 
+use std::cell::RefCell;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
+use recoilsim_core::api::Engine;
 use recoilsim_core::gamedata::{GameData, atts_from_json};
 use recoilsim_core::plan::{SimSettings, plan_shots};
 use recoilsim_core::simulate::simulate;
@@ -25,32 +29,50 @@ fn gz_json(path: &Path) -> Option<Value> {
     Some(serde_json::from_str(&text).expect("json"))
 }
 
+/// FNV-1a over the data files (examples/golden.rs `fnv`): which data the golden files are for.
+fn data_hash() -> String {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for f in ["data/game_data.json.gz", "data/models.json.gz", "data/test/game_data.json.gz", "data/test/models.json.gz"] {
+        let p = root().join(f);
+        let b = std::fs::read(&p).unwrap_or_default();
+        let name = p.file_name().unwrap().to_string_lossy().into_owned();
+        for x in name.bytes().chain([0u8]).chain(b).chain([0u8]) {
+            h ^= u64::from(x);
+            h = h.wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    format!("{h:016x}")
+}
+
+/// The golden file `name` for this data, or None when there are no golden files at all.
+fn golden(name: &str) -> Option<Value> {
+    let meta: Value = serde_json::from_str(&std::fs::read_to_string(root().join("crates/golden/meta.json")).ok()?).ok()?;
+    assert_eq!(
+        meta["data"].as_str(),
+        Some(data_hash().as_str()),
+        "the golden files were made from other game data: make them again with \
+         `cargo run --release -p recoilsim-core --example golden` (with the engine as it was, if it changed since)"
+    );
+    gz_json(&root().join("crates/golden").join(name))
+}
+
+fn engine(dir: &str) -> Engine {
+    let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
+    let models = gz_json(&root().join(dir).join("models.json.gz"));
+    Engine::new(GameData::from_json(raw, models).unwrap())
+}
+
 fn floats(v: &Value) -> Vec<f64> {
     v["bits"].as_array().unwrap().iter().map(|b| f64::from_bits(b.as_str().unwrap().parse().unwrap())).collect()
 }
 
-fn close(a: f64, b: f64, tol: f64) -> bool {
-    if a.is_nan() && b.is_nan() {
-        return true;
-    }
-    if a.is_infinite() || b.is_infinite() {
-        return a == b;
-    }
-    (a - b).abs() <= tol * a.abs().max(b.abs()).max(1.0)
-}
-
-/// Deep JSON equality; numbers within `tol` (golden writes inf as "inf").
-fn same(a: &Value, b: &Value, tol: f64, path: &str, out: &mut Vec<String>) {
+/// Deep JSON equality, numbers by value (1 == 1.0), every bit of every number.
+fn same(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
     match (a, b) {
         (Value::Number(x), Value::Number(y)) => {
-            if !close(x.as_f64().unwrap(), y.as_f64().unwrap(), tol) {
+            if x.as_f64().unwrap().to_bits() != y.as_f64().unwrap().to_bits() {
                 out.push(format!("{path}: {x} vs {y}"));
             }
-        }
-        // nan: null in the golden files, "nan" where the engine keeps it
-        (Value::String(s), Value::Null) | (Value::Null, Value::String(s)) if s == "nan" => {}
-        (Value::Number(x), Value::String(s)) | (Value::String(s), Value::Number(x)) if s == "inf" || s == "-inf" => {
-            out.push(format!("{path}: {x} vs {s}"));
         }
         (Value::Array(x), Value::Array(y)) => {
             if x.len() != y.len() {
@@ -58,13 +80,13 @@ fn same(a: &Value, b: &Value, tol: f64, path: &str, out: &mut Vec<String>) {
                 return;
             }
             for (i, (p, q)) in x.iter().zip(y).enumerate() {
-                same(p, q, tol, &format!("{path}[{i}]"), out);
+                same(p, q, &format!("{path}[{i}]"), out);
             }
         }
         (Value::Object(x), Value::Object(y)) => {
             for k in x.keys().chain(y.keys()) {
                 match (x.get(k), y.get(k)) {
-                    (Some(p), Some(q)) => same(p, q, tol, &format!("{path}.{k}"), out),
+                    (Some(p), Some(q)) => same(p, q, &format!("{path}.{k}"), out),
                     (p, q) => {
                         if !(p.is_none_or(Value::is_null) && q.is_none_or(Value::is_null)) {
                             out.push(format!("{path}.{k}: {} vs {}", p.is_some(), q.is_some()));
@@ -81,10 +103,21 @@ fn same(a: &Value, b: &Value, tol: f64, path: &str, out: &mut Vec<String>) {
     }
 }
 
+fn no_elapsed(mut v: Value) -> Value {
+    if let Some(o) = v.as_object_mut() {
+        o.remove("elapsed");
+    }
+    v
+}
+
+fn report(what: &str, bad: &[String], total: usize) {
+    assert!(bad.is_empty(), "{what}: {} of {total} differ:\n{}", bad.len(), bad.iter().take(25).cloned().collect::<Vec<_>>().join("\n"));
+    eprintln!("{what}: {total} cases, all the same");
+}
+
 pub fn settings_of(s: &Value) -> SimSettings {
     let mut st = SimSettings::default();
-    let o = s.as_object().unwrap();
-    for (k, v) in o {
+    for (k, v) in s.as_object().unwrap() {
         match k.as_str() {
             "distance" => st.distance = v.as_f64().unwrap(),
             "aiming" => st.aiming = v.as_bool().unwrap(),
@@ -104,43 +137,36 @@ pub fn settings_of(s: &Value) -> SimSettings {
 fn pose_json(p: &Option<recoilsim_core::gamedata::PoseSet>) -> Value {
     let one = |x: &Option<recoilsim_core::models::Pose>| match x {
         None => Value::Null,
-        Some(p) => serde_json::json!({"P": p.p, "Ra": p.ra, "w": p.w, "Rf": p.rf}),
+        Some(p) => json!({"P": p.p, "Ra": p.ra, "w": p.w, "Rf": p.rf}),
     };
     match p {
         None => Value::Null,
-        Some(ps) => serde_json::json!({"hip": one(&ps.hip), "aim": one(&ps.aim)}),
+        Some(ps) => json!({"hip": one(&ps.hip), "aim": one(&ps.aim)}),
     }
 }
 
+const SOURCES: [(&str, &str); 2] = [("prod", "data"), ("test", "data/test")];
+
+/// Every gun bare and a few variations: compiled stats, shot plan, every bullet.
 #[test]
-fn golden_cases_match_python() {
-    let mut any = false;
-    for (source, dir) in [("prod", "data"), ("test", "data/test")] {
-        let Some(g) = gz_json(&root().join("crates/golden").join(format!("sim_{source}.json.gz"))) else { continue };
-        let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
-        let models = gz_json(&root().join(dir).join("models.json.gz"));
-        let mut gd = GameData::from_json(raw, models).unwrap();
-        any = true;
+fn simulations_match_golden() {
+    for (source, dir) in SOURCES {
+        let Some(g) = golden(&format!("sim_{source}.json.gz")) else { continue };
+        let mut gd = engine(dir).gd;
         let cases = g["cases"].as_array().unwrap();
-        let (mut bad_cases, mut part_flips, mut bullets) = (vec![], 0usize, 0usize);
+        let mut bad = vec![];
         for c in cases {
             let id = c["id"].as_str().unwrap();
-            let atts = atts_from_json(c.get("attachments"));
-            let cfg = gd.compile(c["weapon"].as_str().unwrap(), &atts).expect(id);
+            let cfg = gd.compile(c["weapon"].as_str().unwrap(), &atts_from_json(c.get("attachments"))).expect(id);
             let mut errs = vec![];
-            same(&Value::Object(cfg.stats.clone()), &c["compiled"]["stats"], 0.0, "stats", &mut errs);
-            same(&Value::Object(cfg.anims.clone()), &c["compiled"]["anims"], 0.0, "anims", &mut errs);
-            same(&pose_json(&cfg.pose), &c["compiled"]["pose"], 1e-12, "pose", &mut errs);
+            same(&Value::Object(cfg.stats.clone()), &c["compiled"]["stats"], "stats", &mut errs);
+            same(&Value::Object(cfg.anims.clone()), &c["compiled"]["anims"], "anims", &mut errs);
+            same(&pose_json(&cfg.pose), &c["compiled"]["pose"], "pose", &mut errs);
             let st = settings_of(&c["settings"]);
             let plan = plan_shots(&cfg, &st);
             let gp = &c["plan"];
-            for (name, mine) in [
-                ("fire_times", &plan.fire_times),
-                ("sample_times", &plan.sample_times),
-                ("impulse_times", &plan.impulse_times),
-                ("firerates", &plan.firerates),
-            ] {
-                same(&serde_json::json!(mine), &gp[name], 0.0, &format!("plan.{name}"), &mut errs);
+            for (name, mine) in [("fire_times", &plan.fire_times), ("sample_times", &plan.sample_times), ("impulse_times", &plan.impulse_times), ("firerates", &plan.firerates)] {
+                same(&json!(mine), &gp[name], &format!("plan.{name}"), &mut errs);
             }
             if plan.label != gp["label"].as_str().unwrap() {
                 errs.push(format!("label {} vs {}", plan.label, gp["label"]));
@@ -149,65 +175,30 @@ fn golden_cases_match_python() {
             let r = &c["result"];
             for (name, mine) in [("impacts", &res.impacts), ("damage", &res.damage), ("travel_time", &res.travel_time)] {
                 let want = floats(&r[name]);
-                if want.len() != mine.len() {
-                    errs.push(format!("{name}: {} values vs {}", mine.len(), want.len()));
-                    continue;
-                }
-                let tol = if name == "damage" { 0.0 } else { 1e-9 };
-                let mut worst = 0;
-                for (i, (a, b)) in mine.iter().zip(&want).enumerate() {
-                    if !close(*a, *b, tol) {
-                        if name == "damage" {
-                            continue; // follows the hit parts, checked below
-                        }
-                        worst += 1;
-                        if worst <= 3 {
-                            errs.push(format!("{name}[{i}]: {a} vs {b}"));
-                        }
-                    }
-                }
-                if worst > 3 {
-                    errs.push(format!("{name}: {worst} values differ"));
+                let differ = mine.len() != want.len() || mine.iter().zip(&want).any(|(a, b)| a.to_bits() != b.to_bits());
+                if differ {
+                    errs.push(format!("{name} differ"));
                 }
             }
             let want_parts: Vec<i64> = r["parts"].as_array().unwrap().iter().flat_map(|s| s.as_array().unwrap().iter().flat_map(|p| p.as_array().unwrap().iter().map(|x| x.as_i64().unwrap()))).collect();
-            bullets += want_parts.len();
-            let flips = res.parts.iter().zip(&want_parts).filter(|(a, b)| **a as i64 != **b).count();
-            part_flips += flips;
-            if flips * 1000 > want_parts.len().max(1000) {
-                errs.push(format!("{flips} of {} hit parts differ", want_parts.len()));
+            if res.parts.iter().map(|p| i64::from(*p)).collect::<Vec<_>>() != want_parts {
+                errs.push("hit parts differ".into());
             }
-            same(&serde_json::json!(res.track), &r["track"], 1e-9, "track", &mut errs);
-            if !close(res.target_cy, r["target_cy"].as_f64().unwrap(), 0.0) {
-                errs.push("target_cy".into());
-            }
+            same(&json!(res.track), &r["track"], "track", &mut errs);
+            same(&json!(res.target_cy), &r["target_cy"], "target_cy", &mut errs);
             if !errs.is_empty() {
-                bad_cases.push(format!("{source} {id}:\n    {}", errs.iter().take(8).cloned().collect::<Vec<_>>().join("\n    ")));
+                bad.push(format!("{source} {id}: {}", errs.iter().take(6).cloned().collect::<Vec<_>>().join("; ")));
             }
         }
-        eprintln!("{source}: {} cases, {} hit parts of {bullets} differ", cases.len(), part_flips);
-        assert!(bad_cases.is_empty(), "{} of {} {source} cases differ:\n{}", bad_cases.len(), cases.len(), bad_cases.iter().take(15).cloned().collect::<Vec<_>>().join("\n"));
-    }
-    if !any {
-        eprintln!("no golden simulation cases: run `python tools/golden.py sim` first (skipped)");
+        report(&format!("{source} simulations"), &bad, cases.len());
     }
 }
 
-fn py_eq(a: &Value, b: &Value) -> bool {
-    match (a, b) {
-        (Value::Bool(x), Value::Number(n)) | (Value::Number(n), Value::Bool(x)) => n.as_f64() == Some(*x as u8 as f64),
-        (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
-        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(p, q)| py_eq(p, q)),
-        (Value::Object(x), Value::Object(y)) => x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| py_eq(v, w))),
-        (x, y) => x == y,
-    }
-}
-
-/// Every gun with every single attachment: the stats that differ from the bare gun, exactly.
+/// Every gun with every single attachment: the stats that differ from the bare gun.
 #[test]
-fn every_single_attachment_compiles_like_python() {
-    for (source, dir) in [("prod", "data"), ("test", "data/test")] {
-        let Some(g) = gz_json(&root().join("crates/golden").join(format!("compile_{source}.json.gz"))) else { continue };
+fn every_single_attachment_compiles_as_golden() {
+    for (source, dir) in SOURCES {
+        let Some(g) = golden(&format!("compile_{source}.json.gz")) else { continue };
         let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
         let mut gd = GameData::from_json(raw, None).unwrap();
         let cases = g["cases"].as_array().unwrap();
@@ -216,190 +207,108 @@ fn every_single_attachment_compiles_like_python() {
         for c in cases {
             let w = c["weapon"].as_str().unwrap();
             let (slot, att) = (c["slot"].as_str().unwrap(), c["att"].as_str().unwrap());
-            if c.get("error").is_some() {
-                continue;
-            }
             let bare = bare_cache.entry(w.to_string()).or_insert_with(|| gd.compile(w, &vec![]).unwrap().stats.clone()).clone();
-            let cfg = gd.compile(w, &vec![(slot.to_string(), att.to_string())]).unwrap();
+            let Some(cfg) = gd.compile(w, &vec![(slot.to_string(), att.to_string())]) else {
+                if c.get("error").is_none() {
+                    bad.push(format!("{w} + {slot} {att}: doesn't compile"));
+                }
+                continue;
+            };
             let mut diff = serde_json::Map::new();
             for (k, v) in cfg.stats.iter() {
-                // Python's != (the golden diff's): True == 1
-                let differs = match bare.get(k) {
-                    Some(b) => !py_eq(v, b),
-                    None => true,
-                };
-                if differs {
+                if bare.get(k).is_none_or(|b| !recoilsim_core::edit::py_eq(v, b)) {
                     diff.insert(k.clone(), v.clone());
                 }
             }
             let gone: Vec<&String> = bare.keys().filter(|k| !cfg.stats.contains_key(*k)).collect();
             let mut errs = vec![];
-            same(&Value::Object(diff), &c["diff"], 0.0, "", &mut errs);
-            let want_gone: Vec<&str> = c["gone"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
-            if gone.iter().map(|s| s.as_str()).collect::<Vec<_>>() != want_gone {
-                errs.push(format!("gone {gone:?} vs {want_gone:?}"));
+            same(&Value::Object(diff), &c["diff"], "", &mut errs);
+            if json!(gone) != c["gone"] {
+                errs.push(format!("gone {gone:?} vs {}", c["gone"]));
             }
             if !errs.is_empty() {
                 bad.push(format!("{w} + {slot} {att}: {}", errs.iter().take(4).cloned().collect::<Vec<_>>().join("; ")));
             }
         }
-        eprintln!("{source}: {} gun + attachment pairs", cases.len());
-        assert!(bad.is_empty(), "{} of {} {source} pairs differ:\n{}", bad.len(), cases.len(), bad.iter().take(20).cloned().collect::<Vec<_>>().join("\n"));
+        report(&format!("{source} gun + attachment pairs"), &bad, cases.len());
     }
 }
 
-/// The search's evaluate(): score, error, damage, finder summary, per-run scores, the First STK
-/// kill matrix and the tie-break parts.
+/// The search's scoring of one setup (as the page's helper workers are asked: edits in the settings).
 #[test]
-fn search_evaluations_match_python() {
-    use recoilsim_core::evaluate::{evaluate, seed_words};
-    for (source, dir) in [("prod", "data"), ("test", "data/test")] {
-        let Some(g) = gz_json(&root().join("crates/golden").join(format!("eval_{source}.json.gz"))) else { continue };
-        let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
-        let models = gz_json(&root().join(dir).join("models.json.gz"));
-        let mut gd = GameData::from_json(raw, models).unwrap();
+fn search_evaluations_match_golden() {
+    for (source, dir) in SOURCES {
+        let Some(g) = golden(&format!("eval_{source}.json.gz")) else { continue };
+        let mut eng = engine(dir);
+        let cases = g["cases"].as_array().unwrap();
         let mut bad = vec![];
-        for c in g["cases"].as_array().unwrap() {
-            let w = c["weapon"].as_str().unwrap();
-            let id = format!("{w} {} {}", c["metric"], c["settings"]);
-            let atts = atts_from_json(c.get("attachments"));
-            let edits: std::collections::HashMap<String, (Value, serde_json::Map<String, Value>)> = c["edits"]
-                .as_object()
-                .map(|m| m.iter().map(|(w, v)| (w.clone(), (v[0].clone(), v[1].as_object().cloned().unwrap_or_default()))).collect())
-                .unwrap_or_default();
-            gd.set_edits(edits);
-            let e = evaluate(
-                &mut gd,
-                w,
-                &atts,
-                c["settings"].as_object().unwrap(),
-                c["metric"].as_str().unwrap(),
-                c["runs"].as_u64().unwrap() as usize,
-                seed_words(&c["seed"]),
-                c["want_summary"].as_bool().unwrap(),
-            )
-            .unwrap();
-            let r = &c["result"];
+        for c in cases {
+            let args = json!([c["weapon"], c["attachments"], c["settings"], c["metric"], c["runs"], c["seed"], c["want_summary"]]);
+            let (j, k) = eng.eval_task(&args).expect("evaluation");
             let mut errs = vec![];
-            let mine = e.to_json();
-            for k in ["score", "stderr", "third", "summary", "per_run", "parts"] {
-                same(&mine[k], &r[k], 1e-9, k, &mut errs);
-            }
-            match (&e.k, r["K"].as_object()) {
-                (None, None) => {}
-                (Some((n, gg, m)), Some(want)) => {
-                    let ones = m.iter().filter(|x| **x).count();
-                    let rows: Vec<u64> = (0..*n).map(|i| m[i * gg..(i + 1) * gg].iter().filter(|x| **x).count() as u64).collect();
-                    let wrows: Vec<u64> = want["rows"].as_array().unwrap().iter().map(|x| x.as_u64().unwrap()).collect();
-                    if (*n as u64, *gg as u64) != (want["shape"][0].as_u64().unwrap(), want["shape"][1].as_u64().unwrap())
-                        || ones as u64 != want["ones"].as_u64().unwrap()
-                        || rows != wrows
-                    {
-                        errs.push(format!("K: {n}x{gg} {ones} vs {} {}", want["shape"], want["ones"]));
-                    }
+            let mut got = j.clone();
+            got["K"] = match (&j["K"], &k) {
+                (Value::Object(kk), Some(bits)) => {
+                    let (n, g) = (kk["n"].as_u64().unwrap() as usize, kk["g"].as_u64().unwrap() as usize);
+                    let rows: Vec<usize> = (0..n).map(|i| bits[i * g..(i + 1) * g].iter().filter(|b| **b != 0).count()).collect();
+                    json!({"shape": [n, g], "ones": bits.iter().filter(|b| **b != 0).count(), "rows": rows})
                 }
-                (a, b) => errs.push(format!("K present {} vs {}", a.is_some(), b.is_some())),
-            }
+                _ => Value::Null,
+            };
+            same(&got, &c["result"], "", &mut errs);
             if !errs.is_empty() {
-                bad.push(format!("{id}:\n    {}", errs.iter().take(8).cloned().collect::<Vec<_>>().join("\n    ")));
+                bad.push(format!("{} {} {}: {}", c["weapon"], c["metric"], c["settings"], errs.iter().take(6).cloned().collect::<Vec<_>>().join("; ")));
             }
         }
-        assert!(bad.is_empty(), "{source}:\n{}", bad.join("\n"));
+        report(&format!("{source} evaluations"), &bad, cases.len());
     }
 }
 
-/// The page's requests (/api/simulate, /api/stats, /api/oneshot_info, /api/weapon for every gun,
-/// /api/attachment_groups) answered like webapi.py.
-#[test]
-fn page_requests_match_python() {
-    use recoilsim_core::api::Engine;
-    for (source, dir) in [("prod", "data"), ("test", "data/test")] {
-        let Some(g) = gz_json(&root().join("crates/golden").join(format!("api_{source}.json.gz"))) else { continue };
-        let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
-        let models = gz_json(&root().join(dir).join("models.json.gz"));
-        let mut eng = Engine::new(GameData::from_json(raw, models).unwrap());
-        let (mut bad, mut known) = (vec![], vec![]);
-        for c in g["cases"].as_array().unwrap() {
+/// Requests answered as golden: (path, body, code, result), in order on one engine.
+fn requests_match(file: &str, what: &str) {
+    for (source, dir) in SOURCES {
+        let Some(g) = golden(&format!("{file}_{source}.json.gz")) else { continue };
+        let mut eng = engine(dir);
+        let cases = g["cases"].as_array().unwrap();
+        let mut bad = vec![];
+        for c in cases {
             let path = c["path"].as_str().unwrap();
-            let got = match eng.handle("POST", path, &c["body"]) {
-                Ok(v) => v,
-                Err(e) => {
-                    bad.push(format!("{path} {}: {} {}", c["body"].get("weapon").or(c["body"].get("name")).unwrap_or(&Value::Null), e.code, e.msg));
-                    continue;
-                }
+            let (code, got) = match eng.handle("POST", path, &c["body"]) {
+                Ok(v) => (200, v),
+                Err(e) => (e.code, json!({"error": e.msg})),
             };
-            let mut want = c["result"].clone();
-            let mut got = got;
-            for v in [&mut want, &mut got] {
-                if let Some(o) = v.as_object_mut() {
-                    o.remove("elapsed");
-                }
-            }
             let mut errs = vec![];
-            // the 3D view's part placements are rounded to 5 places after a chain of 4x4 matrix
-            // products; numpy's (BLAS) and the engine's sum those in a different order, so a value
-            // right on a rounding boundary (0.484745...) can come out one unit apart in the last place
-            let tol = if path == "/api/model" { 1.1e-5 } else { 1e-9 };
-            same(&got, &want, tol, "", &mut errs);
-            if !errs.is_empty() && path == "/api/attachment_groups" && only_merged(&got, &want) {
-                // the known int/float difference (see attachment_groups_match_python): Python splits
-                // options that differ only by 1 vs 1.0, the Rust engine keeps them together
-                known.push(format!("{path} {}", c["body"]["weapon"]));
-                continue;
+            if u64::from(code) != c["code"].as_u64().unwrap() {
+                errs.push(format!("code {code} vs {}", c["code"]));
             }
+            same(&no_elapsed(got), &no_elapsed(c["result"].clone()), "", &mut errs);
             if !errs.is_empty() {
-                bad.push(format!("{path} {}:\n    {}", c["body"].get("weapon").or(c["body"].get("name")).unwrap_or(&Value::Null), errs.iter().take(8).cloned().collect::<Vec<_>>().join("\n    ")));
+                let label = format!("{path} {} {}", c["body"].get("weapon").or(c["body"].get("name")).unwrap_or(&Value::Null), c["note"].as_str().unwrap_or(""));
+                bad.push(format!("{label}: {}", errs.iter().take(6).cloned().collect::<Vec<_>>().join("; ")));
             }
         }
-        assert!(bad.is_empty(), "{source}:\n{}", bad.join("\n"));
-        assert!(known.len() <= 1, "{source}: more int/float grouping differences than expected: {known:?}");
-        if !known.is_empty() {
-            eprintln!("{source}: known int/float grouping differences: {known:?}");
-        }
+        report(&format!("{source} {what}"), &bad, cases.len());
     }
+}
+
+/// The page's requests (/api/simulate, /api/stats, /api/oneshot_info, every gun's /api/weapon and
+/// /api/model, /api/attachment_groups).
+#[test]
+fn page_requests_match_golden() {
+    requests_match("api", "page requests");
 }
 
 /// The Recoil and Gun stats tabs (/api/gunstats*, /api/recoil*) and the page's requests on edited
-/// guns, errors included, answered like webapi.py. Every case carries its edits (settings), in order.
+/// guns, errors included.
 #[test]
-fn editor_requests_match_python() {
-    use recoilsim_core::api::Engine;
-    for (source, dir) in [("prod", "data"), ("test", "data/test")] {
-        let Some(g) = gz_json(&root().join("crates/golden").join(format!("editor_{source}.json.gz"))) else { continue };
-        let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
-        let models = gz_json(&root().join(dir).join("models.json.gz"));
-        let mut eng = Engine::new(GameData::from_json(raw, models).unwrap());
-        let mut bad = vec![];
-        let cases = g["cases"].as_array().unwrap();
-        for c in cases {
-            let path = c["path"].as_str().unwrap();
-            let label = format!("{path} {} {}", c["body"].get("weapon").or(c["body"].get("name")).unwrap_or(&Value::Null), c["note"].as_str().unwrap_or(""));
-            let code = c["code"].as_u64().unwrap();
-            match eng.handle("POST", path, &c["body"]) {
-                Ok(_) if code != 200 => bad.push(format!("{label}: answered, Python said {code} {}", c["result"])),
-                Ok(mut got) => {
-                    let mut want = c["result"].clone();
-                    for v in [&mut want, &mut got] {
-                        if let Some(o) = v.as_object_mut() {
-                            o.remove("elapsed");
-                        }
-                    }
-                    let mut errs = vec![];
-                    same(&got, &want, 1e-9, "", &mut errs);
-                    if !errs.is_empty() {
-                        bad.push(format!("{label}:\n    {}", errs.iter().take(8).cloned().collect::<Vec<_>>().join("\n    ")));
-                    }
-                }
-                Err(e) => {
-                    if u64::from(e.code) != code || Some(e.msg.as_str()) != c["result"]["error"].as_str() {
-                        bad.push(format!("{label}: {} {:?}, Python {code} {}", e.code, e.msg, c["result"]));
-                    }
-                }
-            }
-        }
-        assert!(bad.is_empty(), "{source}: {} of {} cases differ:\n{}", bad.len(), cases.len(), bad.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
-        eprintln!("{source}: {} editor cases match", cases.len());
-    }
+fn editor_requests_match_golden() {
+    requests_match("editor", "editor requests");
+}
+
+/// The recoil designer: previews (/api/recoil/path) and fits (/api/recoil/fit).
+#[test]
+fn recoil_designer_matches_golden() {
+    requests_match("recoil", "designer requests");
 }
 
 fn b64(s: &str) -> Vec<u8> {
@@ -420,34 +329,22 @@ fn b64(s: &str) -> Vec<u8> {
 }
 
 /// The every-gun exports and spreadsheet files (/api/export/stats, /api/export/file,
-/// /api/import_sheet, /api/catalog, /api/attachments_all, batch jobs) answered like webapi.py.
+/// /api/import_sheet, /api/catalog, /api/attachments_all, batch jobs).
 #[test]
-fn export_requests_match_python() {
-    use recoilsim_core::api::Engine;
+fn export_requests_match_golden() {
     use recoilsim_core::batch::{BatchState, run_batch};
     use recoilsim_core::search::{LocalEvaluator, block_on};
-    use std::cell::RefCell;
-    use std::rc::Rc;
-    for (source, dir) in [("prod", "data"), ("test", "data/test")] {
-        let Some(g) = gz_json(&root().join("crates/golden").join(format!("export_{source}.json.gz"))) else { continue };
-        let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
-        let models = gz_json(&root().join(dir).join("models.json.gz"));
-        let eng = Rc::new(RefCell::new(Engine::new(GameData::from_json(raw, models).unwrap())));
+    for (source, dir) in SOURCES {
+        let Some(g) = golden(&format!("export_{source}.json.gz")) else { continue };
+        let eng = Rc::new(RefCell::new(engine(dir)));
         let mut bad = vec![];
         let cases = g["cases"].as_array().unwrap();
         for c in cases {
             let kind = c["kind"].as_str().unwrap();
-            let label = format!("{kind} {} {}", c["path"].as_str().unwrap_or(""), c.get("q").or(c.get("body")).map(|v| v.to_string()).unwrap_or_default());
-            let label: String = label.chars().take(160).collect();
+            let label: String = format!("{kind} {} {}", c["path"].as_str().unwrap_or(""), c.get("q").or(c.get("body")).map(|v| v.to_string()).unwrap_or_default()).chars().take(160).collect();
             let empty = serde_json::Map::new();
             let q = c.get("q").and_then(Value::as_object).unwrap_or(&empty);
-            let mut cmp = |got: &Value, want: &Value| {
-                let mut errs = vec![];
-                same(got, want, 1e-9, "", &mut errs);
-                if !errs.is_empty() {
-                    bad.push(format!("{label}:\n    {}", errs.iter().take(8).cloned().collect::<Vec<_>>().join("\n    ")));
-                }
-            };
+            let mut errs = vec![];
             match kind {
                 "get" | "post" | "import" => {
                     let (method, path, body) = match kind {
@@ -456,113 +353,61 @@ fn export_requests_match_python() {
                         _ => ("POST", "/api/import_sheet", b64(c["raw"].as_str().unwrap())),
                     };
                     let r = eng.borrow_mut().request(method, path, q, &body);
-                    let mut got: Value = serde_json::from_slice(&r.body).unwrap();
+                    let mut got: Value = serde_json::from_slice(&r.body).unwrap_or(Value::Null);
                     if path == "/api/catalog" {
                         for k in ["source", "sources", "source_locked", "version"] {
                             got.as_object_mut().unwrap().remove(k);
                         }
                     }
                     if u64::from(r.code) != c["code"].as_u64().unwrap() {
-                        bad.push(format!("{label}: code {} vs {}: {got} / {}", r.code, c["code"], c["result"]));
-                    } else if r.code == 200 {
-                        cmp(&got, &c["result"]);
-                    } else if !c["result"]["error"].as_str().is_some_and(|w| got["error"].as_str().is_some_and(|g| g == w || w.starts_with("Couldn't read that file"))) {
-                        bad.push(format!("{label}: {got} vs {}", c["result"]));
+                        errs.push(format!("code {} vs {}", r.code, c["code"]));
                     }
+                    same(&got, &c["result"], "", &mut errs);
                 }
                 "file" => {
                     let r = eng.borrow_mut().request("POST", "/api/export/file", q, c["body"].to_string().as_bytes());
                     if u64::from(r.code) != c["code"].as_u64().unwrap() {
-                        bad.push(format!("{label}: code {} vs {}", r.code, c["code"]));
-                        continue;
-                    }
-                    if r.code != 200 {
-                        continue;
-                    }
-                    if r.ctype != c["ctype"].as_str().unwrap() || Value::Object(r.extra.clone()) != c["headers"] {
-                        bad.push(format!("{label}: {} {:?} vs {} {}", r.ctype, r.extra, c["ctype"], c["headers"]));
-                    }
-                    let got = if c["body"]["format"] == "csv" {
-                        json!(String::from_utf8(r.body.clone()).unwrap())
-                    } else {
-                        let z = recoilsim_core::sheets::Zip::open(&r.body).unwrap();
-                        let mut m = serde_json::Map::new();
-                        for n in z.names() {
-                            m.insert(n.clone(), json!(String::from_utf8(z.read(&n).unwrap()).unwrap()));
+                        errs.push(format!("code {} vs {}", r.code, c["code"]));
+                    } else if r.code == 200 {
+                        if r.ctype != c["ctype"].as_str().unwrap() || Value::Object(r.extra.clone()) != c["headers"] {
+                            errs.push(format!("{} {:?} vs {} {}", r.ctype, r.extra, c["ctype"], c["headers"]));
                         }
-                        Value::Object(m)
-                    };
-                    if got != c["result"] {
-                        let (g, w) = (got.to_string(), c["result"].to_string());
-                        let at = g.chars().zip(w.chars()).position(|(a, b)| a != b).unwrap_or(g.len().min(w.len()));
-                        let near = |s: &str| s.chars().skip(at.saturating_sub(60)).take(160).collect::<String>();
-                        bad.push(format!("{label}: differs at {at}:\n    rust   {}\n    python {}", near(&g), near(&w)));
+                        let got = if c["body"]["format"] == "csv" {
+                            json!(String::from_utf8(r.body.clone()).unwrap())
+                        } else {
+                            let z = recoilsim_core::sheets::Zip::open(&r.body).unwrap();
+                            Value::Object(z.names().into_iter().map(|n| (n.clone(), json!(String::from_utf8(z.read(&n).unwrap()).unwrap()))).collect())
+                        };
+                        if got != c["result"] {
+                            errs.push("file differs, byte for byte".into());
+                        }
                     }
                 }
                 "batch" => {
                     let st = Rc::new(RefCell::new(BatchState::default()));
-                    let ev = LocalEvaluator(eng.clone());
-                    block_on(run_batch(eng.clone(), &c["body"], &ev, st.clone()));
+                    block_on(run_batch(eng.clone(), &c["body"], &LocalEvaluator(eng.clone()), st.clone()));
                     let s = st.borrow().status(true);
-                    let mut got = serde_json::Map::new();
-                    for k in ["error", "guns_done", "guns_total", "rows", "table"] {
-                        got.insert(k.into(), s[k].clone());
-                    }
-                    cmp(&Value::Object(got), &c["result"]);
+                    let got: serde_json::Map<String, Value> = ["error", "guns_done", "guns_total", "rows", "table"].iter().map(|k| (k.to_string(), s[*k].clone())).collect();
+                    same(&Value::Object(got), &c["result"], "", &mut errs);
                 }
                 _ => unreachable!(),
             }
-        }
-        assert!(bad.is_empty(), "{source}: {} of {} cases differ:\n{}", bad.len(), cases.len(), bad.iter().take(30).cloned().collect::<Vec<_>>().join("\n"));
-        eprintln!("{source}: {} export cases match", cases.len());
-    }
-}
-
-/// /api/attachment_groups answers that differ only by Rust having merged some of Python's groups:
-/// every Rust group's members are exactly a union of whole Python groups, and every Python group
-/// is used.
-fn only_merged(got: &Value, want: &Value) -> bool {
-    let (Some(g), Some(w)) = (got.as_object(), want.as_object()) else { return false };
-    if g.len() != w.len() {
-        return false;
-    }
-    let members = |x: &Value| -> Vec<String> { x["members"].as_array().into_iter().flatten().map(|m| m.to_string()).collect() };
-    g.iter().all(|(slot, groups)| {
-        let Some(py) = w.get(slot).and_then(Value::as_array) else { return false };
-        let py_sets: Vec<Vec<String>> = py.iter().map(members).collect();
-        let mut used = 0;
-        for rg in groups.as_array().into_iter().flatten() {
-            let mut mine = members(rg);
-            mine.sort();
-            let touched: Vec<&Vec<String>> = py_sets.iter().filter(|ps| ps.iter().any(|m| mine.contains(m))).collect();
-            let mut union: Vec<String> = touched.iter().flat_map(|ps| ps.iter().cloned()).collect();
-            union.sort();
-            if union != mine {
-                return false;
+            if !errs.is_empty() {
+                bad.push(format!("{label}: {}", errs.iter().take(6).cloned().collect::<Vec<_>>().join("; ")));
             }
-            used += touched.len();
         }
-        // a slot with no options: one group with no members (the empty slot) on both sides
-        let empty = |n: usize| n == 0;
-        let py_empty = py_sets.iter().filter(|p| empty(p.len())).count();
-        let rs_empty = groups.as_array().into_iter().flatten().filter(|g| empty(members(g).len())).count();
-        used == py_sets.len() - py_empty && py_empty == rs_empty
-    })
+        report(&format!("{source} export cases"), &bad, cases.len());
+    }
 }
 
 /// Every gun's attachments grouped by identical shooting, as the search groups them.
 #[test]
-fn attachment_groups_match_python() {
-    use recoilsim_core::api::Engine;
+fn attachment_groups_match_golden() {
     use recoilsim_core::gamedata::SLOTS;
     use recoilsim_core::search::{Setup, slot_groups_for};
-    use std::cell::RefCell;
-    use std::rc::Rc;
-    for (source, dir) in [("prod", "data"), ("test", "data/test")] {
-        let Some(g) = gz_json(&root().join("crates/golden").join(format!("groups_{source}.json.gz"))) else { continue };
-        let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
-        let models = gz_json(&root().join(dir).join("models.json.gz"));
-        let eng = Rc::new(RefCell::new(Engine::new(GameData::from_json(raw, models).unwrap())));
+    for (source, dir) in SOURCES {
+        let Some(g) = golden(&format!("groups_{source}.json.gz")) else { continue };
+        let eng = Rc::new(RefCell::new(engine(dir)));
         let mut bad = vec![];
         let cases = g["cases"].as_array().unwrap();
         for c in cases {
@@ -570,307 +415,91 @@ fn attachment_groups_match_python() {
             let handling = c["handling"].as_bool().unwrap();
             let got = slot_groups_for(&eng, w, &Setup::default(), &SLOTS, None, handling).unwrap();
             for s in SLOTS {
-                let mine: Vec<Value> = got[s]
-                    .iter()
-                    .map(|x| serde_json::json!({"rep": x.rep, "members": x.members, "no_effect": x.no_effect}))
-                    .collect();
-                if Value::Array(mine.clone()) != c["groups"][s] {
-                    bad.push(format!("{w} {s} handling={handling}: {} groups vs {}", mine.len(), c["groups"][s].as_array().map_or(0, Vec::len)));
+                let mine: Vec<Value> = got[s].iter().map(|x| json!({"rep": x.rep, "members": x.members, "no_effect": x.no_effect})).collect();
+                if Value::Array(mine) != c["groups"][s] {
+                    bad.push(format!("{w} {s} handling={handling}"));
                 }
             }
         }
-        // one known difference: Python's signature tells 1 from 1.0 (an option that multiplies
-        // a whole-number stat by 1 differs from the empty slot there); the Rust engine's numbers
-        // are all floats
-        assert!(bad.len() <= 2, "{source}: {} of {} differ:\n{}", bad.len(), cases.len() * 5, bad.join("\n"));
-        if !bad.is_empty() {
-            eprintln!("{source}: known int/float grouping differences:\n{}", bad.join("\n"));
-        }
+        report(&format!("{source} option groupings"), &bad, cases.len());
     }
 }
 
-/// Whole best-setup searches: the same setups, in the same order, with the same numbers.
+/// Whole best-setup searches: the same setups, in the same order, with the same numbers, after
+/// scoring the same number of setups.
 #[test]
-fn searches_match_python() {
-    use recoilsim_core::api::Engine;
+fn searches_match_golden() {
     use recoilsim_core::search::{LocalEvaluator, Status, block_on, run_search};
-    use std::cell::RefCell;
-    use std::rc::Rc;
-    for (source, dir) in [("prod", "data"), ("test", "data/test")] {
-        let Some(g) = gz_json(&root().join("crates/golden").join(format!("search_{source}.json.gz"))) else { continue };
-        let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
-        let models = gz_json(&root().join(dir).join("models.json.gz"));
-        let eng = Rc::new(RefCell::new(Engine::new(GameData::from_json(raw, models).unwrap())));
+    for (source, dir) in SOURCES {
+        let Some(g) = golden(&format!("search_{source}.json.gz")) else { continue };
+        let eng = Rc::new(RefCell::new(engine(dir)));
         let mut bad = vec![];
-        for c in g["cases"].as_array().unwrap() {
+        let cases = g["cases"].as_array().unwrap();
+        for c in cases {
             let req = &c["request"];
-            let id = format!("{} {} {}", req["weapon"], req["metric"], req["depth"]);
+            let id = format!("{} {}", req["weapon"], req["metric"]);
             let status = Rc::new(RefCell::new(Status::default()));
             let t = std::time::Instant::now();
-            let ev = LocalEvaluator(eng.clone());
-            let got = block_on(run_search(eng.clone(), req, &ev, status.clone()));
+            let got = block_on(run_search(eng.clone(), req, &LocalEvaluator(eng.clone()), status.clone()));
             let evaluated = status.borrow().evaluated;
-            eprintln!("{source} {id}: {evaluated} setups in {:.1} s (Python {})", t.elapsed().as_secs_f64(), c["evaluated"]);
-            let got = match (got, c["error"].as_str()) {
-                (Err(e), Some(want)) if e == want => continue,
-                (Err(e), want) => {
-                    bad.push(format!("{id}: error {e} vs {want:?}"));
-                    continue;
-                }
-                (Ok(_), Some(want)) => {
-                    bad.push(format!("{id}: no error, Python: {want}"));
-                    continue;
-                }
-                (Ok(v), None) => v,
-            };
+            eprintln!("{source} {id}: {evaluated} setups in {:.2} s", t.elapsed().as_secs_f64());
             let mut errs = vec![];
             if evaluated as u64 != c["evaluated"].as_u64().unwrap() {
                 errs.push(format!("evaluated {evaluated} vs {}", c["evaluated"]));
             }
-            for (k, list) in got["lists"].as_object().unwrap() {
-                let names = |l: &Value| -> Vec<String> {
-                    l.as_array().unwrap().iter().map(|r| {
-                        let mut a: Vec<(String, String)> = r["attachments"].as_object().unwrap().iter().map(|(s, x)| (s.clone(), x.as_str().unwrap().to_string())).collect();
-                        a.sort();
-                        format!("{a:?}")
-                    }).collect()
-                };
-                let (mine, want) = (names(list), names(&c["result"]["lists"][k]));
-                if mine != want {
-                    errs.push(format!("list {k}:\n      {}\n    vs\n      {}", mine.join("\n      "), want.join("\n      ")));
-                }
-            }
-            same(&got, &c["result"], 1e-9, "", &mut errs);
-            if !errs.is_empty() {
-                bad.push(format!("{id}:\n    {}", errs.iter().take(12).cloned().collect::<Vec<_>>().join("\n    ")));
-            }
-        }
-        assert!(bad.is_empty(), "{source}:\n{}", bad.join("\n"));
-    }
-}
-
-/// The recoil designer (crates/golden/recoil_*.json.gz, `python tools/golden.py recoil`, made
-/// with numpy's plain sort: see write_recoil). Previews (/api/recoil/path) are exact. A fit's
-/// linear algebra (solve, QR) can't round exactly as numpy's LAPACK does: its whole answer must
-/// agree to 1e-6, choose the same layers, land as close, and preview as the path it reports.
-#[test]
-fn recoil_designer_matches_python() {
-    use recoilsim_core::api::Engine;
-    for (source, dir) in [("prod", "data"), ("test", "data/test")] {
-        let Some(g) = gz_json(&root().join("crates/golden").join(format!("recoil_{source}.json.gz"))) else { continue };
-        let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
-        let models = gz_json(&root().join(dir).join("models.json.gz"));
-        let mut eng = Engine::new(GameData::from_json(raw, models).unwrap());
-        let mut bad = vec![];
-        let cases = g["cases"].as_array().unwrap();
-        for c in cases {
-            let path = c["path"].as_str().unwrap();
-            let label = format!("{path} {}", c["note"].as_str().unwrap_or(""));
-            let code = c["code"].as_u64().unwrap();
-            let t = std::time::Instant::now();
-            let got = eng.handle("POST", path, &c["body"]);
-            let secs = t.elapsed().as_secs_f64();
-            let want = &c["result"];
-            let got = match got {
+            match got {
+                Ok(v) => same(&v, &c["result"], "", &mut errs),
                 Err(e) => {
-                    if u64::from(e.code) != code || Some(e.msg.as_str()) != want["error"].as_str() {
-                        bad.push(format!("{label}: {} {:?}, Python {code} {want}", e.code, e.msg));
-                    }
-                    continue;
-                }
-                Ok(_) if code != 200 => {
-                    bad.push(format!("{label}: answered, Python said {code} {want}"));
-                    continue;
-                }
-                Ok(v) => v,
-            };
-            let mut errs = vec![];
-            if path == "/api/recoil/path" {
-                same(&got, want, 1e-9, "", &mut errs);
-            } else {
-                for k in ["group", "times", "shots", "magsize", "delay", "locked"] {
-                    same(&got[k], &want[k], 1e-9, k, &mut errs);
-                }
-                for k in want.as_object().unwrap().keys() {
-                    if got.get(k).is_none() {
-                        errs.push(format!("no {k}"));
+                    if c["error"].as_str() != Some(e.as_str()) {
+                        errs.push(format!("error {e} vs {}", c["error"]));
                     }
                 }
-                let (pr, rr) = (want["rms"].as_f64().unwrap(), got["rms"].as_f64().unwrap());
-                let refit = c["body"].get("springs").is_some();
-                if rr > pr * 1.25 + 0.005 {
-                    errs.push(format!("rms {rr} vs Python {pr}"));
-                }
-                if refit {
-                    if (rr - pr).abs() > 0.05 * pr + 1e-3 {
-                        errs.push(format!("refit rms {rr} vs Python {pr}"));
-                    }
-                    for ax in ["x", "y"] {
-                        let (a, b) = (got["layers"][ax].as_array().unwrap(), want["layers"][ax].as_array().unwrap());
-                        if a.len() != b.len() {
-                            errs.push(format!("{ax} layers {} vs {}", a.len(), b.len()));
-                            continue;
-                        }
-                        for (ra, rb) in a.iter().zip(b) {
-                            for (i, (x, y)) in ra.as_array().unwrap().iter().zip(rb.as_array().unwrap()).enumerate() {
-                                let (x, y) = (x.as_f64().unwrap(), y.as_f64().unwrap());
-                                let tol = if i == 2 || i == 3 { 0.02f64.max(0.05 * y.abs()) } else { 1e-9 };
-                                if (x - y).abs() > tol {
-                                    errs.push(format!("{ax} layer value {i}: {x} vs {y}"));
-                                }
-                            }
-                        }
-                    }
-                }
-                // and the whole answer: the search's linear algebra rounds a little differently
-                // from LAPACK's, never enough to change a choice
-                same(&got, want, 1e-6, "", &mut errs);
-                // the table it made previews as the path it reported
-                let mut pv = c["body"].clone();
-                for k in ["points", "weights", "spread", "layers", "springs", "locked", "feel", "variance", "smooth", "recovery"] {
-                    pv.as_object_mut().unwrap().remove(k);
-                }
-                pv["recoil"] = got["recoil"].clone();
-                pv["shots"] = got["shots"].clone();
-                let p = eng.handle("POST", "/api/recoil/path", &pv).expect("preview");
-                same(&p["path"], &got["path"], 1e-9, "own preview", &mut errs);
-                eprintln!(
-                    "{source} fit {:<24} rms {:.4} (Python {:.4})  layers x {} y {} (Python {} {})  {:.2} s (Python {:.1} s)",
-                    c["note"].as_str().unwrap_or(""), rr, pr,
-                    got["layers"]["x"].as_array().unwrap().len(), got["layers"]["y"].as_array().unwrap().len(),
-                    want["layers"]["x"].as_array().unwrap().len(), want["layers"]["y"].as_array().unwrap().len(),
-                    secs, c["seconds"].as_f64().unwrap_or(0.0)
-                );
             }
             if !errs.is_empty() {
-                bad.push(format!("{label}:\n    {}", errs.iter().take(8).cloned().collect::<Vec<_>>().join("\n    ")));
+                bad.push(format!("{id}: {}", errs.iter().take(8).cloned().collect::<Vec<_>>().join("; ")));
             }
         }
-        assert!(bad.is_empty(), "{source}: {} of {} cases differ:\n{}", bad.len(), cases.len(), bad.join("\n"));
-        eprintln!("{source}: {} designer cases pass", cases.len());
+        report(&format!("{source} searches"), &bad, cases.len());
     }
 }
 
-/// np.argsort as numpy's generic code sorts (crates/golden/argsort_generic.json.gz: arrays full of
-/// ties and NaN, sorted by numpy with its AVX sorts off).
+/// The Kill ranges page's tables, whole.
+#[test]
+fn kill_profiles_match_golden() {
+    for (source, dir) in SOURCES {
+        let Some(want) = golden(&format!("kill_{source}.json.gz")) else { continue };
+        let mut gd = engine(dir).gd;
+        let t0 = std::time::Instant::now();
+        let got = recoilsim_core::killprofiles::build(&mut gd, source);
+        let secs = t0.elapsed().as_secs_f64();
+        let mut bad = vec![];
+        same(&got, &want["profiles"], "", &mut bad);
+        eprintln!("{source}: kill tables in {secs:.2} s");
+        report(&format!("{source} kill tables"), &bad, 1);
+    }
+}
+
+/// The changelog live -> test place, whole.
+#[test]
+fn changelog_matches_golden() {
+    let Some(want) = golden("diff.json.gz") else { return };
+    let load = |dir: &str| GameData::from_json(gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data"), None).unwrap();
+    let t0 = std::time::Instant::now();
+    let got = recoilsim_core::diff::changelog(load("data"), load("data/test"));
+    eprintln!("changelog in {:.2} s", t0.elapsed().as_secs_f64());
+    let mut bad = vec![];
+    same(&got, &want["changelog"], "", &mut bad);
+    report("changelog", &bad, 1);
+}
+
+/// np.argsort as numpy's generic code sorts (tests/data/argsort_generic.json.gz: arrays full of
+/// ties and NaN, sorted by numpy with its AVX sorts off): the recoil designer sorts this way.
 #[test]
 fn argsort_is_numpys() {
-    let cases = gz_json(&root().join("crates/golden/argsort_generic.json.gz")).expect("argsort cases");
+    let cases = gz_json(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/argsort_generic.json.gz")).expect("argsort cases");
     for c in cases.as_array().unwrap() {
         let v: Vec<f64> = c["v"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap_or(f64::NAN)).collect();
         let want: Vec<usize> = c["order"].as_array().unwrap().iter().map(|x| x.as_u64().unwrap() as usize).collect();
         assert_eq!(recoilsim_core::np::argsort(&v), want, "n = {}", v.len());
     }
-}
-
-/// A kill-profile setup row with the shared tables it points at filled in (the indices themselves
-/// can differ: Python tells 1 from 1.0 when it merges equal values, the engine doesn't).
-fn kill_rows(p: &Value, g: &Value) -> Vec<Value> {
-    let t = |name: &str, i: &Value| match i.as_i64() {
-        Some(i) if i >= 0 => p[name][i as usize].clone(),
-        _ => Value::Null,
-    };
-    let n = p["slots"].as_array().unwrap().len();
-    g["s"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|r| {
-            let r = r.as_array().unwrap();
-            let mut out: Vec<Value> = r[..n].to_vec();
-            out.push(t("graphs", &r[n]));
-            out.extend(r[n + 1..n + 9].iter().cloned());
-            out.push(t("poses", &r[n + 9]));
-            out.push(t("poses", &r[n + 10]));
-            out.push(t("names", &r[n + 11]));
-            out.push(t("modes", &r[n + 12]));
-            out.push(t("rates", &r[n + 13]));
-            Value::Array(out)
-        })
-        .collect()
-}
-
-#[test]
-fn kill_profiles_match_python() {
-    for (source, dir) in [("prod", "data"), ("test", "data/test")] {
-        let Some(want) = gz_json(&root().join("crates/golden").join(format!("kill_{source}.json.gz"))) else { continue };
-        let raw = gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data");
-        let models = gz_json(&root().join(dir).join("models.json.gz"));
-        let mut gd = GameData::from_json(raw, models).unwrap();
-        let t0 = std::time::Instant::now();
-        let got = recoilsim_core::killprofiles::build(&mut gd, source);
-        let secs = t0.elapsed().as_secs_f64();
-        let py_secs = want["seconds"].clone();
-        let want = &want["profiles"];
-        let mut bad = vec![];
-        for k in ["v", "source", "date", "slots"] {
-            same(&got[k], &want[k], 0.0, k, &mut bad);
-        }
-        let (gg, wg) = (got["guns"].as_array().unwrap(), want["guns"].as_array().unwrap());
-        let names = |l: &Vec<Value>| l.iter().map(|g| g["w"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-        assert_eq!(names(gg), names(wg), "{source}: guns or their order differ");
-        let mut setups = 0;
-        for (a, b) in gg.iter().zip(wg) {
-            let w = a["w"].as_str().unwrap();
-            for k in ["c", "r", "t", "x", "a", "q"] {
-                same(&a[k], &b[k], 0.0, &format!("{w}.{k}"), &mut bad);
-            }
-            let (ra, rb) = (kill_rows(&got, a), kill_rows(want, b));
-            setups += ra.len();
-            if ra.len() != rb.len() {
-                bad.push(format!("{w}: {} setups vs {}", ra.len(), rb.len()));
-                continue;
-            }
-            for (i, (x, y)) in ra.iter().zip(&rb).enumerate() {
-                // where shots leave the gun: rounded to 6 places after a few multiplications
-                same(x, y, 2e-6, &format!("{w}.s[{i}]"), &mut bad);
-            }
-        }
-        eprintln!("{source}: {} guns, {setups} setups in {secs:.2} s (Python {py_secs} s), {} differences", gg.len(), bad.len());
-        for b in bad.iter().take(20) {
-            eprintln!("  {b}");
-        }
-        assert!(bad.is_empty(), "{source}: {} kill-profile differences", bad.len());
-    }
-}
-
-#[test]
-fn changelog_matches_python() {
-    let Some(want) = gz_json(&root().join("crates/golden/diff.json.gz")) else { return };
-    let load = |dir: &str| GameData::from_json(gz_json(&root().join(dir).join("game_data.json.gz")).expect("game data"), None).unwrap();
-    let t0 = std::time::Instant::now();
-    let got = recoilsim_core::diff::changelog(load("data"), load("data/test"));
-    let secs = t0.elapsed().as_secs_f64();
-    let want = &want["changelog"];
-    // line by line, so a difference says where it is
-    let mut bad = vec![];
-    let flat = |v: &Value| -> Vec<String> {
-        let mut out = vec![];
-        for s in v["sections"].as_array().unwrap() {
-            for e in s["entries"].as_array().unwrap() {
-                out.push(format!("## {} / {}", s["title"], e["name"]));
-                out.extend(e["lines"].as_array().unwrap().iter().map(|l| l.to_string()));
-            }
-        }
-        out.push("## misc".into());
-        out.extend(v["misc"].as_array().unwrap().iter().map(|l| l.to_string()));
-        out
-    };
-    let (g, w) = (flat(&got), flat(want));
-    for i in 0..g.len().max(w.len()) {
-        let (x, y) = (g.get(i).map(String::as_str).unwrap_or("<none>"), w.get(i).map(String::as_str).unwrap_or("<none>"));
-        if x != y {
-            bad.push(format!("line {i}:\n  rust:   {x}\n  python: {y}"));
-        }
-    }
-    for k in ["old", "new"] {
-        if got[k] != want[k] {
-            bad.push(format!("{k}: {} vs {}", got[k], want[k]));
-        }
-    }
-    eprintln!("changelog: {} lines in {secs:.2} s, {} differences", g.len(), bad.len());
-    for b in bad.iter().take(25) {
-        eprintln!("{b}");
-    }
-    assert!(bad.is_empty(), "{} changelog differences", bad.len());
 }

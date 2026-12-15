@@ -1,6 +1,7 @@
 //! Best setup for every gun (and every conversion that makes it a different gun), scored on how
 //! many kills it gets per life, for the tier list in docs/tierlist/ (its README has the steps):
 //!
+//!   cargo run -p recoilsim-core --release --example tierlist -- variants docs/tierlist/variants.json
 //!   cargo run -p recoilsim-core --release --example tierlist -- search docs/tierlist/variants.json docs/tierlist/search.json
 //!   cargo run -p recoilsim-core --release --example tierlist -- rescore docs/tierlist/search.json <rescore.json>
 //!
@@ -1654,8 +1655,138 @@ fn overrides(mut m: Model) -> Model {
     m
 }
 
+/// Which guns the tier list scores (written to `out`): every gun in the live data (test guns left
+/// out), plus every attachment that turns a gun into a different gun, scored as its own entry with
+/// that attachment locked on. An attachment is its own gun when it is:
+/// * in the game's "Conversions" category (new calibre / ammo family, e.g. 6.5 Grendel, .50 BMG);
+/// * a BARS barrel (AK-12 / AK103 / AK105 into the AK-107 / 109 family);
+/// * outside the ammo slot and changes the calibre or pellet count (the Can Cannon's barrels);
+/// * outside the ammo slot and adds full-auto to a gun without it (Gyrojet, FIVE-0, HCAR open
+///   bolt), or a marksman barrel that makes an automatic semi-only (the MK12 SPR's).
+///
+/// Ordinary ammo (hollow point, armour piercing, slugs ...), burst / semi trigger groups and the
+/// like are just part of a setup, so the search picks them when they help. A gun's other variant
+/// attachments are left out of each entry, so the standard gun can't quietly become a conversion.
+fn write_variants(out: &str, dir: &str) {
+    let mut gd = GameData::from_json(gz(&format!("{dir}/game_data.json.gz")), None).unwrap();
+    let auto = |st: &Map<String, Value>| st.get("firemodes").and_then(Value::as_array).is_some_and(|f| f.iter().any(|x| *x == Value::Bool(true)));
+    let same = |a: Option<&Value>, b: Option<&Value>| match (a, b) {
+        (Some(a), Some(b)) => recoilsim_core::edit::py_eq(a, b),
+        (a, b) => a.is_none_or(Value::is_null) && b.is_none_or(Value::is_null),
+    };
+    let mut entries = vec![];
+    for wn in gd.weapon_names() {
+        if gd.is_test_weapon(&wn) {
+            continue;
+        }
+        let base = gd.compile(&wn, &vec![]).unwrap().stats.clone();
+        let w = gd.raw_weapons[&wn].clone();
+        let mut found = vec![];
+        for (slot, atts) in w["attachments"].as_object().into_iter().flatten() {
+            let names: Vec<String> = match atts {
+                Value::Array(a) => a.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+                Value::Object(o) => o.keys().cloned().collect(),
+                _ => vec![],
+            };
+            for an in names {
+                if gd.is_test_attachment(&wn, slot, &an) {
+                    continue;
+                }
+                let info = gd.raw_attachments.get(&an).cloned().unwrap_or(Value::Null);
+                let why = if info.get("category").and_then(Value::as_str) == Some("Conversions") || an.contains("BARS Barrel") {
+                    true
+                } else if slot != "Ammo" {
+                    let Some(cfg) = gd.compile(&wn, &vec![(slot.clone(), an.clone())]) else { continue };
+                    let st = &cfg.stats;
+                    !same(st.get("ammotype"), base.get("ammotype"))
+                        || !same(st.get("pelletcount"), base.get("pelletcount"))
+                        || (auto(st) && !auto(&base))
+                        || (an == "Long Barrel (DMR)" && auto(&base) && !auto(st))
+                } else {
+                    false
+                };
+                if why {
+                    let disp = info.get("displayname").and_then(Value::as_str).filter(|s| !s.is_empty()).unwrap_or(&an).to_string();
+                    found.push((slot.clone(), an, disp));
+                }
+            }
+        }
+        let text = |k: &str| w["data"].get(k).and_then(Value::as_str).filter(|s| !s.is_empty()).map(String::from);
+        let name = text("displayname").or_else(|| text("name")).unwrap_or(wn.clone());
+        let all: Vec<Value> = found.iter().map(|(s, a, _)| json!([s, a])).collect();
+        entries.push(json!({"id": wn, "weapon": wn, "class": w["class"], "name": name, "lock": null, "exclude": all}));
+        for (s, a, disp) in &found {
+            let me = json!([s, a]);
+            entries.push(json!({"id": format!("{wn} | {disp}"), "weapon": wn, "class": w["class"], "name": format!("{name} ({disp})"),
+                                "lock": me, "exclude": all.iter().filter(|x| **x != me).collect::<Vec<_>>()}));
+        }
+    }
+    let guns = entries.iter().filter(|e| e["lock"].is_null()).count();
+    let mut text = String::new();
+    py_json(&Value::Array(entries.clone()), &mut text);
+    std::fs::write(out, text).unwrap();
+    println!("{} entries, {guns} guns", entries.len());
+}
+
+/// JSON as Python's json.dumps(v, indent=0) writes it (the file's format before this was ported).
+fn py_json(v: &Value, out: &mut String) {
+    match v {
+        Value::Array(a) if !a.is_empty() => {
+            out.push_str("[\n");
+            for (i, x) in a.iter().enumerate() {
+                if i > 0 {
+                    out.push_str(",\n");
+                }
+                py_json(x, out);
+            }
+            out.push_str("\n]");
+        }
+        Value::Object(o) if !o.is_empty() => {
+            out.push_str("{\n");
+            for (i, (k, x)) in o.iter().enumerate() {
+                if i > 0 {
+                    out.push_str(",\n");
+                }
+                py_str(k, out);
+                out.push_str(": ");
+                py_json(x, out);
+            }
+            out.push_str("\n}");
+        }
+        Value::String(s) => py_str(s, out),
+        _ => out.push_str(&v.to_string()),
+    }
+}
+
+fn py_str(s: &str, out: &mut String) {
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            c if (c as u32) < 0x20 || (c as u32) > 0x7e => {
+                let mut buf = [0u16; 2];
+                for u in c.encode_utf16(&mut buf) {
+                    out.push_str(&format!("\\u{:04x}", u));
+                }
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
+    if a[0] == "variants" {
+        write_variants(&a[1], a.get(2).map(String::as_str).unwrap_or("data"));
+        return;
+    }
     let dir = a
         .get(if a[0] == "try" { 4 } else { 3 })
         .cloned()

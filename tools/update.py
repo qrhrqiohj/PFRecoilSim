@@ -87,12 +87,8 @@ def install(raw: dict, target: str) -> None:
             raise SystemExit(f"The export has only {got_n} guns, the current {target} data has {before}. The place's gun "
                              f"modules couldn't be read (see Studio's Output window). Nothing was saved.")
     compact_export.write(raw, out, channel=target)
-    try:  # the Kill ranges page's data (it's built when first needed otherwise)
-        sys.path.insert(0, str(ROOT))
-        from recoilsim.killprofiles import ensure
-        ensure(target)
-    except Exception as e:  # noqa: BLE001
-        print(f"  (kill profiles not built yet: {type(e).__name__}: {e}; RecoilSim builds them when you open Kill ranges)")
+    # the Kill ranges page's tables: the app's engine works them out (a few seconds) the first time
+    # the page is opened on this data and keeps them (recoilsim/server.py)
 
 
 class OneOwnerServer(ThreadingHTTPServer):

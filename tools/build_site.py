@@ -70,7 +70,7 @@ def ver(data: bytes) -> str:
 
 
 def main():
-    from recoilsim.gamedata import SOURCES, source_info, source_paths
+    from recoilsim.sources import SOURCES, source_info, source_paths
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "f").mkdir(parents=True)
@@ -166,11 +166,7 @@ def rust_engine():
     cargo = Path.home() / ".cargo" / "bin"
     if not (shutil.which("cargo") or (cargo / "cargo.exe").exists() or (cargo / "cargo").exists()):
         sys.exit("The site needs the Rust toolchain to build its engine: see docs/RUST_PLAN.md (phase 0).")
-    import golden
-    have = (ROOT / "crates" / "golden" / "engine_hash.txt")
-    if not have.exists() or have.read_text(encoding="utf-8").strip() != golden.engine_hash():
-        sys.exit("The Python reference engine changed since the golden files were made: run `python tools/golden.py sim`, "
-                 "`cargo test --release -p recoilsim-core` (fix the Rust engine until they pass), then build again.")
+    golden_files()
     pkg = ROOT / "target" / "wasm-pkg"
     r = subprocess.run([sys.executable, str(ROOT / "tools" / "build_wasm.py"), str(pkg)], cwd=ROOT)
     if r.returncode:
@@ -179,12 +175,59 @@ def rust_engine():
     return {"js": (d / "recoilsim_wasm.js").read_bytes(), "wasm": (d / "recoilsim_wasm_bg.wasm").read_bytes(), "node": pkg / "node"}
 
 
+def fnv(files) -> str:
+    """FNV-1a over files (text with CRLF read as LF), as crates/recoilsim-core/examples/golden.rs
+    works it out: which engine code and data made the golden files."""
+    h = 0xcbf29ce484222325
+    for f in files:
+        b = f.read_bytes() if f.exists() else b""
+        if f.suffix != ".gz":
+            b = b.replace(b"\r\n", b"\n")
+        for x in f.name.encode() + b"\0" + b + b"\0":
+            h = ((h ^ x) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
+    return f"{h:016x}"
+
+
+def golden_files():
+    """The golden files (the native engine's answers, crates/golden/) for the engine and data as
+    they are now, so the WebAssembly build can be checked against them (tools/build_wasm.py):
+    - none yet, or only the game data changed: made now (about a minute);
+    - only the engine changed: the engine's tests must give the same answers as before;
+    - both changed: stop. Make them with the engine as it was first (the data update's answers),
+      then build again to check the engine against them."""
+    core = ROOT / "crates" / "recoilsim-core"
+    engine = fnv(sorted(core.glob("src/*.rs")) + [core / "Cargo.toml", ROOT / "Cargo.lock"])
+    data = fnv([ROOT / f for f in ("data/game_data.json.gz", "data/models.json.gz", "data/test/game_data.json.gz", "data/test/models.json.gz")])
+    meta_file = ROOT / "crates" / "golden" / "meta.json"
+    meta = json.loads(meta_file.read_text(encoding="utf-8")) if meta_file.exists() else None
+    cargo = ["cargo", "--quiet"] if shutil.which("cargo") else [str(Path.home() / ".cargo" / "bin" / "cargo"), "--quiet"]
+    if meta and meta["engine"] == engine and meta["data"] == data:
+        return
+    if meta and meta["engine"] != engine and meta["data"] != data:
+        sys.exit("Both the engine and the game data changed since the golden files were made. Make them with the engine as "
+                 "it was (git stash the engine change; cargo run --release -p recoilsim-core --example golden), put the "
+                 "change back, then build again: the engine's tests then check it still gives the same answers.")
+    if meta and meta["data"] == data:
+        print("The engine changed: checking it still gives the golden answers (cargo test)...", flush=True)
+        r = subprocess.run(cargo[:1] + ["test", "--release", "-p", "recoilsim-core"], cwd=ROOT)
+        if r.returncode:
+            sys.exit("The engine's answers changed (above). If that's meant, make the golden files again "
+                     "(cargo run --release -p recoilsim-core --example golden) and build again.")
+        meta["engine"] = engine
+        meta_file.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        return
+    print("Making the golden files for this game data (cargo run --example golden)...", flush=True)
+    r = subprocess.run(cargo[:1] + ["run", "--release", "-p", "recoilsim-core", "--example", "golden"], cwd=ROOT)
+    if r.returncode:
+        sys.exit("Couldn't make the golden files (above).")
+
+
 def start_answers(src, infos, node_pkg):
     """/api/catalog and /api/attachments_all as the site's engine answers them (its data without
     the place name, its game-version list, no version number), and the default gun's answers a
     first visit asks for (FIRST): {name: JSON bytes}."""
     import tempfile
-    from recoilsim.gamedata import source_paths
+    from recoilsim.sources import source_paths
     g, m = source_paths(src)
     host = {"source": src, "sources": infos, "source_locked": False, "version": None}
     with tempfile.TemporaryDirectory() as tmp:
@@ -204,7 +247,7 @@ def start_answers(src, infos, node_pkg):
 def changelog(node_pkg) -> bytes:
     """The changelog live -> test place, as the engine words it (JSON)."""
     import tempfile
-    from recoilsim.gamedata import source_paths
+    from recoilsim.sources import source_paths
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "diff.json"
         r = subprocess.run(["node", str(ROOT / "crates" / "recoilsim-wasm" / "answer_node.js"), "--diff", str(node_pkg),

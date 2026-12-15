@@ -1,7 +1,7 @@
 # Moving RecoilSim's engine to Rust (WebAssembly): feasibility and plan
 
 *4 December 2026. Written from measurements on this PC and the live site, plus a working prototype of
-the simulation hot loop (`docs/rust-prototype/`).*
+the simulation hot loop (since removed).*
 
 ## Status
 
@@ -13,9 +13,12 @@ Python runs in the browser any more (Pyodide is gone), and the local app runs no
 its server (`recoilsim/server.py`, Python's standard library only) serves the page and the data
 files, switches live / test data and keeps what the engine works out once per game update.
 
-The Python engine (`recoilsim/`) stays as the reference: `tools/golden.py` writes what it answers
-to `crates/golden/`, and the Rust engine has to give the same, natively (`cargo test`) and as
-WebAssembly (`check_node.js`), before the site is built. numpy is only needed for that.
+**15 December 2026: the Python engine is gone.** It was the reference the Rust port was checked
+against, number for number, until the port was done (below). The Rust engine is its own reference
+now: `cargo run --release -p recoilsim-core --example golden` writes what it answers to
+`crates/golden/`, and a change to the engine must give the same answers, natively (`cargo test`)
+and as WebAssembly (`check_node.js`), before the site is built. numpy isn't needed for anything.
+The two checks against the game itself (Studio results) moved to `crates/recoilsim-core/tests/studio.rs`.
 
 Every search is the full ("thorough") one: the "standard" and "quick" depths and their buttons are
 gone (the finder, every-gun exports, saved settings and links). The every-gun "best setup" export
@@ -126,10 +129,10 @@ are all floats (14 groups vs 15: one more setup tried in Python, same result).
 
 All of it: ~15,000 lines of Rust for ~8,500 of Python.
 
-### How it's checked
+### How it was checked (against the Python engine, until 15 December 2026)
 
-`python tools/golden.py sim` runs the Python engine and writes its answers to `crates/golden/`;
-`cargo test --release -p recoilsim-core` must give the same:
+`python tools/golden.py sim` ran the Python engine and wrote its answers to `crates/golden/`;
+`cargo test --release -p recoilsim-core` had to give the same:
 
 - **every gun, bare and in 7 variations** (309 prod + 314 test cases): stats, recoil and animations
   identical, pose to 1e-12, shot plans identical, impacts / damage / travel times to 1e-9, hit parts:
@@ -149,10 +152,21 @@ cases again through it in Node (the browser's floating-point maths: same answers
 scores come out bit for bit the same; climb / spread / aim sometimes differ in the last bit (numpy's
 summation order), which never changed a search's choices in the tests below.
 
+### How it's checked now
+
+`cargo run --release -p recoilsim-core --example golden` (examples/golden.rs) writes the same kinds
+of cases from the Rust engine itself (a few minutes, both data sets side by side), and
+`cargo test --release -p recoilsim-core` (tests/golden_sim.rs) must give every answer again **bit
+for bit**: a faster way to work something out has to give exactly the same numbers. Plus the game's
+own results (tests/studio.rs) and numpy's random numbers (tests/numpy_rng.rs). The golden files
+depend on the game data: `crates/golden/meta.json` records which data and which engine code made
+them.
+
 **The site won't ship a Rust engine that wasn't checked.** `tools/build_site.py` builds it with
-`build_wasm.py` (and its checks), and refuses if the Python engine's code changed since the golden
-files were made (`crates/golden/engine_hash.txt`). There's no site without it: without the Rust
-toolchain the build stops.
+`build_wasm.py` (and its checks in Node, against the golden files). When only the game data
+changed since the golden files were made, it makes them again first; when the engine changed, the
+engine's tests must pass (same answers) first; when both changed it stops (make them with the old
+engine first). There's no site without it: without the Rust toolchain the build stops.
 
 ### How the page uses it
 
@@ -213,8 +227,9 @@ parses the data, ~1–2 s. Keeping the helpers alive between searches would take
 **Commands**
 
 ```
-cargo test --release -p recoilsim-core     Rust tests (numpy numbers, golden files)
-python tools/golden.py sim                  refresh the golden files (after a data update or ANY engine change)
+cargo test --release -p recoilsim-core     Rust tests (golden files, the game's own results, numpy numbers)
+cargo run --release -p recoilsim-core --example golden    make the golden files (after a data update, or an engine change MEANT to change answers)
+cargo run --release -p recoilsim-core --example bench     time the engine, part by part
 python tools/build_wasm.py                  build target/wasm-pkg/{web,worker,node} and check it in Node
 python tools/build_site.py                  the site (builds and checks the Rust engine first)
 ```
@@ -444,9 +459,9 @@ phase 2 is built.
 3. ~~**Editors:** port them, or load Pyodide only when one is opened?~~ Ported (phase 4); Pyodide is
    gone.
 
-## Prototype
+## Prototype (removed 15 December 2026)
 
-- `docs/rust-prototype/export_case.py <gun> <out.json>` dumps one setup's exact simulation inputs
+- `docs/rust-prototype/export_case.py <gun> <out.json>` dumped one setup's exact simulation inputs
   (springs, recovery, shot times, pose, spread) as the Python engine builds them. It also times
   Python's `simulate()` and prints its climb and spread.
 - `node docs/rust-prototype/sim_proto.js <out.json>` runs the same simulation as plain scalar loops

@@ -27,6 +27,11 @@ pub const HITBOXES: [(&str, f64, f64, f64, f64, i32); 6] = [
     ("Right Leg", 0.5, -2.0, 0.5, 1.0, 4),
 ];
 pub const HITBOX_RADIUS: f64 = 0.1;
+/// Where a hit is at all possible (see classify_hit): the boxes' outer edges, their 0.1 margin and
+/// a millionth of a stud.
+const BODY_HALF_WIDTH: f64 = 1.5 + 0.5 + 0.1 + 1e-6;
+const BODY_TOP: f64 = 1.6 + 0.5 + 0.1 + 1e-6;
+const BODY_BOTTOM: f64 = -2.0 - 1.0 - 0.1 - 1e-6;
 /// Highest precedence number first, so the lower ones overwrite (classify_hits' order).
 const HIT_ORDER: [usize; 6] = [4, 5, 2, 3, 1, 0];
 /// part index -> "head" 0 / "torso" 1 / "limb" 2
@@ -329,16 +334,23 @@ pub fn time_to_plane(o: f64, v: f64, a: f64, target: f64) -> f64 {
 #[inline]
 pub fn classify_hit(x: f64, y: f64, target_cy: f64) -> i8 {
     let lim = HITBOX_RADIUS * HITBOX_RADIUS + 1e-12;
-    let mut part = -1i8;
-    for &i in HIT_ORDER.iter() {
+    // well clear of the body (every box plus its 0.1 margin, plus a millionth of a stud for
+    // rounding): nothing is hit, as the boxes below would find (NaN too)
+    let ry = y - target_cy;
+    if !(x.abs() <= BODY_HALF_WIDTH && (BODY_BOTTOM..=BODY_TOP).contains(&ry)) {
+        return -1;
+    }
+    // the last box in HIT_ORDER that's hit wins (classify_hits overwrites): looked at from the
+    // end, the first one hit
+    for &i in HIT_ORDER.iter().rev() {
         let (_, cx, cy, hw, hh, _) = HITBOXES[i];
         let dx = np_max((x - cx).abs() - hw, 0.0);
         let dy = np_max((y - (cy + target_cy)).abs() - hh, 0.0);
         if dx * dx + dy * dy < lim {
-            part = i as i8;
+            return i as i8;
         }
     }
-    part
+    -1
 }
 
 /// The damage curve at a distance (simulate.interpolate_damage); graph as (distance, damage).

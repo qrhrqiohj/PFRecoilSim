@@ -1,3 +1,22 @@
+# RecoilSim changelog — 15 December 2026 (faster engine, Rust goldens)
+
+- **Shotgun scoring 1.6–1.8x faster** (same answers, bit for bit): a pellet well clear of the body is ruled a miss
+  before the six hitboxes are checked (about half the one-shot rays miss), and each one-shot distance is traced once
+  per setup instead of once per body part asked. REMINGTON 870 "first shot to kill" searches went from 67 s to 40 s
+  on one thread, and 10.6 s to 6.6 s on twelve.
+- **Every search 1.2–1.4x faster**: compiling a setup takes half the time (the 3D model's parts borrow the model
+  library instead of copying it, and the gun's stat table isn't deep-copied). The every-gun stats sheet is 1.4x
+  faster; the 3D model request 1.4x.
+- **The Python engine is gone**: the Rust engine (native and wasm) is the only one, and its own output is now the
+  reference. `cargo run --release -p recoilsim-core --example golden` writes the golden files in about a minute (the
+  Python ones took about an hour); `cargo test --release -p recoilsim-core` checks every result bit for bit. The
+  Studio-measured attachment and recoil-path checks moved to `crates/recoilsim-core/tests/studio.rs`.
+- **`tools/update.py` no longer builds kill tables in Python** (60–100 s per data set, thrown away every time because
+  the app's stamp never matched): the app's engine builds them in about 5 s on first open.
+- The tier list's `variants` step is part of `tierlist.rs` (7 s, was 1.5 minutes in Python).
+
+---
+
 # RecoilSim changelog — 14 December 2026 (game data)
 
 - **Prod data from the 12 December update** (was 15 November): 307 guns, 772 attachments. New guns: CAR-15SD,

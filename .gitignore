@@ -8,6 +8,6 @@ data/changelog.*
 tools/_export_*.lua
 2 shot tierlist/
 tierlist-site/
-# Rust build output; golden cases (python tools/golden.py)
+# Rust build output; golden files (cargo run --release -p recoilsim-core --example golden)
 /target/
 /crates/golden/

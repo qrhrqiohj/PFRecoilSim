@@ -1,6 +1,8 @@
 //! Turns raw simulation output into the numbers the page shows and the search ranks by, as
 //! recoilsim/analysis.py does.
 
+use std::collections::HashMap;
+
 use serde_json::{Map, Value, json};
 
 use crate::gamedata::Config;
@@ -298,6 +300,13 @@ pub fn stk_profile(cfg: &Config, health: f64, part: &str, k: i64) -> Profile {
     Profile { bands: bands.clone(), coverage, reach, pointblank, avg: coverage, bands50: bands, k: None, step: 0.0 }
 }
 
+/// Each run's first-shot damage at a distance, kept for one simulation's one-shot profiles: the
+/// same distances come up again and again (each shots-to-kill a shotgun's First STK tries, the
+/// 50 % bands after the chance's own, the bisections' first steps), and the damage doesn't depend
+/// on how many shots kill. Keyed by (target height, distance) as exact bits; a run's damage doesn't
+/// depend on how many runs are used either, so a list for more runs serves fewer.
+pub type OneShotMemo = HashMap<(u64, u64), Vec<f64>>;
+
 /// kills(d) for the first shot's rays: does each run's first shot (or `shots` shots, the next
 /// runs' first shots after it) kill at distance d.
 struct OneShotKills<'a> {
@@ -310,41 +319,58 @@ struct OneShotKills<'a> {
     health: f64,
     target_cy: f64,
     shots: usize,
-    per: Vec<f64>,
     dmgs: Vec<f64>,
+    memo: &'a mut OneShotMemo,
 }
 
 impl OneShotKills<'_> {
-    fn kills(&mut self, d: f64) -> Vec<bool> {
+    /// Each run's first-shot damage at d (worked out once per distance).
+    fn per_run(&mut self, d: f64) -> &[f64] {
+        let key = (self.target_cy.to_bits(), d.to_bits());
+        if self.memo.get(&key).is_none_or(|p| p.len() < self.runs) {
+            let per = self.damage_at(d);
+            self.memo.insert(key, per);
+        }
+        &self.memo[&key][..self.runs]
+    }
+
+    fn damage_at(&mut self, d: f64) -> Vec<f64> {
+        let mut per = vec![0.0; self.runs];
         let base = np::interp(d, &self.gx, &self.gy);
         let pp = self.pellets;
         for r in 0..self.runs {
             let o = self.rays.o[r];
+            let plane = target_plane(o[2], d);
             for k in 0..pp {
                 let vel = self.rays.vel[r * pp + k];
                 let acc = self.rays.acc[r * pp + k];
-                let tt = time_to_plane(o[2], vel[2], acc[2], target_plane(o[2], d));
+                let tt = time_to_plane(o[2], vel[2], acc[2], plane);
                 let x = o[0] + vel[0] * tt + 0.5 * acc[0] * tt * tt;
                 let y = o[1] + vel[1] * tt + 0.5 * acc[1] * tt * tt;
                 let part = classify_hit(x, y, self.target_cy);
                 let ok = part >= 0 && tt <= BULLET_LIFETIME;
                 self.dmgs[k] = if ok { base * self.mult[part as usize] } else { 0.0 };
             }
-            self.per[r] = np::sum(&self.dmgs);
+            per[r] = np::sum(&self.dmgs);
         }
-        let n = self.runs;
+        per
+    }
+
+    fn kills(&mut self, d: f64) -> Vec<bool> {
+        let (n, shots, health) = (self.runs, self.shots, self.health);
+        let per = self.per_run(d);
         (0..n)
             .map(|r| {
-                let tot = if self.shots > 1 {
+                let tot = if shots > 1 {
                     let mut s = 0.0;
-                    for j in 0..self.shots {
-                        s += self.per[(r + j) % n];
+                    for j in 0..shots {
+                        s += per[(r + j) % n];
                     }
                     s
                 } else {
-                    self.per[r]
+                    per[r]
                 };
-                tot >= self.health - 1e-9
+                tot >= health - 1e-9
             })
             .collect()
     }
@@ -366,6 +392,23 @@ pub fn one_shot_profile(
     runs: Option<usize>,
     shots: usize,
 ) -> Result<Profile, String> {
+    one_shot_profile_memo(res, cfg, health, target_cy, chance, keep_matrix, runs, shots, &mut OneShotMemo::new())
+}
+
+/// one_shot_profile with the damage at each distance kept in `memo` (for more profiles of the
+/// same simulation: the same answers, sooner).
+#[allow(clippy::too_many_arguments)]
+pub fn one_shot_profile_memo(
+    res: &SimResult,
+    cfg: &Config,
+    health: f64,
+    target_cy: f64,
+    chance: f64,
+    keep_matrix: bool,
+    runs: Option<usize>,
+    shots: usize,
+    memo: &mut OneShotMemo,
+) -> Result<Profile, String> {
     let max_dist = ONESHOT_MAX;
     let step = 2.0;
     let rays = res.rays.as_ref().ok_or("simulate with keep_rays=True")?;
@@ -382,8 +425,8 @@ pub fn one_shot_profile(
         health,
         target_cy,
         shots,
-        per: vec![0.0; n],
         dmgs: vec![0.0; res.pellets],
+        memo,
     };
     let last = gx[gx.len() - 1];
     let grid = np::arange(0.5, last.max(0.5) + step, step);
@@ -529,7 +572,7 @@ pub fn handling_score(stats: &Map<String, Value>, base: &Map<String, Value>) -> 
 }
 
 /// Average one-shot range per part, for display (optimizer.one_shot_averages).
-pub fn one_shot_averages(res: &SimResult, cfg: &Config, health: f64, known: Option<(&str, &Profile)>) -> Value {
+pub fn one_shot_averages(res: &SimResult, cfg: &Config, health: f64, known: Option<(&str, &Profile)>, memo: &mut OneShotMemo) -> Value {
     let dmg = one_shot_damage(&cfg.stats);
     let mut out = Map::new();
     for (i, (part, cy)) in ONESHOT_TARGETS.iter().enumerate() {
@@ -541,7 +584,7 @@ pub fn one_shot_averages(res: &SimResult, cfg: &Config, health: f64, known: Opti
         let prof = match known {
             Some((p, pr)) if p == *part => pr,
             _ => {
-                computed = one_shot_profile(res, cfg, health, *cy, 0.5, false, Some(1000), 1).unwrap_or_default();
+                computed = one_shot_profile_memo(res, cfg, health, *cy, 0.5, false, Some(1000), 1, memo).unwrap_or_default();
                 &computed
             }
         };

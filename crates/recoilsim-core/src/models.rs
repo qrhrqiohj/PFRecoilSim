@@ -82,32 +82,33 @@ fn truthy_lua(v: Option<&Value>) -> bool {
 
 /// A part of the built model.
 #[derive(Clone, Debug)]
-pub struct Part {
+pub struct Part<'a> {
     pub n: String,
     pub m: M4,
     pub stay: bool,
     /// transparency / colour overrides (for the 3D view)
     pub t: Option<f64>,
     pub c: Option<String>,
-    pub rec: Value,
+    /// its record in the model library (for the 3D view)
+    pub rec: &'a Value,
 }
 
-fn part(rec: &Value) -> Part {
+fn part(rec: &Value) -> Part<'_> {
     Part {
         n: rec.get("n").and_then(Value::as_str).unwrap_or("").to_string(),
         m: rec.get("cf").and_then(nums).filter(|c| c.len() >= 12).map(|c| cf_from(&c)).unwrap_or(EYE4),
         stay: false,
         t: None,
         c: None,
-        rec: rec.clone(),
+        rec,
     }
 }
 
-fn find<'a>(parts: &'a [Part], name: &str) -> Option<&'a Part> {
+fn find<'a, 'b>(parts: &'a [Part<'b>], name: &str) -> Option<&'a Part<'b>> {
     parts.iter().find(|p| p.n == name)
 }
 
-fn find_i(parts: &[Part], name: &str) -> Option<usize> {
+fn find_i(parts: &[Part<'_>], name: &str) -> Option<usize> {
     parts.iter().position(|p| p.n == name)
 }
 
@@ -118,21 +119,31 @@ fn as_map(v: Option<&Value>) -> Map<String, Value> {
     }
 }
 
-fn as_list(v: Option<&Value>) -> Vec<Value> {
+fn as_list(v: Option<&Value>) -> Vec<&Value> {
     match v {
-        Some(Value::Array(a)) => a.clone(),
+        Some(Value::Array(a)) => a.iter().collect(),
         Some(Value::Object(m)) => {
             if m.keys().all(|k| k.starts_with('#')) {
                 let mut ks: Vec<(i64, &Value)> =
                     m.iter().map(|(k, v)| (k[1..].parse::<i64>().unwrap_or(0), v)).collect();
                 ks.sort_by_key(|x| x.0);
-                ks.into_iter().map(|(_, v)| v.clone()).collect()
+                ks.into_iter().map(|(_, v)| v).collect()
             } else {
-                m.values().cloned().collect()
+                m.values().collect()
             }
         }
         _ => vec![],
     }
+}
+
+/// as_map without the copy: the object's entries (none if it isn't one).
+fn entries(v: Option<&Value>) -> impl Iterator<Item = (&String, &Value)> {
+    v.and_then(Value::as_object).into_iter().flatten()
+}
+
+/// as_map(v).get(k) without the copy.
+fn entry<'a>(v: Option<&'a Value>, k: &str) -> Option<&'a Value> {
+    v.and_then(Value::as_object).and_then(|m| m.get(k))
 }
 
 pub struct ModelLibrary {
@@ -182,12 +193,12 @@ impl ModelLibrary {
         m
     }
 
-    fn clone_model(&self, name: &Value, variant: Option<&Value>) -> Option<Vec<Part>> {
+    fn clone_model(&self, name: &Value, variant: Option<&Value>) -> Option<Vec<Part<'_>>> {
         let m = self.attachment_model(name, variant)?;
         if !jtruthy(m) {
             return None;
         }
-        Some(as_list(Some(m)).iter().map(part).collect())
+        Some(as_list(Some(m)).into_iter().map(part).collect())
     }
 }
 
@@ -195,14 +206,14 @@ impl ModelLibrary {
 fn attachment_data(gd: &GameData, weapon: &str, slot: &str, att: &str) -> Option<Map<String, Value>> {
     let set_entry = gd.raw_weapons.get(weapon)?.get("attachments")?.get(slot)?.get(att)?;
     let mut data = as_map(gd.raw_attachments.get(att).and_then(|a| a.get("fields")));
-    for (k, v) in as_map(set_entry.get("fields")) {
-        data.insert(k, v);
+    for (k, v) in entries(set_entry.get("fields")) {
+        data.insert(k.clone(), v.clone());
     }
     Some(data)
 }
 
 /// Move a clone's parts so its Node lands on `target` (the Node itself left out).
-fn place(clone: &[Part], node: usize, target: &M4) -> Vec<Part> {
+fn place<'a>(clone: &[Part<'a>], node: usize, target: &M4) -> Vec<Part<'a>> {
     let node_inv = cf_inv(&clone[node].m);
     let t = mul4(target, &node_inv);
     clone
@@ -233,39 +244,36 @@ fn str_of<'a>(m: &'a Map<String, Value>, k: &str) -> Option<&'a str> {
     m.get(k).and_then(Value::as_str).filter(|s| !s.is_empty())
 }
 
-pub struct Built {
-    pub parts: Vec<Part>,
-    pub main: Part,
+pub struct Built<'a> {
+    pub parts: Vec<Part<'a>>,
+    pub main: Part<'a>,
 }
 
-pub fn construct_weapon(gd: &GameData, weapon: &str, atts: &Atts, stats: &Map<String, Value>) -> Option<Built> {
+pub fn construct_weapon<'a>(gd: &'a GameData, weapon: &str, atts: &Atts, stats: &Map<String, Value>) -> Option<Built<'a>> {
     let lib = gd.models.as_ref()?;
     let model = lib.weapons.get(weapon)?;
-    let mut parts: Vec<Part> = as_list(model.get("parts")).iter().map(part).collect();
-    let mut nodes: Vec<(String, Part)> =
-        as_map(model.get("nodes")).iter().map(|(k, v)| (k.clone(), part(v))).collect();
-    let node = |nodes: &Vec<(String, Part)>, k: &str| nodes.iter().find(|(n, _)| n == k).map(|(_, p)| p.m);
+    let mut parts: Vec<Part<'a>> = as_list(model.get("parts")).into_iter().map(part).collect();
+    let mut nodes: Vec<(String, Part<'a>)> = entries(model.get("nodes")).map(|(k, v)| (k.clone(), part(v))).collect();
+    let node = |nodes: &Vec<(String, Part<'a>)>, k: &str| nodes.iter().find(|(n, _)| n == k).map(|(_, p)| p.m);
     let mainpart = str_of(stats, "mainpart").unwrap_or("Trigger");
     let main = find(&parts, mainpart)?.clone();
-    let removeparts = as_map(stats.get("removeparts"));
-    let transparencymod = as_map(stats.get("transparencymod"));
-    let partcolormod = as_map(stats.get("partcolormod"));
-    parts.retain(|p| p.n != "Hitbox" && !truthy_lua(removeparts.get(&p.n)));
+    let (removeparts, transparencymod, partcolormod) = (stats.get("removeparts"), stats.get("transparencymod"), stats.get("partcolormod"));
+    parts.retain(|p| p.n != "Hitbox" && !truthy_lua(entry(removeparts, &p.n)));
     for p in parts.iter_mut() {
-        if let Some(t) = transparencymod.get(&p.n).and_then(Value::as_f64) {
+        if let Some(t) = entry(transparencymod, &p.n).and_then(Value::as_f64) {
             p.t = Some(t);
         }
-        if let Some(c) = partcolormod.get(&p.n).and_then(nums).filter(|c| c.len() == 3) {
+        if let Some(c) = entry(partcolormod, &p.n).and_then(nums).filter(|c| c.len() == 3) {
             p.c = Some(c.iter().map(|x| format!("{:02x}", crate::pyround::round(x * 255.0, 0) as i64)).collect());
         }
     }
-    for (k, v) in as_map(stats.get("menuNodeOverride")) {
+    for (k, v) in entries(stats.get("menuNodeOverride")) {
         if let Some(v) = v.as_str()
             && let Some(i) = nodes.iter().position(|(n, _)| n == v)
         {
             let (_, p) = nodes.remove(i);
-            nodes.retain(|(n, _)| *n != k);
-            nodes.push((k, p));
+            nodes.retain(|(n, _)| n != k);
+            nodes.push((k.clone(), p));
         }
     }
 
@@ -294,18 +302,17 @@ pub fn construct_weapon(gd: &GameData, weapon: &str, atts: &Atts, stats: &Map<St
         }
         weld_attachment(lib, &mut parts, &nodes, &ctx);
     }
-    let removeabs = as_map(stats.get("removepartsabsolute"));
-    let transabs = as_map(stats.get("transparencymodabsolute"));
-    parts.retain(|p| !truthy_lua(removeabs.get(&p.n)));
+    let (removeabs, transabs) = (stats.get("removepartsabsolute"), stats.get("transparencymodabsolute"));
+    parts.retain(|p| !truthy_lua(entry(removeabs, &p.n)));
     for p in parts.iter_mut() {
-        if let Some(t) = transabs.get(&p.n).and_then(Value::as_f64) {
+        if let Some(t) = entry(transabs, &p.n).and_then(Value::as_f64) {
             p.t = Some(t);
         }
     }
     Some(Built { parts, main })
 }
 
-fn process_sidemount(lib: &ModelLibrary, parts: &mut Vec<Part>, nodes: &[(String, Part)], ctx: &mut Ctx) {
+fn process_sidemount<'a>(lib: &'a ModelLibrary, parts: &mut Vec<Part<'a>>, nodes: &[(String, Part<'a>)], ctx: &mut Ctx) {
     let att = Value::String(ctx.att.clone());
     let Some(clone) = lib.clone_model(&att, ctx.data.get("sidemount")) else { return };
     let node_m = |k: &str| nodes.iter().find(|(n, _)| n == k).map(|(_, p)| p.m);
@@ -342,11 +349,12 @@ fn process_sidemount(lib: &ModelLibrary, parts: &mut Vec<Part>, nodes: &[(String
     }
 }
 
-fn process_aux(lib: &ModelLibrary, parts: &mut Vec<Part>, nodes: &[(String, Part)], ctx: &mut Ctx, stats: &Map<String, Value>) {
-    let ignore = as_map(stats.get("ignoreAuxMount"));
+fn process_aux<'a>(lib: &'a ModelLibrary, parts: &mut Vec<Part<'a>>, nodes: &[(String, Part<'a>)], ctx: &mut Ctx, stats: &Map<String, Value>) {
+    let ignore = stats.get("ignoreAuxMount");
     let mut placed: Vec<(String, Vec<(String, M4)>)> = vec![];
     let att = Value::String(ctx.att.clone());
-    for (i, aux) in as_list(ctx.data.get("auxmodels")).iter().enumerate() {
+    let auxmodels: Vec<Value> = as_list(ctx.data.get("auxmodels")).into_iter().cloned().collect();
+    for (i, aux) in auxmodels.iter().enumerate() {
         let i = i + 1;
         let Value::Object(aux) = aux else { continue };
         let name = match aux.get("Name").filter(|v| jtruthy(v)) {
@@ -360,7 +368,7 @@ fn process_aux(lib: &ModelLibrary, parts: &mut Vec<Part>, nodes: &[(String, Part
                 format!("{} {}", ctx.att, post)
             }
         };
-        if truthy_lua(ignore.get(&name)) {
+        if truthy_lua(entry(ignore, &name)) {
             continue;
         }
         let Some(clone) = lib.clone_model(&att, Some(&Value::String(name.clone()))) else { continue };
@@ -397,7 +405,7 @@ fn process_aux(lib: &ModelLibrary, parts: &mut Vec<Part>, nodes: &[(String, Part
     }
 }
 
-fn weld_attachment(lib: &ModelLibrary, parts: &mut Vec<Part>, nodes: &[(String, Part)], ctx: &Ctx) {
+fn weld_attachment<'a>(lib: &'a ModelLibrary, parts: &mut Vec<Part<'a>>, nodes: &[(String, Part<'a>)], ctx: &Ctx) {
     let att = Value::String(ctx.att.clone());
     let data = &ctx.data;
     let altmodel = data.get("altmodel").filter(|v| jtruthy(v));
@@ -410,14 +418,14 @@ fn weld_attachment(lib: &ModelLibrary, parts: &mut Vec<Part>, nodes: &[(String, 
     let replacemag = data.get("replacemag").is_some_and(jtruthy);
     let replacepart = data.get("replacepart").filter(|v| jtruthy(v)).and_then(Value::as_str).map(str::to_string);
     for i in 0..=copies {
-        let clone: Vec<Part> = as_list(Some(model)).iter().map(part).collect();
+        let clone: Vec<Part<'a>> = as_list(Some(model)).into_iter().map(part).collect();
         let node = find_i(&clone, "Node");
         let target = if i == 0 {
             ctx.target
         } else {
             copynodes
                 .get(i as usize - 1)
-                .and_then(Value::as_str)
+                .and_then(|v| v.as_str())
                 .and_then(|n| nodes.iter().find(|(k, _)| k == n).map(|(_, p)| p.m))
         };
         let (Some(target), Some(node)) = (target, node) else { continue };
@@ -460,14 +468,14 @@ fn rot3(m: &M4) -> M3 {
     [[m[0][0], m[0][1], m[0][2]], [m[1][0], m[1][1], m[1][2]], [m[2][0], m[2][1], m[2][2]]]
 }
 
-pub struct AimPose {
+pub struct AimPose<'a> {
     pub mainoffset: M4,
     pub v10: Option<M4>,
-    pub sight: Option<Part>,
+    pub sight: Option<Part<'a>>,
 }
 
 /// FirearmStats aim offset (models._aim_pose).
-pub fn aim_pose(stats: &Map<String, Value>, parts: &[Part], main: &Part) -> AimPose {
+pub fn aim_pose<'a>(stats: &Map<String, Value>, parts: &[Part<'a>], main: &Part<'a>) -> AimPose<'a> {
     let mainoffset = cf_value(stats.get("mainoffset")).unwrap_or_else(|| cf_translate(0.75, -1.0, -1.2));
     let sight_name = str_of(stats, "sight").unwrap_or("SightMark");
     let sight = find(parts, sight_name).or_else(|| find(parts, "SightMark")).cloned();
@@ -494,7 +502,7 @@ pub fn fire_pose(gd: &GameData, weapon: &str, atts: &Atts, stats: &Map<String, V
     let main_inv = cf_inv(&built.main.m);
     let ap = aim_pose(stats, &built.parts, &built.main);
     let barrel = find(&built.parts, str_of(stats, "barrel").unwrap_or("Flame"));
-    let pose = |v175: &M4, part: Option<&Part>| -> Option<Pose> {
+    let pose = |v175: &M4, part: Option<&Part<'_>>| -> Option<Pose> {
         let part = part?;
         let off = mul4(&main_inv, &part.m);
         let mut rot175 = *v175;

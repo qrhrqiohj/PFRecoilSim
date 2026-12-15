@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from .gamedata import SOURCES, read_source, source_info, source_paths, write_source
+from .sources import SOURCES, read_source, source_info, source_paths, write_source
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB_DIR = ROOT / "web"

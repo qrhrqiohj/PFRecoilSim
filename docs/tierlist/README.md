@@ -12,7 +12,7 @@ Game data: the live game's, as in `data/` when the run was made (15 November 202
 
 | File | What it is |
 | --- | --- |
-| `variants.py` | Picks what gets scored: every non-test gun, plus each attachment that turns it into a different gun (its docstring has the rule). Writes `variants.json`. |
+| `../../crates/recoilsim-core/examples/tierlist.rs` `variants` | Picks what gets scored: every non-test gun, plus each attachment that turns it into a different gun (`write_variants` has the rule). Writes `variants.json`. |
 | `variants.json` | The 489 entries: 276 guns and 213 conversions / variants. |
 | `../../crates/recoilsim-core/examples/tierlist.rs` | The scoring model and the search (the Rust engine, on every core). |
 | `search.json` | Each entry's best setup and its numbers (the slow step's output). |
@@ -23,13 +23,13 @@ Game data: the live game's, as in `data/` when the run was made (15 November 202
 ## Running it again (after a data update, or a change to the model)
 
 ```
-python docs/tierlist/variants.py
+cargo run -p recoilsim-core --release --example tierlist -- variants docs/tierlist/variants.json
 cargo run -p recoilsim-core --release --example tierlist -- search docs/tierlist/variants.json docs/tierlist/search.json
 cargo run -p recoilsim-core --release --example tierlist -- rescore docs/tierlist/search.json rescore.json
 python docs/tierlist/analyse.py docs/tierlist/search.json rescore.json
 ```
 
-On 12 cores: `variants.py` about 1.5 minutes, `search` about an hour (it runs twice: the second time against
+On 12 cores: `variants` about 7 seconds, `search` about an hour (it runs twice: the second time against
 everyone's best setups from the first), `rescore` about 17 minutes (every alternative model), `analyse.py` under a
 minute. `rescore.json` isn't kept in git: it only takes the 17 minutes.
 

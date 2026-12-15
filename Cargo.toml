@@ -1,5 +1,5 @@
-# RecoilSim's engine in Rust (see docs/RUST_PLAN.md). The Python engine in recoilsim/ stays the
-# reference: tools/golden.py writes what it gives, and the Rust tests must give the same.
+# RecoilSim's engine in Rust (see docs/RUST_PLAN.md). Its answers are held still by golden files
+# (crates/recoilsim-core/examples/golden.rs writes them; the tests must give the same).
 [workspace]
 members = ["crates/recoilsim-core", "crates/recoilsim-wasm"]
 resolver = "3"

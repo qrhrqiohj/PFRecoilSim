@@ -369,8 +369,8 @@ fn apply_removers(data: &mut Lv, entries: &Table) {
 }
 
 /// compile_modifiers: `modifiers` maps a modifier type to its entries (a 1.. table).
-pub fn compile_modifiers(base: &Lv, modifiers: &[(String, Table)]) -> Lv {
-    let mut data = base.clone();
+pub fn compile_modifiers(base: Lv, modifiers: &[(String, Table)]) -> Lv {
+    let mut data = base;
     for mtype in MODIFIER_ORDER {
         let Some((_, entries)) = modifiers.iter().find(|(k, _)| k == mtype) else { continue };
         if entries.is_empty() {

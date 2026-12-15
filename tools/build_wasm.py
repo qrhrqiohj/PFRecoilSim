@@ -8,7 +8,8 @@ Writes <out>/web (for pages: ES module + .wasm), <out>/worker (a classic script 
 workers: tools/build_site.py puts it on the site; web/engine/ gets a copy for the local app) and
 <out>/node (for checks), then runs
 crates/recoilsim-wasm/check_node.js on the build: numpy's random numbers, and the page's
-requests and search evaluations against the Python engine's (crates/golden/).
+requests, search evaluations, searches, exports, kill tables and changelog against the native
+engine's (crates/golden/, examples/golden.rs).
 """
 from __future__ import annotations
 
