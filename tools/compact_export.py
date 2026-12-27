@@ -37,6 +37,11 @@ EDITOR_KEYS = (
 )
 
 
+# Stats the game picks at random each time it loads the gun: stored as one fixed value, or the
+# Diff would show them as changed after every export.
+RANDOM_STATS = {"TOY M1911": {"bulletcolor": {"__c3": [1, 1, 1]}}}
+
+
 def _first_key(mod):
     path = mod.get("indexPath") if isinstance(mod, dict) else None
     if isinstance(path, list) and path and isinstance(path[0], str):
@@ -121,7 +126,7 @@ def compact(raw, channel=None):
                 slots[slot][an] = {k: v for k, v in rec.items() if v}
         weapons[name] = {
             "class": w["class"],
-            "data": {k: v for k, v in w["data"].items() if k not in DROP_KEYS},
+            "data": {k: RANDOM_STATS.get(name, {}).get(k, v) for k, v in w["data"].items() if k not in DROP_KEYS},
             "editor": {k: w["data"][k] for k in EDITOR_KEYS if w["data"].get(k) is not None},
             "attachments": slots,
             "anims": dict(w.get("anims") or {}),

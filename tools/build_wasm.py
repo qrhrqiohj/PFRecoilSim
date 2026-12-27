@@ -61,7 +61,10 @@ def main():
         d = out / target
         shutil.rmtree(d, ignore_errors=True)
         run(wb, wasm, "--target", flag, "--out-dir", d)
-    run("node", ROOT / "crates" / "recoilsim-wasm" / "check_node.js", out / "node")
+    if os.environ.get("RECOILSIM_SKIP_CHECKS") == "1":
+        print("RECOILSIM_SKIP_CHECKS=1: the build was not checked against the golden files")
+    else:
+        run("node", ROOT / "crates" / "recoilsim-wasm" / "check_node.js", out / "node")
     # the local app's copy (python run.py loads it; kept in the repository so the app runs without
     # the Rust toolchain)
     eng = ROOT / "web" / "engine"

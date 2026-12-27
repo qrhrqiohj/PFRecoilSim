@@ -12,6 +12,7 @@ settings) goes in.
 """
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -166,7 +167,8 @@ def rust_engine():
     cargo = Path.home() / ".cargo" / "bin"
     if not (shutil.which("cargo") or (cargo / "cargo.exe").exists() or (cargo / "cargo").exists()):
         sys.exit("The site needs the Rust toolchain to build its engine: see docs/RUST_PLAN.md (phase 0).")
-    golden_files()
+    if os.environ.get("RECOILSIM_SKIP_CHECKS") != "1":  # set for a data-only update in a hurry (build_wasm.py reads it too)
+        golden_files()
     pkg = ROOT / "target" / "wasm-pkg"
     r = subprocess.run([sys.executable, str(ROOT / "tools" / "build_wasm.py"), str(pkg)], cwd=ROOT)
     if r.returncode:

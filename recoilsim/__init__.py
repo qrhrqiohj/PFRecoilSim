@@ -1,3 +1,3 @@
 """RecoilSim: Phantom Forces recoil and damage simulator."""
 
-__version__ = "2026.12.15"
+__version__ = "2026.12.27"

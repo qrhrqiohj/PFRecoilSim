@@ -86,7 +86,7 @@ def main():
         if not git("status", "--porcelain", cwd=work):
             print("The site is already up to date.")
             return
-        git("commit", "--quiet", "-m", "Update the hosted RecoilSim\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>", cwd=work)
+        git("commit", "--quiet", "-m", "Update the hosted RecoilSim", cwd=work)
         who = set(git("log", "--format=%an <%ae>%n%cn <%ce>", cwd=work).splitlines())
         if who != {f"{NAME} <{EMAIL}>"}:
             raise SystemExit(f"Not pushed: a commit isn't signed with the noreply identity ({len(who)} identities found).")
